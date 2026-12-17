@@ -32,8 +32,8 @@ export type TempMedia = {
 export type MediaTransformOutput = TempMedia
 
 /**
- * Generation-only transforms. Callers arrive in later steps.
- * A missing method returns `MEDIA_TRANSFORM_UNAVAILABLE`, not a silent skip.
+ * Generation-only transforms.
+ * A missing method throws `MEDIA_TRANSFORM_UNAVAILABLE`. It does not skip the work.
  */
 export interface MediaTransformPort {
   applyAudioSpeed(input: {
@@ -46,6 +46,10 @@ export interface MediaTransformPort {
     videoMediaId: string
     audioMediaId: string
   }): MaybePromise<MediaTransformOutput>
+  extractAudio(input: {
+    subjectId: string
+    mediaId: string
+  }): MaybePromise<MediaTransformOutput>
   fitVideo(input: {
     subjectId: string
     mediaId: string
@@ -57,6 +61,15 @@ export interface MediaTransformPort {
     mediaId: string
     segmentDurationSeconds: number
   }): MaybePromise<{ segments: readonly MediaTransformOutput[] }>
+  /**
+   * Joins speech clips in order with a crossfade.
+   * `crossfadeSeconds` is a number. This method does not accept a shell command.
+   */
+  crossfadeAudio(input: {
+    subjectId: string
+    mediaIds: readonly string[]
+    crossfadeSeconds: number
+  }): MaybePromise<MediaTransformOutput>
 }
 
 /** Host reads bytes GenVora must not own. */
@@ -68,6 +81,8 @@ export interface MediaPort {
   }): MaybePromise<string>
   openRead(input: { subjectId: string; mediaId: string }): MaybePromise<MediaRead>
   probe(input: { subjectId: string; mediaId: string }): MaybePromise<MediaProbe>
+  /** UTF-8 text for a text media id. Used when text-to-speech billing has no inline script. */
+  readText?(input: { subjectId: string; mediaId: string }): MaybePromise<string>
   putTemp(input: {
     subjectId: string
     bytes: Uint8Array
@@ -102,6 +117,8 @@ export interface SubmissionContextPort {
     errors?: readonly SubmissionError[],
   ): MaybePromise<void>
   appendProviderRequestId(subjectId: string, requestId: string): MaybePromise<void>
+  /** Stores enriched generation input. Does not debit. */
+  replaceInput(subjectId: string, input: unknown): MaybePromise<void>
 }
 
 export type BillingDebitInput = {
@@ -155,6 +172,32 @@ export type GenVoraPorts = {
   submissions: SubmissionContextPort
   billing: BillingPort
   ingest: IngestPort
+  /**
+   * Optional. Text to speech calls this when emotions need audio tags.
+   * A missing port fails that path with `PROMPT_REWRITE_UNAVAILABLE`.
+   */
+  promptRewrite?: PromptRewritePort
+}
+
+export type PromptRewritePurpose = 'elevenlabs-audio-tags'
+
+export interface PromptRewritePort {
+  rewrite(input: {
+    subjectId: string
+    text: string
+    purpose: PromptRewritePurpose
+  }): MaybePromise<string>
+}
+
+export const PROMPT_REWRITE_UNAVAILABLE = 'PROMPT_REWRITE_UNAVAILABLE'
+
+export class PromptRewriteUnavailableError extends Error {
+  readonly code = PROMPT_REWRITE_UNAVAILABLE
+
+  constructor() {
+    super(PROMPT_REWRITE_UNAVAILABLE)
+    this.name = 'PromptRewriteUnavailableError'
+  }
 }
 
 export const MEDIA_TRANSFORM_UNAVAILABLE = 'MEDIA_TRANSFORM_UNAVAILABLE'

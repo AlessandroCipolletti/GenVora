@@ -11,6 +11,7 @@ import {
 import type { GenVoraQueueOpener } from '../queue/enqueue.js'
 import { GENVORA_JOB, type GenVoraJob, type GenVoraJobHandler } from '../queue/jobs.js'
 import type { FalClient } from '../providers/fal/fal.service.js'
+import { registerElevenLabsJobs } from '../runtime/jobs/register.js'
 import { logSubmissionEvent } from '../runtime/log.js'
 import type { ProcessSubmissionResult } from '../runtime/submit-orchestrator.js'
 import { falWebhookUrl } from '../runtime/webhooks.js'
@@ -163,6 +164,14 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
 
   handlers.set(GENVORA_JOB.falSubmit, async (job) => {
     await processSubject(job.data.subjectId)
+  })
+
+  registerElevenLabsJobs(handlers, {
+    platformKey: config.elevenLabs.apiKey,
+    dialogueModelId: config.elevenLabs.dialogueModelId,
+    ports: resolved.ports,
+    openStorage: storage,
+    log: (event, fields) => submissionLog(event, fields),
   })
 
   function storage(): Promise<GenVoraStorage> {

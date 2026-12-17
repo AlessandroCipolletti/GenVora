@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream'
 import type { GenVoraConfigInput } from '../server/config.js'
 import { createGenVora, type GenVora } from '../server/create-genvora.js'
 import type {
@@ -49,7 +50,16 @@ export function createMemoryMediaPort(): MemoryMediaPort {
       return `https://genvora.test/media/${subject}/${media}?purpose=${purpose}`
     },
     openRead({ mediaId }) {
-      return { kind: 'path', path: mediaId }
+      const item = items.get(mediaId)
+      if (item) {
+        return { kind: 'stream' as const, stream: Readable.from([item.bytes]) }
+      }
+      return { kind: 'path' as const, path: mediaId }
+    },
+    readText({ mediaId }) {
+      const item = items.get(mediaId)
+      if (!item) return ''
+      return new TextDecoder().decode(item.bytes)
     },
     probe() {
       return {}
@@ -85,6 +95,11 @@ export function createMemorySubmissionPort(): MemorySubmissionPort {
     },
     appendProviderRequestId(subjectId, requestId) {
       requestIds.push({ subjectId, requestId })
+    },
+    replaceInput(subjectId, input) {
+      const current = subjects.get(subjectId)
+      if (!current) throw new Error(`Unknown subject: ${subjectId}`)
+      subjects.set(subjectId, { ...current, input })
     },
   }
 }

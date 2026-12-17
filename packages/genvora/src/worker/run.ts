@@ -44,8 +44,10 @@ export async function runWorker(options: RunWorkerOptions): Promise<void> {
     queueName,
     async (job) => {
       const subjectId = typeof job.data?.subjectId === 'string' ? job.data.subjectId : ''
+      const apiKey = typeof job.data?.apiKey === 'string' ? job.data.apiKey.trim() : ''
+      const data = apiKey ? { subjectId, apiKey } : { subjectId }
       try {
-        await runGenVoraJob({ name: job.name, data: { subjectId } }, handlers, context)
+        await runGenVoraJob({ name: job.name, data }, handlers, context)
       } catch (error) {
         throw toWorkerFailure(error)
       }

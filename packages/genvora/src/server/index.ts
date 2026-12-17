@@ -55,6 +55,8 @@ export type {
 export {
   MEDIA_TRANSFORM_UNAVAILABLE,
   MediaTransformUnavailableError,
+  PROMPT_REWRITE_UNAVAILABLE,
+  PromptRewriteUnavailableError,
   callMediaTransform,
 } from './ports.js'
 export type {
@@ -72,6 +74,8 @@ export type {
   MediaRead,
   MediaTransformOutput,
   MediaTransformPort,
+  PromptRewritePort,
+  PromptRewritePurpose,
   ProviderOutput,
   ProviderOutputKind,
   SubmissionContext,
@@ -79,3 +83,15 @@ export type {
   SubmissionError,
   TempMedia,
 } from './ports.js'
+export {
+  ELEVENLABS_PLATFORM_ACCOUNT_LIMIT,
+  ELEVENLABS_SYSTEM_BUSY,
+  ELEVENLABS_WORKSPACE_ACCOUNT_LIMIT,
+  errorCodeFromElevenLabsFailure,
+} from '../providers/elevenlabs/elevenlabsErrorClassification.js'
+export type { ElevenLabsCredentialSource } from '../providers/elevenlabs/elevenlabsErrorClassification.js'
+export {
+  ELEVENLABS_HTTP_MAX_ATTEMPTS,
+  ELEVENLABS_HTTP_RETRY_DELAY_MS,
+  ElevenLabsHttpError,
+} from '../providers/elevenlabs/elevenlabsHttpRetry.js'

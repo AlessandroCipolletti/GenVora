@@ -14,6 +14,8 @@ export type {
   MediaRead,
   MediaTransformOutput,
   MediaTransformPort,
+  PromptRewritePort,
+  PromptRewritePurpose,
   ProviderOutput,
   ProviderOutputKind,
   SubmissionContext,

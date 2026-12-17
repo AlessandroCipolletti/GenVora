@@ -8,6 +8,7 @@ import type { MediaPort, SubmissionContextPort, SubmissionError } from '../serve
 import type { ProviderRequest, RecordAcceptedInput } from '../storage/types.js'
 import { adaptProviderPayload } from './payload-adapters/registry.js'
 import { falWebhookUrl, redactSecrets, WebhookUrlMissingError } from './webhooks.js'
+import { enrichElevenLabsBillingInput } from './jobs/enrich-input.js'
 
 export const PREP_NOT_READY = 'PREP_NOT_READY'
 export const INPUT_INVALID = 'INPUT_INVALID'
@@ -70,7 +71,8 @@ export type ProcessSubmissionInput = {
  * Runs one pending subject.
  * A Fal model with no prep is validated, adapted, and submitted. Status stays accepted.
  * Fit, split, and chunk return PREP_NOT_READY. This does not run ffmpeg and does not open a tunnel.
- * Non-Fal routes are enqueued for a later step and are not sent to Fal.
+ * ElevenLabs and pipeline routes store enriched billing input, then enqueue a GenVora job.
+ * They are not sent to Fal. This step does not debit.
  */
 export async function processSubmission(input: ProcessSubmissionInput): Promise<ProcessSubmissionResult> {
   const subjectId = input.subjectId
@@ -95,7 +97,25 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     if (!jobName) {
       return fail(input, 'UNKNOWN_ROUTE', `No placeholder job for ${feature.executionRoute}`)
     }
-    await input.enqueue({ name: jobName, data: { subjectId } })
+    const apiKey = callApiKey(context.input)
+    if (feature.executionRoute.startsWith('elevenlabs_') || feature.executionRoute.startsWith('pipeline_')) {
+      try {
+        const enriched = await enrichElevenLabsBillingInput({
+          featureId: feature.featureId,
+          media: input.media,
+          subjectId,
+          input: submissionInput,
+        })
+        await input.submissions.replaceInput(subjectId, enriched)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
+        return fail(input, 'ENRICH_FAILED', message)
+      }
+    }
+    await input.enqueue({
+      name: jobName,
+      data: apiKey ? { subjectId, apiKey } : { subjectId },
+    })
     await input.submissions.markStatus(subjectId, 'queued')
     log(input, 'generation.placeholderEnqueued', { subjectId, featureId: feature.featureId, jobName })
     return { outcome: 'enqueued', jobName, subjectId }
@@ -359,6 +379,14 @@ function inferClosestAspectRatio(width: number, height: number, allowedRatios: r
     if (err < best.err) best = { ratio, err }
   }
   return best.ratio
+}
+
+function callApiKey(value: unknown): string | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const key = (value as { apiKey?: unknown }).apiKey
+  if (typeof key !== 'string') return undefined
+  const trimmed = key.trim()
+  return trimmed.length > 0 ? trimmed : undefined
 }
 
 function stringField(value: unknown): string | undefined {

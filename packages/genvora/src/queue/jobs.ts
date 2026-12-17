@@ -25,6 +25,11 @@ export type GenVoraJobName = (typeof GENVORA_JOB)[keyof typeof GENVORA_JOB]
 
 export type GenVoraJobData = {
   subjectId: string
+  /**
+   * Per-call ElevenLabs key. Overrides `ELEVENLABS_API_KEY` for this job only.
+   * Not written to the submission, the provider request, or the generation log.
+   */
+  apiKey?: string
 }
 
 export type GenVoraJob = {

@@ -158,15 +158,19 @@ const resolvedSchema = z.object({
         .object({
           applyAudioSpeed: portFn.optional(),
           muxAudioOntoVideo: portFn.optional(),
+          extractAudio: portFn.optional(),
           fitVideo: portFn.optional(),
           splitVideo: portFn.optional(),
+          crossfadeAudio: portFn.optional(),
         })
         .optional(),
+      readText: portFn.optional(),
     }),
     submissions: z.object({
       get: portFn,
       markStatus: portFn,
       appendProviderRequestId: portFn,
+      replaceInput: portFn,
     }),
     billing: z.object({
       tryDebitWithAutoTopUp: portFn,
@@ -175,6 +179,11 @@ const resolvedSchema = z.object({
     ingest: z.object({
       onProviderOutput: portFn,
     }),
+    promptRewrite: z
+      .object({
+        rewrite: portFn,
+      })
+      .optional(),
   }),
 })
 
