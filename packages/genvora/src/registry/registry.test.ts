@@ -220,15 +220,15 @@ test('validateGenerationInput returns a typed error for an unknown feature', () 
 test('resolveFeatureFromRouter keeps host defaults', () => {
   const routerSource = readFileSync(new URL('./router.js', import.meta.url), 'utf8')
   assert.match(routerSource, /day of the port/)
-  assert.match(routerSource, /nano-banana-pro/)
+  assert.match(routerSource, /nano-banana-3/)
   assert.match(routerSource, /seedance-2-5/)
   assert.match(routerSource, /kling-motion-v2-6-pro/)
   assert.match(routerSource, /lip-sync/)
 
-  assert.equal(resolveFeatureFromRouter('image')?.featureId, 'nano-banana-pro')
+  assert.equal(resolveFeatureFromRouter('image')?.featureId, 'nano-banana-3')
   assert.equal(
     resolveFeatureFromRouter('image-generation')?.featureId,
-    'nano-banana-pro',
+    'nano-banana-3',
   )
   assert.equal(
     resolveFeatureFromRouter('image', { model: 'nano-banana-2' })?.featureId,

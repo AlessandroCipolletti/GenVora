@@ -3,14 +3,14 @@ import type { GenerationFeatureConfig } from './types.js'
 
 /**
  * Host router defaults on the day of this port.
- * image / image-generation → nano-banana-pro
+ * image / image-generation → nano-banana-3
  * video / video-generation → seedance-2-5
  * motion / motion-control → kling-motion-v2-6-pro
  * extend-video → muse-video-2-extend
  * lip-sync and image-to-lip-sync are host node types that are already feature ids.
  * These defaults must match the host routers on the day of the port.
  */
-export const DEFAULT_IMAGE_FEATURE_ID = 'nano-banana-pro'
+export const DEFAULT_IMAGE_FEATURE_ID = 'nano-banana-3'
 export const DEFAULT_VIDEO_FEATURE_ID = 'seedance-2-5'
 export const DEFAULT_MOTION_FEATURE_ID = 'kling-motion-v2-6-pro'
 export const DEFAULT_EXTEND_FEATURE_ID = 'muse-video-2-extend'
