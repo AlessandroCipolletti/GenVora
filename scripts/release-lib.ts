@@ -394,7 +394,7 @@ export function verifyPackFiles(files: readonly string[]): string[] {
       problems.push(`unexpected file ${file}`)
       continue
     }
-    if (/(^|\/)[^/]*\.(test|spec)\.[cm]?[jt]sx?(\.map)?$/.test(file)) {
+    if (/(^|\/)[^/]*\.(test|spec)(\.d)?\.[cm]?[jt]sx?(\.map)?$/.test(file)) {
       problems.push(`test file ${file}`)
     } else if (/\.[cm]?ts$/.test(file) && !/\.d\.[cm]?ts$/.test(file)) {
       problems.push(`TypeScript source ${file}`)

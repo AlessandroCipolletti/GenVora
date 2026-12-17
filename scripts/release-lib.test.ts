@@ -51,6 +51,8 @@ test('verifyPackFiles requires the published tarball layout', () => {
   const ok = [...REQUIRED_PACK_FILES]
   assert.deepEqual(verifyPackFiles(ok), [])
   assert.ok(verifyPackFiles([...ok, 'leak.ts']).some((p) => p.includes('unexpected')))
+  assert.ok(verifyPackFiles([...ok, 'dist/registry/features/nano-banana-3.test.js']).some((p) => p.includes('test file')))
+  assert.ok(verifyPackFiles([...ok, 'dist/registry/features/nano-banana-3.test.d.ts']).some((p) => p.includes('test file')))
 })
 
 test('rewriteChangelog moves Unreleased entries on stable release', () => {
