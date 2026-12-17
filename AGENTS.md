@@ -1,0 +1,42 @@
+# Agents working in this repository
+
+GenVora is a headless TypeScript SDK for Fal.ai and ElevenLabs generation. Registry, webhooks, and logs. There is no GenVora account and no hosted control plane. Generation behavior is not implemented yet. Do not add registry storage, webhooks, Fal, or ElevenLabs clients in this skeleton. Later steps own that behavior.
+
+## Commands
+
+From the repository root, with pnpm and Node `>=22.13`:
+
+```bash
+pnpm install
+pnpm run ci
+pnpm run verify
+```
+
+| Script | Purpose |
+|--------|---------|
+| `pnpm run ci` | Typecheck, ESLint, branding check, `manifest:check`. No tests. Husky pre-commit runs this. |
+| `pnpm run verify` | `ci` plus package tests, release-script tests, and recipes. Run before opening a pull request. |
+| `pnpm test` | Package tests under `packages/genvora/test/`. |
+| `pnpm run recipes` | Stub. No host scenarios yet. |
+| `pnpm release` / `pnpm release:dry` | Maintainer publish flow (see [docs/releasing.md](docs/releasing.md)). |
+
+GitHub Actions: `.github/workflows/ci.yml` runs `pnpm run ci` on push and pull request to `main` or `master`. `.github/workflows/monthly.yml` runs `pnpm run verify` on a schedule.
+
+## Layout
+
+- `packages/genvora` is the publishable package (`genvora`). Public entry points are `genvora/server`, `genvora/http`, `genvora/registry`, `genvora/types`, `genvora/testing`, `genvora/manifest`, `genvora/worker`, and `genvora/mcp`. They are stubs. Each exports `PACKAGE_VERSION`. `genvora/server` exports `createGenVora`, which throws `NOT_IMPLEMENTED` (`error.name` and `error.code`).
+- The private root package depends on `genvora` with `workspace:*`, so those entry points resolve from this repository.
+- `pnpm build` copies the root `README.md`, `LICENSE`, `llms.txt`, and `genvora.integration.json` into `packages/genvora`. Edit those files at the repo root.
+- `docs/agents/capabilities.json` must match `packages/genvora/capabilities.json`. Only `core` is present, and it is not tested. `pnpm manifest:check` enforces that, the integration manifest, and the step 00 package contract (name, description, exports, placeholder `repository.url`). Update `scripts/manifest-check.mjs` in the same change that intentionally changes the contract, including when a later step adds a feature or sets the real repository URL.
+- `scripts/release-lib.ts` holds the npm package name, version files, and tarball rules. `packages/genvora/bin/genvora.js` is local only: `--help` exits 0; `doctor`, `migrate`, `manifest`, `features`, `init`, and `worker` exit 2 and print `NOT_IMPLEMENTED`. They do not use the network.
+
+## Git and collaboration
+
+- Direct pushes to `main` or `master` are for the repository owner only. Other contributors use pull requests.
+- On GitHub, protect the default branch: require a pull request before merge and restrict who can push (owner only).
+
+## Safety
+
+- Never log provider keys (Fal, ElevenLabs, or any other secret).
+- Never read or write `.env.release.local`.
+- Never run `pnpm release` or `pnpm release:dry` unless the user explicitly asks for a release in the current request.

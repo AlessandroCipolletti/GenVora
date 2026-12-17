@@ -1,0 +1,11 @@
+# GenVora
+
+Headless TypeScript SDK for Fal.ai and ElevenLabs generation. No GenVora account. No hosted control plane. Generation is not implemented yet.
+
+Read [README.md](README.md). Imports and CLI status are in [genvora.integration.json](genvora.integration.json). Only core is present, and it is not tested.
+
+The capability manifest is `capabilities.json` beside this file in the published package. In the repository it is `docs/agents/capabilities.json` and `packages/genvora/capabilities.json`. Agents changing the SDK start at `AGENTS.md`.
+
+Public stubs, each exporting PACKAGE_VERSION: genvora/server, genvora/http, genvora/registry, genvora/types, genvora/testing, genvora/manifest, genvora/worker, genvora/mcp. createGenVora from genvora/server throws NOT_IMPLEMENTED.
+
+genvora --help exits 0. doctor, migrate, manifest, features, init, and worker exit 2 and print NOT_IMPLEMENTED. They do not use the network.

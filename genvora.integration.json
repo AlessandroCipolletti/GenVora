@@ -1,0 +1,23 @@
+{
+  "package_name": "genvora",
+  "package_version": "0.0.0",
+  "integration_version": 1,
+  "needs_account": false,
+  "hosted_control_plane": "unsupported",
+  "generation": "not_implemented",
+  "imports": [
+    "genvora/server",
+    "genvora/http",
+    "genvora/registry",
+    "genvora/types",
+    "genvora/testing",
+    "genvora/manifest",
+    "genvora/worker",
+    "genvora/mcp"
+  ],
+  "commands": {
+    "help_exit": 0,
+    "not_implemented_exit": 2,
+    "not_implemented": ["doctor", "migrate", "manifest", "features", "init", "worker"]
+  }
+}
