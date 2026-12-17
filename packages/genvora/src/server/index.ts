@@ -20,6 +20,21 @@ export type {
 } from './config.js'
 export { createGenVora, resolveElevenLabsApiKey } from './create-genvora.js'
 export type { ElevenLabsCallCredentials, GenVora, GenVoraRegistry } from './create-genvora.js'
+export { GenVoraStorageError } from '../storage/errors.js'
+export type {
+  AppliedMigration,
+  CreateSucceededLogInput,
+  GenerationLog,
+  GenerationLogPage,
+  ListGenerationLogsQuery,
+  MigrationStatus,
+  ProviderName,
+  ProviderRequest,
+  ProviderRequestError,
+  ProviderRequestStatus,
+  RecordAcceptedInput,
+  SucceededForSubjectOptions,
+} from '../storage/types.js'
 export {
   MEDIA_TRANSFORM_UNAVAILABLE,
   MediaTransformUnavailableError,

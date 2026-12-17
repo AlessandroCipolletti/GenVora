@@ -34,6 +34,20 @@ export type {
 } from '../server/config.js'
 export type { ElevenLabsCallCredentials, GenVora, GenVoraRegistry } from '../server/create-genvora.js'
 export type {
+  AppliedMigration,
+  CreateSucceededLogInput,
+  GenerationLog,
+  GenerationLogPage,
+  ListGenerationLogsQuery,
+  MigrationStatus,
+  ProviderName,
+  ProviderRequest,
+  ProviderRequestError,
+  ProviderRequestStatus,
+  RecordAcceptedInput,
+  SucceededForSubjectOptions,
+} from '../storage/types.js'
+export type {
   AudioInputRestrictions,
   DynamicInputRule,
   ElevenLabsOperation,

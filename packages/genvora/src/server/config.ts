@@ -57,7 +57,8 @@ export type GenVoraConfigInput = {
   webhooks?: { baseUrl?: string; secret?: string }
   queue?: { redisUrl?: string; name?: string }
   /**
-   * Defaults to false. When true, the flag is stored and no migration runs. Step 04 owns SQL.
+   * Defaults to false. When true, the flag is stored and no migration runs.
+   * The host calls `migrate()` when it wants `genvora_*` tables.
    */
   autoMigrate?: boolean
   ngrok?: {

@@ -24,11 +24,11 @@ GitHub Actions: `.github/workflows/ci.yml` runs `pnpm run ci` on push and pull r
 
 ## Layout
 
-- `packages/genvora` is the publishable package (`genvora`). Public entry points are `genvora/server`, `genvora/http`, `genvora/registry`, `genvora/types`, `genvora/testing`, `genvora/manifest`, `genvora/worker`, and `genvora/mcp`. Each exports `PACKAGE_VERSION`. `genvora/server` exports `createGenVora`, which stores host config and ports. Importing it does not open a database or migrate. `autoMigrate` defaults to false. Construction does not call providers. HTTP, manifest, worker, and MCP remain stubs.
+- `packages/genvora` is the publishable package (`genvora`). Public entry points are `genvora/server`, `genvora/http`, `genvora/registry`, `genvora/types`, `genvora/testing`, `genvora/manifest`, `genvora/worker`, and `genvora/mcp`. Each exports `PACKAGE_VERSION`. `genvora/server` exports `createGenVora`, which stores host config and ports. Importing it does not open a database or migrate. `autoMigrate` defaults to false and does not run SQL. The host calls `migrate()`. Construction does not call providers. HTTP, manifest, worker, and MCP remain stubs. Generation logs, provider requests, and split state live in `genvora_*` tables.
 - The private root package depends on `genvora` with `workspace:*`, so those entry points resolve from this repository.
 - `pnpm build` copies the root `README.md`, `LICENSE`, `llms.txt`, and `genvora.integration.json` into `packages/genvora`. Edit those files at the repo root.
 - `docs/agents/capabilities.json` must match `packages/genvora/capabilities.json`. Only `core` is present, and it is not tested. `pnpm manifest:check` enforces that, the integration manifest, and the step 00 package contract (name, description, exports, placeholder `repository.url`). Update `scripts/manifest-check.mjs` in the same change that intentionally changes the contract, including when a later step adds a feature or sets the real repository URL.
-- `scripts/release-lib.ts` holds the npm package name, version files, and tarball rules. `packages/genvora/bin/genvora.js` is local only: `--help` exits 0; `doctor`, `migrate`, `manifest`, `features`, `init`, and `worker` exit 2 and print `NOT_IMPLEMENTED`. They do not use the network.
+- `scripts/release-lib.ts` holds the npm package name, version files, and tarball rules. `packages/genvora/bin/genvora.js` is local only: `--help` exits 0; `doctor`, `manifest`, `features`, `init`, and `worker` exit 2 and print `NOT_IMPLEMENTED`. `migrate` does the same unless `GENVORA_DATABASE_URL` or `--database-url` is set, in which case it creates `genvora_*` tables. Those commands do not use the network.
 
 ## Git and collaboration
 

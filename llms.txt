@@ -8,4 +8,4 @@ The capability manifest is `capabilities.json` beside this file in the published
 
 Public entries, each exporting PACKAGE_VERSION: genvora/server, genvora/http, genvora/registry, genvora/types, genvora/testing, genvora/manifest, genvora/worker, genvora/mcp. createGenVora from genvora/server accepts host config and ports. Construction does not migrate and does not call providers. HTTP, manifest, worker, and MCP remain stubs.
 
-genvora --help exits 0. doctor, migrate, manifest, features, init, and worker exit 2 and print NOT_IMPLEMENTED. They do not use the network.
+genvora --help exits 0. doctor, manifest, features, init, and worker exit 2 and print NOT_IMPLEMENTED. migrate does the same unless GENVORA_DATABASE_URL or --database-url is set, in which case it creates genvora_* tables. Those commands do not use the network.
