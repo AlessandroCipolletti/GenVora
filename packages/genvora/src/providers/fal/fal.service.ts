@@ -26,11 +26,15 @@ export type FalWebhookPayload = {
   payload: {
     images?: Array<{ url: string; content_type?: string; file_name?: string; width?: number; height?: number }>
     image?: { url: string; content_type?: string }
-    video?: { url: string; content_type?: string; file_name?: string }
+    video?:
+      | { url: string; content_type?: string; file_name?: string }
+      | Array<{ url: string; content_type?: string; file_name?: string }>
     output?: string
     description?: string
+    detail?: unknown
   } | null
   error?: string
+  payload_error?: string
 }
 
 export type LastMockSubmission = {

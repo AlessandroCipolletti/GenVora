@@ -4,6 +4,7 @@ import { GenVoraStorageError } from './errors.js'
 import { createGenerationLogStore } from './generation-logs.js'
 import { readMigrationStatus, runMigrations } from './migrations.js'
 import { createProviderRequestStore } from './provider-requests.js'
+import { createSplitStateStore } from './split-state.js'
 import type {
   CreateSucceededLogInput,
   GenerationLog,
@@ -13,6 +14,8 @@ import type {
   ProviderRequest,
   ProviderRequestError,
   RecordAcceptedInput,
+  SaveSplitStateInput,
+  SplitState,
   SucceededForSubjectOptions,
 } from './types.js'
 
@@ -29,8 +32,14 @@ export type GenVoraStorage = {
   }
   providerRequests: {
     recordAccepted(input: RecordAcceptedInput): Promise<ProviderRequest>
+    findByRequestIds(subjectId: string, requestIds: readonly string[]): Promise<ProviderRequest | null>
     markSucceeded(id: string): Promise<ProviderRequest>
     markFailed(id: string, error?: ProviderRequestError): Promise<ProviderRequest>
+  }
+  splitState: {
+    get(subjectId: string): Promise<SplitState | null>
+    save(input: SaveSplitStateInput): Promise<SplitState>
+    recordChunkUrl(subjectId: string, chunkIndex: number, url: string): Promise<SplitState | null>
   }
   close(): Promise<void>
 }
@@ -75,6 +84,7 @@ export function createStorageSession(input: { databaseUrl: string; ports: GenVor
 
   const logs = createGenerationLogStore({ db: requireMigrated, ports: input.ports })
   const requests = createProviderRequestStore({ db: requireMigrated })
+  const splits = createSplitStateStore({ db: requireMigrated })
 
   return {
     migrate: () => run(async () => runMigrations(await open())),
@@ -86,8 +96,14 @@ export function createStorageSession(input: { databaseUrl: string; ports: GenVor
     },
     providerRequests: {
       recordAccepted: (entry) => run(() => requests.recordAccepted(entry)),
+      findByRequestIds: (subjectId, requestIds) => run(() => requests.findByRequestIds(subjectId, requestIds)),
       markSucceeded: (id) => run(() => requests.markSucceeded(id)),
       markFailed: (id, error) => run(() => requests.markFailed(id, error)),
+    },
+    splitState: {
+      get: (subjectId) => run(() => splits.get(subjectId)),
+      save: (entry) => run(() => splits.save(entry)),
+      recordChunkUrl: (subjectId, chunkIndex, url) => run(() => splits.recordChunkUrl(subjectId, chunkIndex, url)),
     },
     close: () =>
       run(async () => {

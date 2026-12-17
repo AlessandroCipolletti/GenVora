@@ -19,6 +19,13 @@ export type {
   WebhookSettings,
 } from './config.js'
 export { createGenVora, resolveElevenLabsApiKey } from './create-genvora.js'
+export { describeWebhookBaseUrl, ensureWebhookBaseUrl } from '../runtime/tunnel.js'
+export type {
+  AgentTunnel,
+  WebhookBaseUrlReport,
+  WebhookBaseUrlState,
+  WebhookTunnelOptions,
+} from '../runtime/tunnel.js'
 export type {
   ElevenLabsCallCredentials,
   GenVora,

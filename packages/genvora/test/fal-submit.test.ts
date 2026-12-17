@@ -88,7 +88,7 @@ test('mock Fal image submission records the model id and does not call fetch', a
     assert.equal(first.modelId, 'fal-ai/nano-banana-pro')
     assert.notEqual(ports.submissions.subjects.get('subject-image')?.status, 'succeeded')
     const hook = genvora.webhooks.falUrl('subject-image', { chunk: 2 })
-    assert.equal(hook.startsWith('https://genvora.test/genvora/webhooks/fal/subject-image?'), true)
+    assert.equal(hook.startsWith('https://genvora.test/genvora/webhook/fal/subject-image?'), true)
     assert.equal(hook.includes('chunk=2'), true)
     assert.equal(hook.includes('ngrok'), false)
     assert.equal(genvora.fal.lastMockSubmission()?.modelId, modelId)
@@ -415,7 +415,7 @@ test('mock mode submits without a public URL and logs omit the Fal key', async (
   try {
     await genvora.migrate()
     const hook = genvora.webhooks.falUrl('subject-mock-url')
-    assert.equal(hook.startsWith('https://genvora.invalid/webhooks/fal/subject-mock-url'), true)
+    assert.equal(hook.startsWith('https://genvora.invalid/genvora/webhook/fal/subject-mock-url'), true)
     assert.equal(hook.includes('ngrok'), false)
     const feature = getFeature('nano-banana-pro')
     assert.ok(feature)

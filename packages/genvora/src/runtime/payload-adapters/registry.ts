@@ -4,6 +4,7 @@ import { GeminiOmniFlashProviderPayloadAdapter } from './gemini-omni-flash.adapt
 import { GrokImagineVideo15ProviderPayloadAdapter } from './grok-imagine-video-1-5.adapter.js'
 import { GrokVideoProviderPayloadAdapter } from './grok-video.adapter.js'
 import { HappyHorseProviderPayloadAdapter } from './happy-horse.adapter.js'
+import { HappyWanExtendProviderPayloadAdapter } from './happy-wan-extend.adapter.js'
 import { IdeogramV3ProviderPayloadAdapter } from './ideogram-v3.adapter.js'
 import { Kling26ProviderPayloadAdapter } from './kling-2-6.adapter.js'
 import { Kling30ProviderPayloadAdapter } from './kling-3-0.adapter.js'
@@ -49,6 +50,7 @@ const adapters: readonly ProviderPayloadAdapter[] = [
   new MuseVideo2ProviderPayloadAdapter(),
   new MuseVideo2ExtendProviderPayloadAdapter(),
   new HappyHorseProviderPayloadAdapter(),
+  new HappyWanExtendProviderPayloadAdapter(),
   new Wan30ProviderPayloadAdapter(),
   new GrokImagineVideo15ProviderPayloadAdapter(),
   new Seedance15ProviderPayloadAdapter(),

@@ -97,7 +97,7 @@ test('registry matches inventory move rows and omits stay rows', () => {
   const rows = inventoryRows()
   const move = rows.filter((row) => row.disposition === 'move').map((row) => row.id)
   const stay = rows.filter((row) => row.disposition === 'stay').map((row) => row.id)
-  assert.equal(move.length, 76)
+  assert.equal(move.length, 77)
   assert.equal(stay.length, 35)
   assert.equal(listFeatures().length, move.length)
 
@@ -178,7 +178,7 @@ test('getFeature returns moved features and omits stayed features', () => {
     'elevenlabs:sts',
     'mux',
   ])
-  assert.equal(listFeatures().length, 76)
+  assert.equal(listFeatures().length, 77)
 
   const speechTypes = publicTypeSnapshot(speech)
   assert.equal(typeof speech.getParamDefinitions, 'function')
@@ -252,6 +252,10 @@ test('resolveFeatureFromRouter keeps host defaults', () => {
   )
   assert.equal(resolveFeatureFromRouter('llm-generation'), undefined)
   assert.equal(resolveFeatureFromRouter('extend-video')?.featureId, 'muse-video-2-extend')
+  assert.equal(
+    resolveFeatureFromRouter('extend-video', { model: 'happy-wan-extend' })?.featureId,
+    'happy-wan-extend',
+  )
   assert.equal(
     resolveFeatureFromRouter('extend-video', { model: 'muse-video-2-extend' })?.featureId,
     'muse-video-2-extend',

@@ -4,7 +4,7 @@ This is the step 01 map for later ports. It does not copy TypeScript.
 
 Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed once. Surfaces that are not registry keys are in the source-file tables.
 
-- registry-move: 76
+- registry-move: 77
 - registry-stay: 35
 - registry-move-later: 0
 
@@ -75,6 +75,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `muse-video-2` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/muse-video-2.ts` | `libs/shared/src/generation/features/muse-video-2.test.ts` | Fal text, image, reference, and video routes. Reference clip length is validated, not split or fit. |
 | `muse-video-2-extend` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/muse-video-2-extend.ts` | `libs/shared/src/generation/features/muse-video-2-extend.test.ts` | Fal continue-video. Source clip must be at least 4 seconds. The provider uses at most the last 30 seconds and bills that source time. Output is the new clip only. Not split or fit. |
 | `happy-horse` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/happy-horse.ts` | `libs/shared/src/generation/features/happy-horse.test.ts` | - |
+| `happy-wan-extend` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/happy-wan-extend.ts` | `libs/shared/src/generation/features/happy-wan-extend.test.ts` | Fal extend-video. Output is the new segment only. Source plus reference clips are capped at 45 seconds. That cap is validation, not split or fit. |
 | `wan-3-0` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/wan-3-0.ts` | `libs/shared/src/generation/features/wan-3-0.test.ts` | - |
 | `wan-3-0-prime` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/wan-3-0-prime.ts` | `libs/shared/src/generation/features/wan-3-0.test.ts` | - |
 | `motion-control` | move | fal | video | split | fal-fall-through | `libs/shared/src/generation/features/motion-control.ts` | - | maxDurationSecondsHandledBySplitting on the driving video. |
@@ -237,6 +238,8 @@ Feature modules for registry keys are in the table above. Registry move sources 
 | move | 06 | `apps/backend/src/generation/provider-payload-adapters/kling-2-6.adapter.ts` | packages/genvora/src/runtime/payload-adapters/kling-2-6.adapter.ts | - |
 | move | 06 | `apps/backend/src/generation/provider-payload-adapters/grok-video.adapter.ts` | packages/genvora/src/runtime/payload-adapters/grok-video.adapter.ts | - |
 | move | 06 | `apps/backend/src/generation/provider-payload-adapters/muse-video-2-extend.adapter.ts` | packages/genvora/src/runtime/payload-adapters/muse-video-2-extend.adapter.ts | Continue-video field names. |
+| move | 06 | `apps/backend/src/generation/provider-payload-adapters/happy-wan-extend.adapter.ts` | packages/genvora/src/runtime/payload-adapters/happy-wan-extend.adapter.ts | Extend-video field names. |
+| move | 06 | `apps/backend/src/generation/provider-payload-adapters/happy-wan-extend.adapter.test.ts` | packages/genvora/src/runtime/payload-adapters/happy-wan-extend.adapter.test.ts | Extend-video adapter test. |
 | move | 06 | `apps/backend/src/generation/provider-payload-adapters/muse-video-2-extend.adapter.test.ts` | packages/genvora/src/runtime/payload-adapters/muse-video-2-extend.adapter.test.ts | Continue-video adapter test. |
 | move | 06 | `apps/backend/src/generation/provider-payload-adapters/fal-model-batch.adapter.test.ts` | packages/genvora/src/runtime/payload-adapters/fal-model-batch.adapter.test.ts | Adapter batch test. |
 | move | 06 | `apps/backend/src/generation/provider-payload-adapters/wan-3-0.adapter.test.ts` | packages/genvora/src/runtime/payload-adapters/wan-3-0.adapter.test.ts | Wan adapter test. |

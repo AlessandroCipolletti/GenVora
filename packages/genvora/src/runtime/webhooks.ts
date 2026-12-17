@@ -20,6 +20,8 @@ export type FalWebhookUrlInput = {
 
 /**
  * Builds the Fal webhook URL from the public base already on config.
+ * The callback path is `/genvora/webhook/fal/:subjectId` when the base is an origin.
+ * A base that already ends in `/genvora` is not prefixed twice.
  * This does not open a tunnel. Optional `chunk` stays on the query.
  */
 export function falWebhookUrl(input: FalWebhookUrlInput): string {
@@ -28,13 +30,18 @@ export function falWebhookUrl(input: FalWebhookUrlInput): string {
   if (!subjectId) {
     throw new WebhookUrlMissingError()
   }
-  const path = `webhooks/fal/${encodeURIComponent(subjectId)}`
-  const root = base.length > 0 ? `${base.replace(/\/+$/, '')}/${path}` : ''
-  if (!root) {
+  if (!base) {
     if (!input.allowMissingBase) throw new WebhookUrlMissingError()
-    return withQuery(`https://genvora.invalid/${path}`, input)
+    return withQuery(webhookPath('https://genvora.invalid', subjectId), input)
   }
-  return withQuery(root, input)
+  return withQuery(webhookPath(base, subjectId), input)
+}
+
+function webhookPath(base: string, subjectId: string): string {
+  const root = base.replace(/\/+$/, '')
+  const encoded = encodeURIComponent(subjectId)
+  if (root.endsWith('/genvora')) return `${root}/webhook/fal/${encoded}`
+  return `${root}/genvora/webhook/fal/${encoded}`
 }
 
 function withQuery(url: string, input: FalWebhookUrlInput): string {

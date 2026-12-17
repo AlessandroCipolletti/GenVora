@@ -80,6 +80,7 @@ async function selectById(db: SqlDriver, id: string): Promise<ProviderRequest | 
 
 export type ProviderRequestStore = {
   recordAccepted(input: RecordAcceptedInput): Promise<ProviderRequest>
+  findByRequestIds(subjectId: string, requestIds: readonly string[]): Promise<ProviderRequest | null>
   markSucceeded(id: string): Promise<ProviderRequest>
   markFailed(id: string, error?: ProviderRequestError): Promise<ProviderRequest>
 }
@@ -109,6 +110,26 @@ export function createProviderRequestStore(input: { db: () => Promise<SqlDriver>
       const stored = await selectById(db, id)
       if (!stored) throw new GenVoraStorageError('REQUEST_NOT_STORED', 'Provider request was not stored')
       return stored
+    },
+
+    async findByRequestIds(subjectId, requestIds) {
+      const ids = [...new Set(requestIds.map((value) => value.trim()).filter((value) => value.length > 0))]
+      if (ids.length === 0) return null
+      const db = await input.db()
+      const clauses: string[] = []
+      const params: unknown[] = [requiredText(subjectId, 'subjectId')]
+      for (const id of ids) {
+        clauses.push('request_id = ? OR gateway_request_id = ?')
+        params.push(id, id)
+      }
+      const row = await db.get<RequestRow>(
+        `SELECT ${REQUEST_COLUMNS} FROM genvora_provider_requests
+         WHERE subject_id = ? AND (${clauses.join(' OR ')})
+         ORDER BY updated_at DESC
+         LIMIT 1`,
+        params,
+      )
+      return row ? mapRequest(row) : null
     },
 
     async markSucceeded(id) {

@@ -39,6 +39,7 @@ import { SEEDANCE_25_FLASH_FEATURE } from './features/seedance-2-5-flash.js'
 import { MUSE_VIDEO_2_FEATURE } from './features/muse-video-2.js'
 import { MUSE_VIDEO_2_EXTEND_FEATURE } from './features/muse-video-2-extend.js'
 import { HAPPY_HORSE_FEATURE } from './features/happy-horse.js'
+import { HAPPY_WAN_EXTEND_FEATURE } from './features/happy-wan-extend.js'
 import { WAN_30_FEATURE } from './features/wan-3-0.js'
 import { WAN_30_PRIME_FEATURE } from './features/wan-3-0-prime.js'
 import { MOTION_CONTROL_FEATURE } from './features/motion-control.js'
@@ -121,6 +122,7 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'muse-video-2': MUSE_VIDEO_2_FEATURE as unknown as GenerationFeatureConfig,
   'muse-video-2-extend': MUSE_VIDEO_2_EXTEND_FEATURE as unknown as GenerationFeatureConfig,
   'happy-horse': HAPPY_HORSE_FEATURE as unknown as GenerationFeatureConfig,
+  'happy-wan-extend': HAPPY_WAN_EXTEND_FEATURE as unknown as GenerationFeatureConfig,
   'wan-3-0': WAN_30_FEATURE as unknown as GenerationFeatureConfig,
   'wan-3-0-prime': WAN_30_PRIME_FEATURE as unknown as GenerationFeatureConfig,
   'motion-control': MOTION_CONTROL_FEATURE as unknown as GenerationFeatureConfig,

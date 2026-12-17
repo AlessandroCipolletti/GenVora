@@ -78,6 +78,22 @@ export type ProviderRequestError = {
   message?: string | null
 }
 
+export type SplitState = {
+  id: string
+  subjectId: string
+  totalChunks: number
+  completedChunks: number
+  receivedChunkUrls: (string | null)[]
+  requestIdToChunkIndex: Record<string, number>
+  complete: boolean
+}
+
+export type SaveSplitStateInput = {
+  subjectId: string
+  totalChunks: number
+  requestIdToChunkIndex?: Record<string, number>
+}
+
 export type AppliedMigration = {
   version: number
   appliedAt: string

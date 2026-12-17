@@ -4,7 +4,7 @@ import type { GenVoraPorts } from './ports.js'
 
 /**
  * Importing this module does not open a database and does not migrate.
- * `configFromEnv` is the only place that reads `process.env`, and only when called.
+ * This module is the only place that reads `process.env`, and only when `configFromEnv` or `tunnelSettingsFromEnv` is called.
  */
 
 /**
@@ -26,6 +26,11 @@ export type ElevenLabsSettings = {
 export type WebhookSettings = {
   baseUrl?: string
   secret?: string
+  /**
+   * When true, `POST /api/webhook/fal/:subjectId` is accepted in addition to
+   * `{basePath}/webhook/fal/:subjectId`. Default base path is `/genvora`.
+   */
+  legacyFalPath: boolean
 }
 
 export type QueueSettings = {
@@ -55,7 +60,7 @@ export type GenVoraConfigInput = {
   storage?: { databaseUrl?: string }
   fal?: { apiKey?: string; mockMode?: boolean }
   elevenLabs?: { apiKey?: string; dialogueModelId?: string }
-  webhooks?: { baseUrl?: string; secret?: string }
+  webhooks?: { baseUrl?: string; secret?: string; legacyFalPath?: boolean }
   queue?: { redisUrl?: string; name?: string }
   /**
    * Defaults to false. When true, the flag is stored and no migration runs.
@@ -130,6 +135,7 @@ const resolvedSchema = z.object({
   webhooks: z.object({
     baseUrl: z.string().optional(),
     secret: z.string().optional(),
+    legacyFalPath: z.boolean(),
   }),
   queue: z.object({
     redisUrl: z.string().optional(),
@@ -182,7 +188,7 @@ function presentString(value: string | undefined): string | undefined {
 
 /**
  * Reads provider and tunnel settings from the environment.
- * This function is the only reader of `process.env`. Importing the package does not call it.
+ * Importing the package does not call it. `tunnelSettingsFromEnv` is the other reader in this module.
  * Explicit `createGenVora` fields override these values. Omitted fields are filled from here.
  */
 export function configFromEnv(env?: NodeJS.ProcessEnv): GenVoraEnvConfig {
@@ -214,6 +220,32 @@ export function configFromEnv(env?: NodeJS.ProcessEnv): GenVoraEnvConfig {
   }
 }
 
+/** Env slice for the tunnel decision. `process.env` is read here, not by the tunnel module. */
+export function tunnelSettingsFromEnv(env?: NodeJS.ProcessEnv): {
+  baseUrl: string
+  ngrokEnabled: boolean
+  skipTunnels: boolean
+  mockMode: boolean
+  customDomain: string
+  authToken?: string
+  localPort: string
+  env: NodeJS.ProcessEnv
+} {
+  const source = env ?? process.env
+  const fromEnv = configFromEnv(source)
+  const localPort = (source.API_PORT ?? source.PORT ?? '3006').trim() || '3006'
+  return {
+    baseUrl: (fromEnv.webhooks.baseUrl ?? '').trim().replace(/\/+$/, ''),
+    ngrokEnabled: fromEnv.ngrok.enabled,
+    skipTunnels: fromEnv.ngrok.skipTunnels,
+    mockMode: fromEnv.fal.mockMode,
+    customDomain: (fromEnv.ngrok.customDomain ?? '').trim(),
+    authToken: fromEnv.ngrok.authToken,
+    localPort,
+    env: source,
+  }
+}
+
 export function resolveGenVoraConfig(
   input: Partial<GenVoraConfigInput> | undefined,
   env?: NodeJS.ProcessEnv,
@@ -236,6 +268,7 @@ export function resolveGenVoraConfig(
     webhooks: {
       baseUrl: pick(source.webhooks?.baseUrl, fromEnv.webhooks.baseUrl),
       secret: pick(source.webhooks?.secret, fromEnv.webhooks.secret),
+      legacyFalPath: source.webhooks?.legacyFalPath ?? false,
     },
     queue: {
       redisUrl: pick(source.queue?.redisUrl, fromEnv.queue.redisUrl),

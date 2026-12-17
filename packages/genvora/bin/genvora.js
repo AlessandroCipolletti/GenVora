@@ -20,8 +20,9 @@ Commands:
   init       Scaffold host integration
   worker     Process the genvora queue until SIGTERM
 
-doctor, manifest, features, and init are not implemented.
-They exit ${NOT_IMPLEMENTED_EXIT} and print NOT_IMPLEMENTED.
+doctor prints the webhook base URL state, then exits ${NOT_IMPLEMENTED_EXIT} and prints NOT_IMPLEMENTED.
+It does not print NGROK_AUTHTOKEN and it does not start a tunnel.
+manifest, features, and init exit ${NOT_IMPLEMENTED_EXIT} and print NOT_IMPLEMENTED.
 They do not call the network.
 
 worker connects to REDIS_URL and processes queue genvora.
@@ -112,7 +113,35 @@ if (args.length === 0 || args.includes('--help') || args.includes('-h') || args[
   process.exit(0)
 }
 
+async function printWebhookBaseUrl() {
+  let line = 'webhook base url: missing'
+  try {
+    const cliPath = path.join(here, '../dist/runtime/tunnel.js')
+    if (existsSync(cliPath)) {
+      const loaded = await import(pathToFileURL(cliPath).href)
+      const report = await loaded.describeWebhookBaseUrl({ env: process.env })
+      const state = report && typeof report.state === 'string' ? report.state : 'missing'
+      const allowed = state === 'public' || state === 'reused' || state === 'skipped' || state === 'missing'
+      const safeState = allowed ? state : 'missing'
+      const url = report && typeof report.url === 'string' ? report.url.replace(/[\r\n]/g, '') : ''
+      line = url ? `webhook base url: ${safeState} ${url}` : `webhook base url: ${safeState}`
+    }
+  } catch {
+    line = 'webhook base url: missing'
+  }
+  const secret = process.env.NGROK_AUTHTOKEN
+  if (typeof secret === 'string' && secret.length > 0 && line.includes(secret)) {
+    line = line.split(secret).join('')
+  }
+  process.stdout.write(`${line}\n`)
+}
+
 const command = args[0]
+if (command === 'doctor') {
+  await printWebhookBaseUrl()
+  process.stderr.write('genvora: NOT_IMPLEMENTED: doctor\n')
+  process.exit(NOT_IMPLEMENTED_EXIT)
+}
 if (command === 'migrate') {
   const databaseUrl = databaseUrlFrom(args.slice(1))
   if (!databaseUrl) {

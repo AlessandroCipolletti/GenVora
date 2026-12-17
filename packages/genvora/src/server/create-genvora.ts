@@ -91,6 +91,7 @@ export type GenVora = {
   migrateStatus: GenVoraStorage['migrateStatus']
   generationLogs: GenVoraStorage['generationLogs']
   providerRequests: GenVoraStorage['providerRequests']
+  splitState: GenVoraStorage['splitState']
   submissions: {
     process(subjectId: string, options?: SubmissionProcessOptions): Promise<ProcessSubmissionResult>
   }
@@ -228,8 +229,16 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
     },
     providerRequests: {
       recordAccepted: (entry) => storage().then((store) => store.providerRequests.recordAccepted(entry)),
+      findByRequestIds: (subjectId, requestIds) =>
+        storage().then((store) => store.providerRequests.findByRequestIds(subjectId, requestIds)),
       markSucceeded: (id) => storage().then((store) => store.providerRequests.markSucceeded(id)),
       markFailed: (id, error) => storage().then((store) => store.providerRequests.markFailed(id, error)),
+    },
+    splitState: {
+      get: (subjectId) => storage().then((store) => store.splitState.get(subjectId)),
+      save: (entry) => storage().then((store) => store.splitState.save(entry)),
+      recordChunkUrl: (subjectId, chunkIndex, url) =>
+        storage().then((store) => store.splitState.recordChunkUrl(subjectId, chunkIndex, url)),
     },
     submissions: {
       process: processSubject,
