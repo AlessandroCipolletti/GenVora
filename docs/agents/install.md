@@ -6,6 +6,8 @@ pnpm add genvora
 
 Node `>=22.13`. The package name is `genvora`. There is no GenVora account and no hosted control plane.
 
+The host project's env file holds the GenVora variables. The catalog is [.env.example](../../.env.example). GenVora does not load it. `genvora init --apply` writes the same keys to `genvora.env.example` in the host directory.
+
 Optional peers, installed only when the host uses them:
 
 | Peer | When |

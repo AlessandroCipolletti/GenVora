@@ -62,18 +62,19 @@ const genvora = createGenVora({ ports })
 export const handler = createGenVoraHandler({ genvora })
 `
 
-const ENV_EXAMPLE = `# Copy to the host environment. Leave secrets empty in this file.
-GENVORA_DATABASE_URL=sqlite:./genvora.sqlite
+const ENV_EXAMPLE = `# Copy into the host project's env file. GenVora does not load this file.
+# The full catalog is .env.example in the GenVora repository.
+GENVORA_DATABASE_URL=postgres://genvora:genvora@127.0.0.1:5432/genvora
 REDIS_URL=redis://127.0.0.1:6379
 FAL_KEY=
-ELEVENLABS_API_KEY=
 FAL_MOCK_MODE=true
+ELEVENLABS_API_KEY=
+ELEVENLABS_DIALOGUE_MODEL_ID=
 WEBHOOK_BASE_URL=
 WEBHOOK_SECRET=
-# Production sets WEBHOOK_BASE_URL to the public origin and leaves ENABLE_NGROK off.
-# Local real providers: ENABLE_NGROK=1 and NGROK_AUTHTOKEN from the parent environment.
-# Reuse the tunnel the parent already started. Do not start a second ngrok.
 ENABLE_NGROK=0
+NGROK_AUTHTOKEN=
+NGROK_CUSTOM_DOMAIN=
 SKIP_TUNNELS=0
 `
 

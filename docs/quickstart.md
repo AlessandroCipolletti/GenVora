@@ -4,6 +4,8 @@ Node `>=22.13`. GenVora uses the host database, the host `REDIS_URL`, and `ffmpe
 
 ## 1. Database, Redis, ffmpeg, keys
 
+The supported variables are listed in [.env.example](../.env.example). Copy the ones this host uses into the host project's env file. GenVora does not load that example and does not keep an env file of its own.
+
 SQLite:
 
 ```bash
