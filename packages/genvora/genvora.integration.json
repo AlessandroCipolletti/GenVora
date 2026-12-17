@@ -4,7 +4,6 @@
   "integration_version": 1,
   "needs_account": false,
   "hosted_control_plane": "unsupported",
-  "generation": "not_implemented",
   "imports": [
     "genvora/server",
     "genvora/http",
@@ -16,9 +15,18 @@
     "genvora/mcp",
     "genvora/payvora"
   ],
+  "required_services": {
+    "database": { "env": "GENVORA_DATABASE_URL", "kinds": ["sqlite", "postgres", "mysql"] },
+    "redis": { "env": "REDIS_URL", "queue": "genvora" },
+    "ffmpeg": { "bin": "ffmpeg" },
+    "fal": { "env": "FAL_KEY" },
+    "elevenlabs": { "env": "ELEVENLABS_API_KEY" }
+  },
+  "optional_peers": ["pg", "mysql2", "payvora", "@modelcontextprotocol/server"],
+  "recipes": ["examples/node-sqlite"],
+  "verify_command": "pnpm run verify",
   "commands": {
     "help_exit": 0,
-    "not_implemented_exit": 2,
-    "not_implemented": ["doctor", "migrate", "manifest", "features", "init"]
+    "json": ["init", "doctor", "migrate", "manifest", "features", "worker", "mcp"]
   }
 }

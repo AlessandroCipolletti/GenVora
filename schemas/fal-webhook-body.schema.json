@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://genvora.dev/schemas/fal-webhook-body.schema.json",
+  "title": "FalWebhookBody",
+  "type": "object",
+  "properties": {
+    "request_id": { "type": "string" },
+    "gateway_request_id": { "type": "string" },
+    "status": { "type": "string" },
+    "error": {},
+    "payload_error": {},
+    "payload": {
+      "type": "object",
+      "properties": {
+        "images": { "type": "array" },
+        "image": { "type": "object", "properties": { "url": { "type": "string" }, "content_type": { "type": "string" } } },
+        "video": { "type": "object", "properties": { "url": { "type": "string" }, "content_type": { "type": "string" } } },
+        "output": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    }
+  }
+}

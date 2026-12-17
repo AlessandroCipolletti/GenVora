@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://genvora.dev/schemas/capabilities.schema.json",
+  "title": "GenVoraCapabilities",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["name", "version", "sdkType", "hostedControlPlane", "features"],
+  "properties": {
+    "name": { "const": "genvora" },
+    "version": { "type": "string" },
+    "sdkType": { "const": "genvora" },
+    "hostedControlPlane": { "const": "unsupported" },
+    "features": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status", "tested"],
+        "properties": {
+          "status": { "type": "string" },
+          "tested": { "type": "boolean" }
+        }
+      }
+    },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  }
+}

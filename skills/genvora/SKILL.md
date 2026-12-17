@@ -1,0 +1,48 @@
+---
+name: genvora
+description: Integrate genvora for Fal.ai and ElevenLabs generation in a host app. Registry, webhooks, logs, and a worker. No GenVora account, no asset store, and no second Redis.
+---
+
+# GenVora integration
+
+1. Read `llms.txt` and `docs/agents/capabilities.json`. Do not mark a feature tested unless that file says `tested`. Capabilities and tests win over prose.
+2. Confirm the host can provide a database, `REDIS_URL`, `ffmpeg` on `PATH`, and the provider keys it will use.
+3. Run `npx genvora init --dry-run --json`. Show the planned files and `genvora_*` tables before writing.
+4. `init --apply` writes a handler stub and env example. Refuse to overwrite unless `--force`.
+5. `npx genvora migrate`.
+6. Mount `createGenVoraHandler`. Implement the four ports. Tenant and account id come from the host session, not the browser body.
+7. Start `npx genvora worker` as its own process. Do not run FFmpeg in the HTTP process.
+8. `npx genvora doctor --json` must report the required checks ok before the agent tells the user it is done.
+9. List the human steps still open: Fal key, ElevenLabs key, parent `WEBHOOK_BASE_URL` or `NGROK_AUTHTOKEN` plus `ENABLE_NGROK`, and Payvora account mapping. Do not tell the user to run a second ngrok command when the parent already has one.
+
+## What GenVora will not do
+
+Stop before inventing any of these. The same list is in [Stop conditions](references/stop-conditions.md).
+
+- An asset store, object bucket, or Filevora ingest implementation inside GenVora. The ingest port receives the provider URL. The host stores the file.
+- A second Redis. Use the host `REDIS_URL`. The queue name is `genvora`, not `filevora` and not `filevora-processing`.
+- Stripe plans, a GenVora account, or a hosted control plane.
+- A model that is not in `genvora features list`.
+- A second ngrok process. Reuse the parent tunnel or set `WEBHOOK_BASE_URL`.
+
+## Ports
+
+| Port | Host provides |
+| --- | --- |
+| media | Read and temp-write bytes the host already owns |
+| submissions | The pending subject. `accountId` and `userId` come from the session |
+| billing | Debit and refund. Payvora is optional |
+| ingest | Accept the final provider URL or text and store it in the host |
+
+## Commands
+
+`init`, `doctor`, `migrate`, `migrate status`, `manifest`, `features list`, and worker startup errors accept `--json`. `genvora mcp` exposes `manifest_lookup`, `doctor`, and `feature_lookup`. It does not submit a generation. If `@modelcontextprotocol/server` is missing, the command exits with `MCP_PEER_MISSING` and `npm install @modelcontextprotocol/server`.
+
+## References
+
+- [Stop conditions](references/stop-conditions.md)
+- [Quick start](../../docs/quickstart.md)
+- [Host integration](../../docs/agents/host-integration.md)
+- [Coexistence](../../docs/agents/coexistence.md)
+- [Limitations](../../docs/limitations.md)
+- [Errors](../../docs/reference/errors.md)

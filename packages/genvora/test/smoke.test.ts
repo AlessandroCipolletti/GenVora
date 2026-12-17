@@ -54,12 +54,24 @@ test('genvora --help exits 0', () => {
   assert.match(result.stdout ?? '', /worker/)
 })
 
-test('unimplemented subcommands exit 2', () => {
-  for (const command of ['doctor', 'migrate', 'manifest', 'features', 'init']) {
-    const result = spawnSync(process.execPath, [bin, command], { encoding: 'utf8' })
-    assert.equal(result.status, 2, command)
-    assert.match(result.stderr ?? '', /NOT_IMPLEMENTED/)
-  }
+test('data commands are implemented', () => {
+  const env: NodeJS.ProcessEnv = { ...process.env, FAL_MOCK_MODE: 'true', SKIP_TUNNELS: '1' }
+  delete env.GENVORA_DATABASE_URL
+  delete env.REDIS_URL
+  delete env.WEBHOOK_BASE_URL
+  const manifest = spawnSync(process.execPath, [bin, 'manifest', '--json'], { encoding: 'utf8', env })
+  assert.equal(manifest.status, 0)
+  assert.equal(JSON.parse(manifest.stdout ?? '').name, 'genvora')
+  const features = spawnSync(process.execPath, [bin, 'features', 'list', '--json'], { encoding: 'utf8', env })
+  assert.equal(features.status, 0)
+  const row = JSON.parse(features.stdout ?? '').features[0]
+  assert.equal(typeof row.featureId, 'string')
+  assert.equal(typeof row.providerKind, 'string')
+  assert.equal(typeof row.executionRoute, 'string')
+  const migrate = spawnSync(process.execPath, [bin, 'migrate', '--json'], { encoding: 'utf8', env })
+  assert.equal(migrate.status, 1)
+  assert.equal(JSON.parse(migrate.stdout ?? '').code, 'DATABASE_URL_MISSING')
+  assert.doesNotMatch(`${manifest.stderr ?? ''}${features.stderr ?? ''}`, /NOT_IMPLEMENTED/)
 })
 
 test('cli does not call the network', () => {

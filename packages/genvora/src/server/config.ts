@@ -4,7 +4,7 @@ import type { GenVoraPorts } from './ports.js'
 
 /**
  * Importing this module does not open a database and does not migrate.
- * This module is the only place that reads `process.env`, and only when `configFromEnv` or `tunnelSettingsFromEnv` is called.
+ * This module is the only place that reads `process.env`, and only when `configFromEnv`, `currentEnv`, or `tunnelSettingsFromEnv` is called.
  */
 
 /**
@@ -230,6 +230,11 @@ export function configFromEnv(env?: NodeJS.ProcessEnv): GenVoraEnvConfig {
       skipTunnels: source.SKIP_TUNNELS === '1',
     },
   }
+}
+
+/** Process environment. Other modules call this so they do not read `process.env` themselves. */
+export function currentEnv(): NodeJS.ProcessEnv {
+  return process.env
 }
 
 /** Env slice for the tunnel decision. `process.env` is read here, not by the tunnel module. */

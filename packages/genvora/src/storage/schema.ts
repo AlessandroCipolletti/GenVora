@@ -1,5 +1,14 @@
 export type SchemaDialect = 'sqlite' | 'postgres' | 'mysql'
 
+/** Tables `migrate()` creates. Init prints this list before it writes files. */
+export const GENVORA_TABLES = [
+  'genvora_schema_migrations',
+  'genvora_generation_logs',
+  'genvora_provider_requests',
+  'genvora_split_state',
+  'genvora_debits',
+] as const
+
 /**
  * Ordered schema for sqlite and postgres.
  * `dialectSql` rewrites the same statements for mysql.

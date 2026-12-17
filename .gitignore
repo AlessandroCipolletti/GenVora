@@ -4,6 +4,7 @@ dist/
 .env.release.local
 *.log
 .DS_Store
+*.sqlite
 .husky/_
 # graphify (local knowledge graph; rebuilt by hook / graphify update)
 graphify-out/

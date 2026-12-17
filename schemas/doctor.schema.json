@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://genvora.dev/schemas/doctor.schema.json",
+  "title": "GenVoraDoctorReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ok", "checks"],
+  "properties": {
+    "ok": { "type": "boolean" },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["database", "redis", "ffmpeg", "webhookBaseUrl", "fal"],
+      "properties": {
+        "database": { "$ref": "#/$defs/flag" },
+        "redis": { "$ref": "#/$defs/flag" },
+        "ffmpeg": { "$ref": "#/$defs/flag" },
+        "webhookBaseUrl": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state"],
+          "properties": {
+            "state": { "enum": ["public", "reused", "skipped", "missing"] },
+            "url": { "type": "string" }
+          }
+        },
+        "fal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mockMode", "keyConfigured"],
+          "properties": {
+            "mockMode": { "type": "boolean" },
+            "keyConfigured": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "flag": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "code": { "type": "string" }
+      }
+    }
+  }
+}

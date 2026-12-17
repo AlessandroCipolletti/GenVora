@@ -167,21 +167,31 @@ test('describeWebhookBaseUrl never includes the authtoken', async () => {
   assert.equal(JSON.stringify(report).includes(TOKEN), false)
 })
 
-test('genvora doctor prints the webhook base url state and still exits 2', () => {
+test('genvora doctor prints the webhook base url state and does not print the authtoken', () => {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    WEBHOOK_BASE_URL: 'https://public.example',
+    NGROK_AUTHTOKEN: TOKEN,
+    ENABLE_NGROK: '1',
+    SKIP_TUNNELS: '0',
+    FAL_MOCK_MODE: 'false',
+    GENVORA_DATABASE_URL: 'sqlite::memory:',
+    FAL_KEY: 'fal-planted-secret-value',
+    ELEVENLABS_API_KEY: 'eleven-planted-secret-value',
+    WEBHOOK_SECRET: 'whsec-planted-secret-value',
+  }
+  delete env.REDIS_URL
   const result = spawnSync(process.execPath, [bin, 'doctor'], {
     encoding: 'utf8',
-    env: {
-      ...process.env,
-      WEBHOOK_BASE_URL: 'https://public.example',
-      NGROK_AUTHTOKEN: TOKEN,
-      ENABLE_NGROK: '1',
-      SKIP_TUNNELS: '0',
-      FAL_MOCK_MODE: 'false',
-    },
+    env,
+    timeout: 20000,
   })
-  assert.equal(result.status, 2)
+  assert.equal(result.status, 0)
   assert.match(result.stdout ?? '', /webhook base url: public https:\/\/public\.example/)
-  assert.match(result.stderr ?? '', /NOT_IMPLEMENTED/)
-  assert.equal((result.stdout ?? '').includes(TOKEN), false)
-  assert.equal((result.stderr ?? '').includes(TOKEN), false)
+  assert.doesNotMatch(result.stderr ?? '', /NOT_IMPLEMENTED/)
+  const combined = `${result.stdout ?? ''}${result.stderr ?? ''}`
+  assert.equal(combined.includes(TOKEN), false)
+  assert.equal(combined.includes('fal-planted-secret-value'), false)
+  assert.equal(combined.includes('eleven-planted-secret-value'), false)
+  assert.equal(combined.includes('whsec-planted-secret-value'), false)
 })

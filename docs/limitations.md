@@ -1,0 +1,17 @@
+# Limitations
+
+GenVora is a library inside the host application.
+
+- No hosted control plane.
+- No GenVora account and no signup.
+- No asset store, object bucket, or file library. The ingest port returns a URL or text to the host.
+- No Stripe plans and no stored credit balance. Billing is a host port. Payvora is optional.
+- No Gemini, OpenAI, or Anthropic LLM nodes. Those stay in the host.
+- No voice catalog and no workspace key encryption. A per-call ElevenLabs key is passed in and not stored.
+- No UI components.
+- Diagnostic MCP only: `manifest_lookup`, `doctor`, and `feature_lookup`. MCP does not submit a generation.
+- No second Redis and no shared queue with Filevora.
+- FFmpeg is not downloaded. A missing binary is `FFMPEG_UNAVAILABLE`.
+- `filesystem` object storage is out of scope because GenVora does not store objects.
+
+Feature claims live in `docs/agents/capabilities.json`. This page does not add any.

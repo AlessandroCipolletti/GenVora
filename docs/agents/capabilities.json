@@ -6,12 +6,37 @@
   "features": {
     "core": {
       "status": "present",
-      "tested": false
+      "tested": true
+    },
+    "registry": {
+      "status": "present",
+      "tested": true
+    },
+    "fal-generation": {
+      "status": "present",
+      "tested": true
+    },
+    "elevenlabs-generation": {
+      "status": "present",
+      "tested": true
+    },
+    "generation-logs": {
+      "status": "present",
+      "tested": true
+    },
+    "worker": {
+      "status": "present",
+      "tested": true
+    },
+    "payvora-billing": {
+      "status": "present",
+      "tested": true
     }
   },
   "notes": [
     "Headless TypeScript SDK for Fal.ai and ElevenLabs generation. No GenVora account. No hosted control plane.",
-    "Only core is present, and it is not tested. Generation behavior is not implemented yet.",
+    "A feature is tested only when an allowlisted test file covers it. Capabilities and tests win over prose.",
+    "GenVora does not store assets and does not open a second Redis. The queue name is genvora.",
     "GitHub Actions workflow ci.yml runs pnpm run ci on every push and pull request to main or master; it does not run tests. Husky pre-commit runs the same pnpm run ci locally. Use pnpm run verify before opening a pull request. monthly.yml runs pnpm run verify on a schedule."
   ]
 }

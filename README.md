@@ -8,7 +8,7 @@ Start at [llms.txt](llms.txt).
 
 ## Entry points
 
-Each entry exports `PACKAGE_VERSION`. `createGenVora` from `genvora/server` accepts host config and ports. Construction does not migrate, does not connect to Redis, and does not call providers. Manifest and MCP remain stubs. `genvora/http` accepts Fal webhooks. `genvora/worker` runs long work on the BullMQ queue `genvora` and does not start a tunnel.
+Each entry exports `PACKAGE_VERSION`. `createGenVora` from `genvora/server` accepts host config and the four ports. Construction does not migrate, does not connect to Redis, and does not call providers. `genvora/http` accepts Fal webhooks. `genvora/manifest` reads `capabilities.json`. `genvora/mcp` looks up the manifest, doctor, and features. It does not submit a generation. `genvora/worker` runs long work on the BullMQ queue `genvora` and does not start a tunnel. GenVora does not store assets and does not open a second Redis.
 
 - `genvora/server`
 - `genvora/http`
@@ -28,7 +28,7 @@ Node `>=22.13`. The package name is `genvora`. The repository URL is still a pla
 pnpm add genvora
 ```
 
-`genvora --help` lists the CLI commands and exits 0. `doctor` prints the webhook base URL state, then exits 2 and prints `NOT_IMPLEMENTED`. It does not print `NGROK_AUTHTOKEN` and it does not start a tunnel. `manifest`, `features`, and `init` exit 2 and print `NOT_IMPLEMENTED`. `genvora worker --help` documents `REDIS_URL` and the queue name `genvora`. `genvora migrate` exits 2 unless `GENVORA_DATABASE_URL` or `--database-url` is set, in which case it creates `genvora_*` tables and does not use the network.
+`genvora --help` exits 0. `init --dry-run --json` exits 0 and lists planned files and `genvora_*` tables. `init --apply` writes a handler stub and an env example and refuses to overwrite unless `--force`. `doctor --json` reports database, Redis, ffmpeg, the webhook base URL (`public`, `reused`, `skipped`, or `missing`), and mock Fal. It does not print `NGROK_AUTHTOKEN`, `FAL_KEY`, `ELEVENLABS_API_KEY`, `WEBHOOK_SECRET`, or a database password, and it does not start a tunnel. `manifest` and `features list` accept `--json`. `genvora worker --help` documents `REDIS_URL` and the queue name `genvora`. `genvora migrate` exits 1 with `DATABASE_URL_MISSING` unless `GENVORA_DATABASE_URL` or `--database-url` is set, in which case it creates `genvora_*` tables and does not use the network. `genvora mcp` exits with `MCP_PEER_MISSING` when `@modelcontextprotocol/server` is not installed.
 
 ## Webhooks
 

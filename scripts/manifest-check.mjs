@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -9,7 +9,24 @@ const DESCRIPTION =
 
 const ENTRY_POINTS = ['server', 'http', 'registry', 'types', 'testing', 'manifest', 'worker', 'mcp', 'payvora']
 
-const NOT_IMPLEMENTED_COMMANDS = ['doctor', 'migrate', 'manifest', 'features', 'init']
+const FEATURE_TESTS = {
+  core: ['packages/genvora/test/smoke.test.ts'],
+  registry: ['packages/genvora/src/registry/registry.test.ts'],
+  'fal-generation': ['packages/genvora/test/fal-submit.test.ts', 'packages/genvora/test/fal-webhook.test.ts'],
+  'elevenlabs-generation': ['packages/genvora/test/elevenlabs-runtime.test.ts'],
+  'generation-logs': ['packages/genvora/test/storage.test.ts'],
+  worker: ['packages/genvora/test/worker-queue.test.ts'],
+  'payvora-billing': ['packages/genvora/test/payvora-billing.test.ts', 'packages/genvora/test/billing.test.ts'],
+}
+
+const REQUIRED_LLMS_LINKS = [
+  'docs/agents/host-integration.md',
+  'docs/limitations.md',
+  'docs/agents/coexistence.md',
+  'skills/genvora/SKILL.md',
+]
+
+const REQUIRED_SERVICES = ['database', 'redis', 'ffmpeg', 'fal', 'elevenlabs']
 
 function canon(value) {
   if (Array.isArray(value)) return `[${value.map((item) => canon(item)).join(',')}]`
@@ -44,13 +61,18 @@ if (capabilitiesPkg.hostedControlPlane !== 'unsupported') {
   fail('hostedControlPlane must stay unsupported. GenVora has no hosted control plane.')
 }
 const featureIds = Object.keys(capabilitiesPkg.features ?? {})
-if (featureIds.length !== 1 || featureIds[0] !== 'core') {
-  fail(
-    'Only the core feature may be present. Update scripts/manifest-check.mjs in the same change that adds another feature.',
-  )
+if (canon([...featureIds].sort()) !== canon(Object.keys(FEATURE_TESTS).sort())) {
+  fail(`capabilities features must be ${Object.keys(FEATURE_TESTS).join(', ')}.`)
 }
-if (capabilitiesPkg.features.core.status !== 'present' || capabilitiesPkg.features.core.tested !== false) {
-  fail('core must be present and not tested. There is no generation behavior yet.')
+for (const [featureId, files] of Object.entries(FEATURE_TESTS)) {
+  const feature = capabilitiesPkg.features[featureId]
+  if (!feature || feature.status !== 'present') fail(`${featureId} must be present.`)
+  for (const relativePath of files) {
+    if (!existsSync(path.join(root, relativePath))) fail(`${featureId} allowlisted test is missing: ${relativePath}`)
+  }
+  if (feature.tested !== true) {
+    fail(`${featureId} must be tested. The allowlisted test file covers it. Do not mark a feature tested without that file.`)
+  }
 }
 
 const integrationRoot = readJson('genvora.integration.json')
@@ -63,20 +85,31 @@ if (integrationRoot.needs_account !== false) fail('integration needs_account mus
 if (integrationRoot.hosted_control_plane !== 'unsupported') {
   fail('integration hosted_control_plane must be unsupported.')
 }
-if (integrationRoot.generation !== 'not_implemented') {
-  fail('integration generation must stay not_implemented until a later step adds it.')
+if (integrationRoot.generation !== undefined) {
+  fail('integration generation is not a capability claim. docs/agents/capabilities.json is the source of tested features.')
 }
 if (canon(integrationRoot.imports) !== canon(ENTRY_POINTS.map((name) => `genvora/${name}`))) {
   fail(`integration imports must be ${ENTRY_POINTS.map((name) => `genvora/${name}`).join(', ')}.`)
 }
-if (canon(integrationRoot.commands?.not_implemented) !== canon(NOT_IMPLEMENTED_COMMANDS)) {
-  fail(`integration not_implemented commands must be ${NOT_IMPLEMENTED_COMMANDS.join(', ')}.`)
+if (integrationRoot.commands?.help_exit !== 0) fail('integration commands.help_exit must be 0.')
+if (canon(Object.keys(integrationRoot.required_services ?? {})) !== canon(REQUIRED_SERVICES)) {
+  fail(`integration required_services must be ${REQUIRED_SERVICES.join(', ')}.`)
 }
-if (integrationRoot.commands?.help_exit !== 0 || integrationRoot.commands?.not_implemented_exit !== 2) {
-  fail('integration command exits must be help_exit 0 and not_implemented_exit 2.')
+if (canon(integrationRoot.recipes) !== canon(['examples/node-sqlite'])) {
+  fail('integration recipes must list examples/node-sqlite.')
+}
+if (integrationRoot.verify_command !== 'pnpm run verify') {
+  fail('integration verify_command must be pnpm run verify.')
+}
+const llms = readFileSync(path.join(root, 'llms.txt'), 'utf8')
+for (const link of REQUIRED_LLMS_LINKS) {
+  if (!llms.includes(link)) fail(`llms.txt must link ${link}.`)
 }
 
 const pkgJson = readJson('packages/genvora/package.json')
+if (!String(pkgJson.scripts?.build ?? '').includes('llms-full.txt')) {
+  fail('package build must copy llms-full.txt into the package directory.')
+}
 if (pkgJson.name !== 'genvora') fail('package name must be genvora.')
 if (pkgJson.description !== DESCRIPTION) fail(`package description must be exactly: ${DESCRIPTION}`)
 if (pkgJson.license !== 'MIT') fail('package license must be MIT.')
@@ -86,7 +119,7 @@ if (pkgJson.repository?.url !== 'PLACEHOLDER_REPOSITORY_URL') {
     'repository.url must stay PLACEHOLDER_REPOSITORY_URL until a real remote exists. When you set the real URL, update this check and docs/NEW_SDK_CHECKLIST.md. Do not invent an owner.',
   )
 }
-for (const fileName of ['genvora.integration.json', 'llms.txt', 'capabilities.json']) {
+for (const fileName of ['genvora.integration.json', 'llms.txt', 'llms-full.txt', 'capabilities.json']) {
   if (!Array.isArray(pkgJson.files) || !pkgJson.files.includes(fileName)) {
     fail(`package.json files must include ${fileName}.`)
   }

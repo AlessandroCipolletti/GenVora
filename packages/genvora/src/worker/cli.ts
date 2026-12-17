@@ -6,6 +6,8 @@ export type WorkerCliInput = {
   redisUrl?: string
   queueName?: string
   webhookBaseUrl?: string
+  /** Startup failures are JSON on stdout. The listen line stays plain text. */
+  json?: boolean
 }
 
 /**
@@ -19,12 +21,12 @@ export async function workerCli(input: WorkerCliInput): Promise<number> {
     assertQueueName(queueName)
   } catch (error) {
     const code = error instanceof GenVoraQueueError ? error.code : 'FORBIDDEN_QUEUE'
-    process.stderr.write(`genvora: ${code}\n`)
+    writeFailure(input.json === true, code)
     return 1
   }
   const redisUrl = input.redisUrl?.trim() ?? ''
   if (!redisUrl) {
-    process.stderr.write('genvora: REDIS_UNAVAILABLE\n')
+    writeFailure(input.json === true, 'REDIS_UNAVAILABLE')
     return 1
   }
   try {
@@ -37,9 +39,17 @@ export async function workerCli(input: WorkerCliInput): Promise<number> {
     return 0
   } catch (error) {
     const code = isGenVoraQueueError(error) ? error.code : 'REDIS_UNAVAILABLE'
-    process.stderr.write(`genvora: ${code}\n`)
+    writeFailure(input.json === true, code)
     return 1
   }
+}
+
+function writeFailure(json: boolean, code: string): void {
+  if (json) {
+    process.stdout.write(`${JSON.stringify({ ok: false, code })}\n`)
+    return
+  }
+  process.stderr.write(`genvora: ${code}\n`)
 }
 
 function present(value: string | undefined): string | undefined {

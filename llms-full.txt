@@ -1,0 +1,80 @@
+# GenVora
+
+Headless TypeScript SDK for Fal.ai and ElevenLabs generation. No GenVora account. No hosted control plane. Capabilities and tests win over this prose. Read docs/agents/capabilities.json. A feature is tested only when that file says tested and an allowlisted test covers it.
+
+GenVora does not store assets. The ingest port receives a provider URL or text. The host stores the file. GenVora does not open a second Redis. Queue name: genvora. It refuses filevora and filevora-processing.
+
+## Decisions
+
+- Scope: registry, webhooks, logs, and a worker. The host owns users, assets, and billing. adr/0001-scope.md.
+- One registry is the source of feature id, price, limits, and provider route. adr/0002-registry-single-source.md.
+- Media bytes stay behind the host media port. adr/0003-host-media-port.md.
+- Successful generations write genvora_generation_logs. adr/0004-generation-logs.md.
+- Payvora is optional. GenVora does not talk to Stripe. adr/0005-payvora-optional.md.
+- One Redis, queue genvora, separate from Filevora's queue. adr/0006-shared-redis-distinct-queues.md.
+- Agent docs and the CLI are the integration contract. adr/0007-agent-docs-contract.md.
+
+## Install
+
+Node >= 22.13. pnpm add genvora. Optional peers: pg, mysql2, payvora, and @modelcontextprotocol/server. None of those are required dependencies.
+
+## Environment
+
+| Name | Role |
+| --- | --- |
+| GENVORA_DATABASE_URL | sqlite file, sqlite::memory:, postgres, or mysql. Host database. |
+| REDIS_URL | Same Redis the host already runs. Queue name genvora. |
+| ffmpeg | On PATH for the worker. Not downloaded. |
+| FAL_KEY | Fal. Empty is allowed when FAL_MOCK_MODE=true. |
+| ELEVENLABS_API_KEY | ElevenLabs platform key. A per-call key overrides it and is not stored. |
+| FAL_MOCK_MODE | true skips the live Fal call and skips ngrok. |
+| WEBHOOK_BASE_URL | Public origin. Production sets this. Local tunnel URL when the parent already chose one. |
+| WEBHOOK_SECRET | Query token on the Fal webhook. Never log it. |
+| ENABLE_NGROK | 1 only when a local real provider needs a tunnel and WEBHOOK_BASE_URL is empty. |
+| NGROK_AUTHTOKEN | From the parent environment. Never print it. Never start a second ngrok. |
+| NGROK_CUSTOM_DOMAIN | Optional reserved domain. Reuse the existing agent. |
+| SKIP_TUNNELS | 1 skips ngrok. |
+| ELEVENLABS_DIALOGUE_MODEL_ID | Optional dialogue model id. |
+
+Doctor reports webhook base URL as public (WEBHOOK_BASE_URL), reused (matching tunnel already on 127.0.0.1:4040), skipped (SKIP_TUNNELS=1 or FAL_MOCK_MODE=true with no public URL), or missing.
+
+## Ports
+
+createGenVora({ storage, fal, elevenLabs, webhooks, queue, ports }). autoMigrate defaults to false and does not run SQL. Construction does not connect to Redis, start a tunnel, or call a provider.
+
+- media: resolveUrl, openRead, probe, putTemp, optional transform and readText.
+- submissions: get, markStatus, appendProviderRequestId, replaceInput. accountId and userId come from the host session.
+- billing: tryDebitWithAutoTopUp, refund. Or createPayvoraBillingPort from genvora/payvora.
+- ingest: onProviderOutput. Write the URL into the host. Do not build an asset store here.
+
+HTTP: createGenVoraHandler. POST /genvora/webhook/fal/:subjectId?token=&chunk= and GET /genvora/health. webhooks.legacyFalPath also accepts POST /api/webhook/fal/:subjectId.
+
+## Tables
+
+genvora migrate creates genvora_schema_migrations, genvora_generation_logs, genvora_provider_requests, genvora_split_state, and genvora_debits. Without a database URL the command exits 1 and prints DATABASE_URL_MISSING.
+
+## Worker
+
+npx genvora worker
+
+Uses REDIS_URL. Queue genvora. Logs the queue name only. Does not start ngrok. Does not run ffmpeg in the HTTP process. Run it as its own process. SIGTERM stops it. --json prints startup failures as JSON.
+
+## CLI
+
+genvora init --dry-run --json exits 0 and lists files plus tables. init --apply writes genvora-handler.ts and genvora.env.example and refuses to overwrite unless --force.
+genvora doctor --json checks database, redis, ffmpeg, webhookBaseUrl, and fal. It never prints secrets.
+genvora manifest --json prints capabilities.
+genvora features list --json prints featureId, providerKind, executionRoute.
+genvora mcp exposes manifest_lookup, doctor, and feature_lookup. It does not submit a generation. Missing peer: MCP_PEER_MISSING and one line, npm install @modelcontextprotocol/server.
+
+## Error codes
+
+See docs/reference/errors.md. Common codes: INVALID_CONFIG, UNKNOWN_FEATURE, INPUT_INVALID, INSUFFICIENT_CREDITS, WEBHOOK_TOKEN_INVALID, WEBHOOK_URL_MISSING, FAL_KEY_MISSING, ELEVENLABS_API_KEY_MISSING, PROVIDER_FAILED, INGEST_FAILED, PREP_FAILED, FFMPEG_UNAVAILABLE, REDIS_UNAVAILABLE, FORBIDDEN_QUEUE, UNKNOWN_JOB, SHARP_UNAVAILABLE, DATABASE_URL_MISSING, MCP_PEER_MISSING, REFUSE_OVERWRITE. ERR_NGROK_6030 means a second tunnel claimed the same domain. Stop the extra agent.
+
+## Stop
+
+Do not build Filevora ingest, Stripe plans, or a model that is not in features list. Do not log secrets. Do not share Filevora's queue name. Do not start a second ngrok. Do not tell the user the integration is done until doctor --json reports the required checks ok.
+
+## Verify
+
+pnpm run ci typechecks and lints and does not run tests. pnpm run verify runs ci, package tests, release-script tests, and recipes. Recipes run init --dry-run in examples/node-sqlite.

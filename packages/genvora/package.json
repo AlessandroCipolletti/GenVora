@@ -22,7 +22,8 @@
     "genvora.integration.json",
     "README.md",
     "LICENSE",
-    "llms.txt"
+    "llms.txt",
+    "llms-full.txt"
   ],
   "publishConfig": {
     "access": "public"
@@ -85,7 +86,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && cp ../../README.md ./README.md && cp ../../LICENSE ./LICENSE && cp ../../llms.txt ./llms.txt && cp ../../genvora.integration.json ./genvora.integration.json",
+    "build": "tsc -p tsconfig.json && cp ../../README.md ./README.md && cp ../../LICENSE ./LICENSE && cp ../../llms.txt ./llms.txt && cp ../../llms-full.txt ./llms-full.txt && cp ../../genvora.integration.json ./genvora.integration.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "pnpm build && node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-reporter=spec test/*.test.ts dist/registry/*.test.js dist/registry/features/*.test.js dist/providers/fal/*.test.js dist/runtime/payload-adapters/*.test.js dist/runtime/reference-images/*.test.js"
   },

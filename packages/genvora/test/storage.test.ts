@@ -306,9 +306,11 @@ test('genvora migrate against a sqlite file creates tables and a second run is a
       afterDb.close()
     }
 
-    const bare = spawnSync(process.execPath, [bin, 'migrate'], { encoding: 'utf8' })
-    assert.equal(bare.status, 2)
-    assert.match(bare.stderr ?? '', /NOT_IMPLEMENTED/)
+    const bareEnv = { ...process.env }
+    delete bareEnv.GENVORA_DATABASE_URL
+    const bare = spawnSync(process.execPath, [bin, 'migrate'], { encoding: 'utf8', env: bareEnv })
+    assert.equal(bare.status, 1)
+    assert.match(bare.stderr ?? '', /DATABASE_URL_MISSING/)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

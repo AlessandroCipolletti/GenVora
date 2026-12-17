@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://genvora.dev/schemas/config.schema.json",
+  "title": "GenVoraConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ports"],
+  "properties": {
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "databaseUrl": { "type": "string", "minLength": 1 }
+      }
+    },
+    "fal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "apiKey": { "type": "string" },
+        "mockMode": { "type": "boolean" }
+      }
+    },
+    "elevenLabs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "apiKey": { "type": "string" },
+        "dialogueModelId": { "type": "string" }
+      }
+    },
+    "webhooks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseUrl": { "type": "string" },
+        "secret": { "type": "string" },
+        "legacyFalPath": { "type": "boolean" }
+      }
+    },
+    "queue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "redisUrl": { "type": "string" },
+        "name": { "type": "string", "minLength": 1 }
+      }
+    },
+    "autoMigrate": { "type": "boolean" },
+    "ngrok": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "authToken": { "type": "string", "description": "Never log or print this value." },
+        "enabled": { "type": "boolean" },
+        "customDomain": { "type": "string" },
+        "skipTunnels": { "type": "boolean" }
+      }
+    },
+    "ports": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["media", "submissions", "billing", "ingest"],
+      "properties": {
+        "media": { "type": "object" },
+        "submissions": { "type": "object" },
+        "billing": { "type": "object" },
+        "ingest": { "type": "object" },
+        "promptRewrite": { "type": "object" }
+      }
+    }
+  }
+}

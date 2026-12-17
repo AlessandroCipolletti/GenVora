@@ -347,6 +347,7 @@ export const REQUIRED_PACK_FILES = [
   'capabilities.json',
   INTEGRATION_BASENAME,
   'llms.txt',
+  'llms-full.txt',
   'bin/genvora.js',
   'dist/version.js',
   'dist/version.d.ts',
@@ -375,6 +376,7 @@ const ALLOWED_TOP_LEVEL = new Set([
   'capabilities.json',
   INTEGRATION_BASENAME,
   'llms.txt',
+  'llms-full.txt',
 ])
 
 const ALLOWED_DIRS = new Set(['dist', 'bin'])

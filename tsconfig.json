@@ -12,5 +12,5 @@
     "noUnusedParameters": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["packages/genvora/src/**/*.ts", "packages/genvora/test/**/*.ts", "scripts/**/*.ts"]
+  "include": ["packages/genvora/src/**/*.ts", "packages/genvora/test/**/*.ts", "scripts/**/*.ts", "examples/**/*.ts"]
 }

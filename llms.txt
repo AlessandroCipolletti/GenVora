@@ -1,11 +1,30 @@
 # GenVora
 
-Headless TypeScript SDK for Fal.ai and ElevenLabs generation. No GenVora account. No hosted control plane. Generation is not implemented yet.
+Navigation index for coding agents. This file is not a capability claim. Capabilities and tests win over prose. Trust [docs/agents/capabilities.json](docs/agents/capabilities.json) and the allowlisted tests. Do not mark a feature tested unless that file says `tested`.
 
-Read [README.md](README.md). Imports and CLI status are in [genvora.integration.json](genvora.integration.json). Only core is present, and it is not tested.
+GenVora is a headless SDK for Fal.ai and ElevenLabs generation. There is no GenVora account and no hosted control plane. It does not store assets. It does not open a second Redis. The queue name is `genvora`.
 
-The capability manifest is `capabilities.json` beside this file in the published package. In the repository it is `docs/agents/capabilities.json` and `packages/genvora/capabilities.json`. Agents changing the SDK start at `AGENTS.md`.
-
-Public entries, each exporting PACKAGE_VERSION: genvora/server, genvora/http, genvora/registry, genvora/types, genvora/testing, genvora/manifest, genvora/worker, genvora/mcp. createGenVora from genvora/server accepts host config and ports. Construction does not migrate, does not connect to Redis, and does not call providers. genvora/http accepts POST /genvora/webhook/fal/:subjectId and GET /genvora/health. webhooks.legacyFalPath also accepts POST /api/webhook/fal/:subjectId. Manifest and MCP remain stubs. genvora/worker runs long work on the BullMQ queue genvora and does not start a tunnel.
-
-genvora --help exits 0. doctor prints the webhook base URL state, then exits 2 and prints NOT_IMPLEMENTED. It does not print NGROK_AUTHTOKEN. manifest, features, and init exit 2 and print NOT_IMPLEMENTED. genvora worker --help documents REDIS_URL and the queue name genvora. migrate exits 2 unless GENVORA_DATABASE_URL or --database-url is set, in which case it creates genvora_* tables. Unimplemented commands do not use the network.
+- [Full single-file index](llms-full.txt)
+- [Agent skill](skills/genvora/SKILL.md)
+- [Stop conditions](skills/genvora/references/stop-conditions.md)
+- [Integration manifest](genvora.integration.json)
+- [Install](docs/agents/install.md)
+- [Quick start](docs/quickstart.md)
+- [Host integration](docs/agents/host-integration.md)
+- [Coexistence](docs/agents/coexistence.md)
+- [Decision guide](docs/agents/decision-guide.md)
+- [Troubleshooting](docs/agents/troubleshooting.md)
+- [Doctor](docs/agents/doctor.md)
+- [Verification](docs/agents/verification.md)
+- [Limitations](docs/limitations.md)
+- [Stability](docs/stability.md)
+- [Compatibility](docs/compatibility.md)
+- [Errors](docs/reference/errors.md)
+- [SDK API](docs/reference/sdk-api.md)
+- [CLI](docs/reference/cli.md)
+- [Later host swap](docs/guides/boostrad-cutover.md)
+- [Payvora credits](docs/guides/payvora-credits.md)
+- [Capabilities](docs/agents/capabilities.json) — `genvora manifest --json` and `import { readManifest } from 'genvora/manifest'`
+- [Schemas](schemas/capabilities.schema.json) — [config](schemas/config.schema.json), [doctor](schemas/doctor.schema.json), [Fal webhook body](schemas/fal-webhook-body.schema.json)
+- [Example](examples/node-sqlite/README.md)
+- [Agents changing this repo](AGENTS.md)
