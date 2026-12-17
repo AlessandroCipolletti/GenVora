@@ -53,7 +53,7 @@ test('genvora --help exits 0', () => {
 })
 
 test('unimplemented subcommands exit 2', () => {
-  for (const command of ['doctor', 'migrate', 'manifest', 'features', 'init', 'worker']) {
+  for (const command of ['doctor', 'migrate', 'manifest', 'features', 'init']) {
     const result = spawnSync(process.execPath, [bin, command], { encoding: 'utf8' })
     assert.equal(result.status, 2, command)
     assert.match(result.stderr ?? '', /NOT_IMPLEMENTED/)

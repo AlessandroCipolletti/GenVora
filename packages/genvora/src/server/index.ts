@@ -19,7 +19,9 @@ export type {
   WebhookSettings,
 } from './config.js'
 export { createGenVora, resolveElevenLabsApiKey } from './create-genvora.js'
-export type { ElevenLabsCallCredentials, GenVora, GenVoraRegistry } from './create-genvora.js'
+export type { ElevenLabsCallCredentials, GenVora, GenVoraJobs, GenVoraRegistry } from './create-genvora.js'
+export { GenVoraQueueError } from '../queue/errors.js'
+export type { GenVoraJob, GenVoraJobContext, GenVoraJobData, GenVoraJobHandler, GenVoraJobName } from '../queue/jobs.js'
 export { GenVoraStorageError } from '../storage/errors.js'
 export type {
   AppliedMigration,

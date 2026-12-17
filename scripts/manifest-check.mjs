@@ -9,7 +9,7 @@ const DESCRIPTION =
 
 const ENTRY_POINTS = ['server', 'http', 'registry', 'types', 'testing', 'manifest', 'worker', 'mcp']
 
-const NOT_IMPLEMENTED_COMMANDS = ['doctor', 'migrate', 'manifest', 'features', 'init', 'worker']
+const NOT_IMPLEMENTED_COMMANDS = ['doctor', 'migrate', 'manifest', 'features', 'init']
 
 function canon(value) {
   if (Array.isArray(value)) return `[${value.map((item) => canon(item)).join(',')}]`

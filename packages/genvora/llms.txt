@@ -6,6 +6,6 @@ Read [README.md](README.md). Imports and CLI status are in [genvora.integration.
 
 The capability manifest is `capabilities.json` beside this file in the published package. In the repository it is `docs/agents/capabilities.json` and `packages/genvora/capabilities.json`. Agents changing the SDK start at `AGENTS.md`.
 
-Public entries, each exporting PACKAGE_VERSION: genvora/server, genvora/http, genvora/registry, genvora/types, genvora/testing, genvora/manifest, genvora/worker, genvora/mcp. createGenVora from genvora/server accepts host config and ports. Construction does not migrate and does not call providers. HTTP, manifest, worker, and MCP remain stubs.
+Public entries, each exporting PACKAGE_VERSION: genvora/server, genvora/http, genvora/registry, genvora/types, genvora/testing, genvora/manifest, genvora/worker, genvora/mcp. createGenVora from genvora/server accepts host config and ports. Construction does not migrate, does not connect to Redis, and does not call providers. HTTP, manifest, and MCP remain stubs. genvora/worker runs long work on the BullMQ queue genvora.
 
-genvora --help exits 0. doctor, manifest, features, init, and worker exit 2 and print NOT_IMPLEMENTED. migrate does the same unless GENVORA_DATABASE_URL or --database-url is set, in which case it creates genvora_* tables. Those commands do not use the network.
+genvora --help exits 0. doctor, manifest, features, and init exit 2 and print NOT_IMPLEMENTED. genvora worker --help documents REDIS_URL and the queue name genvora. migrate exits 2 unless GENVORA_DATABASE_URL or --database-url is set, in which case it creates genvora_* tables. Unimplemented commands do not use the network.

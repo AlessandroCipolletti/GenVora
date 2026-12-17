@@ -18,6 +18,6 @@
   "commands": {
     "help_exit": 0,
     "not_implemented_exit": 2,
-    "not_implemented": ["doctor", "migrate", "manifest", "features", "init", "worker"]
+    "not_implemented": ["doctor", "migrate", "manifest", "features", "init"]
   }
 }

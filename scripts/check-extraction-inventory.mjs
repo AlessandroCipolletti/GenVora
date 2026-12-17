@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +14,29 @@ const failures = []
 
 function fail(message) {
   failures.push(message)
+}
+
+/**
+ * Feature registration is read from git HEAD of the sibling registry
+ * (libs/shared/src/generation/registry.ts), not the dirty working tree.
+ * The workflow id map that registry references is read from the same commit.
+ * A dirty sibling checkout must not fail GenVora CI.
+ * Inventory counts stay valid against that committed registry.
+ */
+function readCommitted(relativePath) {
+  try {
+    return execFileSync('git', ['show', `HEAD:${relativePath}`], {
+      cwd: sourceRoot,
+      encoding: 'utf8',
+      maxBuffer: 8 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+  } catch (error) {
+    const stderr =
+      error !== null && typeof error === 'object' && 'stderr' in error ? String(error.stderr).trim() : ''
+    fail(`Could not read committed ${relativePath} from git HEAD${stderr ? `: ${stderr}` : ''}`)
+    return ''
+  }
 }
 
 if (!existsSync(sourceRoot)) {
@@ -281,12 +305,11 @@ for (const needle of ['PrismaService', 'AssetService', 'CreditsService', 'JobQue
 }
 
 if (existsSync(sourceRoot)) {
-  const registryPath = path.join(sourceRoot, 'libs/shared/src/generation/registry.ts')
-  const sharedPath = path.join(sourceRoot, 'libs/shared/src/workflow/shared.ts')
-  if (!existsSync(registryPath) || !existsSync(sharedPath)) {
-    fail('Source registry or workflow ids file is missing')
-  } else {
-    const shared = readFileSync(sharedPath, 'utf8')
+  const registryRelative = 'libs/shared/src/generation/registry.ts'
+  const sharedRelative = 'libs/shared/src/workflow/shared.ts'
+  const registry = readCommitted(registryRelative)
+  const shared = readCommitted(sharedRelative)
+  if (registry && shared) {
     const ids = new Map()
     const objectMatch = shared.match(/export const WorkflowNodeType = \{([\s\S]*?)\} as const/)
     if (!objectMatch) fail('Could not read workflow node ids')
@@ -295,7 +318,6 @@ if (existsSync(sourceRoot)) {
         ids.set(match[1], match[2])
       }
     }
-    const registry = readFileSync(registryPath, 'utf8')
     const blockMatch = registry.match(
       /export const GENERATION_FEATURES[\s\S]*?=\s*\{([\s\S]*?)\n\}/,
     )

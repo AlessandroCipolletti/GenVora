@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_QUEUE_NAME } from '../queue/names.js'
 import type { GenVoraPorts } from './ports.js'
 
 /**
@@ -238,7 +239,7 @@ export function resolveGenVoraConfig(
     },
     queue: {
       redisUrl: pick(source.queue?.redisUrl, fromEnv.queue.redisUrl),
-      name: queueName !== undefined && queueName.length > 0 ? queueName : 'genvora',
+      name: queueName !== undefined && queueName.length > 0 ? queueName : DEFAULT_QUEUE_NAME,
     },
     autoMigrate: source.autoMigrate ?? false,
     ngrok: {
