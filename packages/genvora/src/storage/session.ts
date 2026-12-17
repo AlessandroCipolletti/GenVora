@@ -40,6 +40,7 @@ export type GenVoraStorage = {
     get(subjectId: string): Promise<SplitState | null>
     save(input: SaveSplitStateInput): Promise<SplitState>
     recordChunkUrl(subjectId: string, chunkIndex: number, url: string): Promise<SplitState | null>
+    assignRequestChunk(subjectId: string, requestId: string, chunkIndex: number): Promise<SplitState | null>
   }
   close(): Promise<void>
 }
@@ -104,6 +105,8 @@ export function createStorageSession(input: { databaseUrl: string; ports: GenVor
       get: (subjectId) => run(() => splits.get(subjectId)),
       save: (entry) => run(() => splits.save(entry)),
       recordChunkUrl: (subjectId, chunkIndex, url) => run(() => splits.recordChunkUrl(subjectId, chunkIndex, url)),
+      assignRequestChunk: (subjectId, requestId, chunkIndex) =>
+        run(() => splits.assignRequestChunk(subjectId, requestId, chunkIndex)),
     },
     close: () =>
       run(async () => {

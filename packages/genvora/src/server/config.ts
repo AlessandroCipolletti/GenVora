@@ -161,6 +161,9 @@ const resolvedSchema = z.object({
           extractAudio: portFn.optional(),
           fitVideo: portFn.optional(),
           splitVideo: portFn.optional(),
+          trimMedia: portFn.optional(),
+          splitAudio: portFn.optional(),
+          concatVideo: portFn.optional(),
           crossfadeAudio: portFn.optional(),
         })
         .optional(),

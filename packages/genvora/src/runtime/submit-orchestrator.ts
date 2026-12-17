@@ -1,20 +1,23 @@
 import type { GenVoraJob } from '../queue/jobs.js'
 import { GENVORA_JOB } from '../queue/jobs.js'
 import { getFeature, resolveFeatureInputRestrictions, validateGenerationInput } from '../registry/index.js'
-import type { GenerationFeatureConfig, VideoInputRestrictions } from '../registry/types.js'
+import type { GenerationFeatureConfig, ImageInputRestrictions } from '../registry/types.js'
 import type { FalClient } from '../providers/fal/fal.service.js'
 import { FalKeyMissingError } from '../providers/fal/fal.service.js'
-import type { MediaPort, SubmissionContextPort, SubmissionError } from '../server/ports.js'
+import type { BillingPort, MediaPort, SubmissionContext, SubmissionContextPort, SubmissionError } from '../server/ports.js'
 import type { ProviderRequest, RecordAcceptedInput } from '../storage/types.js'
 import { adaptProviderPayload } from './payload-adapters/registry.js'
+import { decidePrep, type PrepKind } from './prep/decide.js'
+import { PREP_FAILED, isPrepFailed, refundPrep } from './prep/fail.js'
+import { mergeStoredInput, stringField, stringList } from './prep/input.js'
+import { resolveProviderImageId } from './reference-images/local-reference-image.js'
 import { falWebhookUrl, redactSecrets, WebhookUrlMissingError } from './webhooks.js'
 import { enrichElevenLabsBillingInput } from './jobs/enrich-input.js'
 
-export const PREP_NOT_READY = 'PREP_NOT_READY'
+export type { PrepKind }
 export const INPUT_INVALID = 'INPUT_INVALID'
 export const UNKNOWN_FEATURE = 'UNKNOWN_FEATURE'
-
-export type PrepKind = 'fit' | 'split' | 'chunk'
+export { PREP_FAILED }
 
 const PLACEHOLDER_JOB: Record<string, string> = {
   elevenlabs_tts: GENVORA_JOB.elevenlabsTts,
@@ -28,22 +31,9 @@ const PLACEHOLDER_JOB: Record<string, string> = {
   pipeline_transcribe_video: GENVORA_JOB.elevenlabsTranscribeVideo,
 }
 
-const PREP_JOB: Record<PrepKind, string> = {
-  fit: GENVORA_JOB.prepFitVideo,
-  split: GENVORA_JOB.prepSplitVideo,
-  chunk: GENVORA_JOB.prepChunk,
-}
-
 export type ProcessSubmissionResult =
   | { outcome: 'skipped'; reason: 'not_pending'; subjectId: string }
   | { outcome: 'failed'; code: string; subjectId: string }
-  | {
-      outcome: 'prep_not_ready'
-      code: typeof PREP_NOT_READY
-      prep: PrepKind
-      jobName: string
-      subjectId: string
-    }
   | { outcome: 'enqueued'; jobName: string; subjectId: string }
   | {
       outcome: 'accepted'
@@ -57,45 +47,54 @@ export type ProcessSubmissionInput = {
   subjectId: string
   submissions: SubmissionContextPort
   media: MediaPort
+  billing: BillingPort
   fal: FalClient
   mockMode: boolean
   webhookBaseUrl?: string
   webhookSecret?: string
   chunk?: number
+  /** Set by a prep handler. A chunk index skips another prep decision and submits that media. */
+  prepared?: boolean
+  videoMediaId?: string
+  audioMediaId?: string
   recordAccepted: (entry: RecordAcceptedInput) => Promise<ProviderRequest>
+  rememberChunkRequest?: (requestId: string, chunkIndex: number) => Promise<void>
   enqueue: (job: GenVoraJob) => Promise<{ id: string; queueName: string }>
   log?: (event: string, fields: Record<string, string>) => void
 }
 
 /**
  * Runs one pending subject.
- * A Fal model with no prep is validated, adapted, and submitted. Status stays accepted.
- * Fit, split, and chunk return PREP_NOT_READY. This does not run ffmpeg and does not open a tunnel.
- * ElevenLabs and pipeline routes store enriched billing input, then enqueue a GenVora job.
- * They are not sent to Fal. This step does not debit.
+ * Fit, split, normalize, and chunk enqueue genvora.prep.* and set status preparing.
+ * They do not call Fal and do not run ffmpeg. The prep handler does the MediaPort transform.
+ * A prepared chunk submit sends that chunk to Fal. ElevenLabs routes enqueue their own jobs.
+ * This step does not debit. Prep failure refunds with genvora:debit:{subjectId}.
  */
 export async function processSubmission(input: ProcessSubmissionInput): Promise<ProcessSubmissionResult> {
   const subjectId = input.subjectId
   const context = await input.submissions.get(subjectId)
-  if (context.status !== 'pending') {
+  const followUp =
+    input.prepared === true &&
+    (context.status === 'pending' || context.status === 'preparing' || context.status === 'accepted')
+  if (context.status !== 'pending' && !followUp) {
     return { outcome: 'skipped', reason: 'not_pending', subjectId }
   }
 
   const feature = getFeature(context.featureId)
   if (!feature) {
-    return fail(input, UNKNOWN_FEATURE, `Unknown feature: ${context.featureId}`)
+    return fail(input, context, UNKNOWN_FEATURE, `Unknown feature: ${context.featureId}`)
   }
 
   const parsed = validateGenerationInput(feature.featureId, context.input)
   if (!parsed.success) {
-    return fail(input, INPUT_INVALID, 'Stored generation input is invalid')
+    return fail(input, context, INPUT_INVALID, 'Stored generation input is invalid')
   }
-  const submissionInput = parsed.data as Record<string, unknown>
+  let submissionInput = mergeStoredInput(context.input, parsed.data as Record<string, unknown>)
 
   if (feature.executionRoute !== 'fal_prepare_and_submit') {
     const jobName = PLACEHOLDER_JOB[feature.executionRoute]
     if (!jobName) {
-      return fail(input, 'UNKNOWN_ROUTE', `No placeholder job for ${feature.executionRoute}`)
+      return fail(input, context, 'UNKNOWN_ROUTE', `No placeholder job for ${feature.executionRoute}`)
     }
     const apiKey = callApiKey(context.input)
     if (feature.executionRoute.startsWith('elevenlabs_') || feature.executionRoute.startsWith('pipeline_')) {
@@ -109,7 +108,7 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
         await input.submissions.replaceInput(subjectId, enriched)
       } catch (error) {
         const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
-        return fail(input, 'ENRICH_FAILED', message)
+        return fail(input, context, 'ENRICH_FAILED', message)
       }
     }
     await input.enqueue({
@@ -121,39 +120,46 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     return { outcome: 'enqueued', jobName, subjectId }
   }
 
-  const prep = requiredPrep(feature, submissionInput)
-  if (prep) {
-    log(input, 'generation.prepNotReady', {
-      subjectId,
-      featureId: feature.featureId,
-      prep,
-      jobName: PREP_JOB[prep],
+  const framePaths = stringList(submissionInput.tempFrameStoragePaths)
+  if (feature.featureId === 'extract-actor' && feature.framePrep === 'host-preprocess' && framePaths.length === 0) {
+    return fail(
+      input,
+      context,
+      'FRAMES_REQUIRED',
+      'Extract Actor generation must complete frame extraction before provider submission',
+    )
+  }
+
+  const submitChunk = input.prepared === true && input.chunk !== undefined
+  if (!submitChunk) {
+    const prep = await decidePrep({
+      feature,
+      input: submissionInput,
+      probe: (mediaId) => input.media.probe({ subjectId, mediaId }),
     })
-    return {
-      outcome: 'prep_not_ready',
-      code: PREP_NOT_READY,
-      prep,
-      jobName: PREP_JOB[prep],
-      subjectId,
+    if (prep) {
+      await input.submissions.markStatus(subjectId, 'preparing')
+      try {
+        await input.enqueue({ name: prep.jobName, data: { subjectId } })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : PREP_FAILED
+        return fail(input, context, PREP_FAILED, message, true)
+      }
+      log(input, 'generation.prepQueued', {
+        subjectId,
+        featureId: feature.featureId,
+        prep: prep.kind,
+        jobName: prep.jobName,
+      })
+      return { outcome: 'enqueued', jobName: prep.jobName, subjectId }
     }
   }
 
-  const framePaths =
-    feature.featureId === 'extract-actor' ? stringList(submissionInput.tempFrameStoragePaths) : []
-  if (feature.featureId === 'extract-actor' && framePaths.length === 0) {
-    log(input, 'generation.prepNotReady', {
-      subjectId,
-      featureId: feature.featureId,
-      prep: 'frames',
-      jobName: 'genvora.prep.extract-actor',
-    })
-    return {
-      outcome: 'prep_not_ready',
-      code: PREP_NOT_READY,
-      prep: 'chunk',
-      jobName: GENVORA_JOB.prepChunk,
-      subjectId,
-    }
+  if (input.videoMediaId) {
+    submissionInput = { ...submissionInput, providerVideoStoragePath: input.videoMediaId }
+  }
+  if (input.audioMediaId) {
+    submissionInput = { ...submissionInput, providerAudioStoragePath: input.audioMediaId }
   }
 
   try {
@@ -172,6 +178,7 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
       media: input.media,
       subjectId,
       payload: rawPayload,
+      submissionInput,
     })
     const adapted = adaptProviderPayload(feature, modelId, submissionInput, falPayload)
     const webhookUrl = falWebhookUrl({
@@ -199,6 +206,13 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
       chunkIndex: input.chunk ?? null,
     })
     await input.submissions.appendProviderRequestId(subjectId, submitted.requestId)
+    if (input.chunk !== undefined && input.rememberChunkRequest) {
+      await input.rememberChunkRequest(submitted.requestId, input.chunk)
+      const gateway = submitted.gatewayRequestId?.trim()
+      if (gateway && gateway !== submitted.requestId) {
+        await input.rememberChunkRequest(gateway, input.chunk)
+      }
+    }
     await input.submissions.markStatus(subjectId, 'accepted')
     log(input, 'generation.submissionAccepted', {
       subjectId,
@@ -214,33 +228,27 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
       providerRequest,
     }
   } catch (error) {
+    if (isPrepFailed(error)) {
+      return fail(input, context, PREP_FAILED, error instanceof Error ? error.message : PREP_FAILED, true)
+    }
     if (error instanceof FalKeyMissingError || error instanceof WebhookUrlMissingError) {
-      return fail(input, error.code, error.code)
+      return fail(input, context, error.code, error.code)
     }
     const message = error instanceof Error ? error.message : 'SUBMIT_FAILED'
-    return fail(input, 'SUBMIT_FAILED', message)
+    return fail(input, context, 'SUBMIT_FAILED', message)
   }
-}
-
-function requiredPrep(feature: GenerationFeatureConfig, input: Record<string, unknown>): PrepKind | null {
-  if (feature.featureId === 'image-to-lip-sync' && input.imageToLipSyncChunkPrepared !== true) {
-    return 'chunk'
-  }
-  const video = resolveFeatureInputRestrictions(feature, input).video as VideoInputRestrictions | undefined
-  if (video?.maxDurationSecondsHandledBySplitting === true) return 'split'
-  if (video?.requireProviderFitVideoReencode === true) return 'fit'
-  if (typeof video?.maxInputLongestSidePixels === 'number' && video.maxInputLongestSidePixels > 0) return 'fit'
-  if (typeof video?.maxFileSizeBytes === 'number' && video.maxFileSizeBytes > 0) return 'fit'
-  return null
 }
 
 async function fail(
   input: ProcessSubmissionInput,
+  context: SubmissionContext,
   code: string,
   message: string,
+  refund = false,
 ): Promise<ProcessSubmissionResult> {
   const errors: SubmissionError[] = [{ code, message: redactSecrets(message, input.webhookSecret) }]
   await input.submissions.markStatus(input.subjectId, 'failed', errors)
+  if (refund) await refundPrep(input.billing, context.accountId, input.subjectId)
   log(input, 'generation.submissionFailed', { subjectId: input.subjectId, code })
   return { outcome: 'failed', code, subjectId: input.subjectId }
 }
@@ -260,8 +268,17 @@ async function resolveFalMedia(args: {
   media: MediaPort
   subjectId: string
   payload: Record<string, unknown>
+  submissionInput: Record<string, unknown>
 }): Promise<Record<string, unknown>> {
   let payload = { ...args.payload }
+  const restrictions = resolveFeatureInputRestrictions(args.feature, args.submissionInput)
+  const convertImage = (mediaId: string, rules?: ImageInputRestrictions) =>
+    resolveProviderImageId({
+      media: args.media,
+      subjectId: args.subjectId,
+      mediaId,
+      rules,
+    })
   const urlFor = (mediaId: string) =>
     args.media.resolveUrl({ subjectId: args.subjectId, mediaId, purpose: 'fal' })
 
@@ -277,7 +294,8 @@ async function resolveFalMedia(args: {
     payload.video_url = videoUrl
   }
 
-  const imageAssetId = stringField(payload.imageAssetId)
+  const rawImageAssetId = stringField(payload.imageAssetId)
+  const imageAssetId = rawImageAssetId ? await convertImage(rawImageAssetId, restrictions.image) : undefined
   if (imageAssetId) {
     const imageUrl = await urlFor(imageAssetId)
     payload = omit(payload, ['imageAssetId'])
@@ -296,11 +314,18 @@ async function resolveFalMedia(args: {
     payload.audio_url = audioUrl
   }
 
-  const referenceImageAssetIds = stringList(payload.referenceImageAssetIds)
+  const referenceImageAssetIds: string[] = []
+  for (const id of stringList(payload.referenceImageAssetIds)) {
+    referenceImageAssetIds.push(await convertImage(id, restrictions.referenceImages))
+  }
   const referenceVideoAssetIds = stringList(payload.referenceVideoAssetIds)
   const referenceAudioAssetIds = stringList(payload.referenceAudioAssetIds)
-  const firstFrameAssetId = stringField(payload.firstFrameAssetId)
-  const lastFrameAssetId = stringField(payload.lastFrameAssetId)
+  const originalFirstFrameId = stringField(payload.firstFrameAssetId)
+  const firstFrameAssetId = originalFirstFrameId
+    ? await convertImage(originalFirstFrameId, restrictions.firstFrame)
+    : undefined
+  const rawLastFrameId = stringField(payload.lastFrameAssetId)
+  const lastFrameAssetId = rawLastFrameId ? await convertImage(rawLastFrameId, restrictions.lastFrame) : undefined
   const tempFrames = stringList(payload.tempFrameStoragePaths)
 
   let imageUrls: string[] = []
@@ -352,7 +377,10 @@ async function resolveFalMedia(args: {
     (payload.aspect_ratio === 'auto' || forceInfer) &&
     (useFrameUrls || forceInfer)
   ) {
-    const probe = await args.media.probe({ subjectId: args.subjectId, mediaId: firstFrameAssetId })
+    const probe = await args.media.probe({
+      subjectId: args.subjectId,
+      mediaId: originalFirstFrameId ?? firstFrameAssetId,
+    })
     if (
       typeof probe.width === 'number' &&
       typeof probe.height === 'number' &&
@@ -387,15 +415,6 @@ function callApiKey(value: unknown): string | undefined {
   if (typeof key !== 'string') return undefined
   const trimmed = key.trim()
   return trimmed.length > 0 ? trimmed : undefined
-}
-
-function stringField(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined
-}
-
-function stringList(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
 }
 
 function omit(record: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {

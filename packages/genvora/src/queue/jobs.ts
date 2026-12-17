@@ -30,6 +30,12 @@ export type GenVoraJobData = {
    * Not written to the submission, the provider request, or the generation log.
    */
   apiKey?: string
+  /** Fal webhook chunk index. Set by split and image-to-lip-sync prep. */
+  chunk?: number
+  /** Prep already wrote media ids. A chunk index submits that chunk and skips another prep decision. */
+  prepared?: boolean
+  videoMediaId?: string
+  audioMediaId?: string
 }
 
 export type GenVoraJob = {

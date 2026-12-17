@@ -396,6 +396,12 @@ export interface GenerationFeatureFields<
   reusePolicy?: FeatureReusePolicy
 
   /**
+   * Host media step that runs outside generation.
+   * `host-preprocess` means this package does not run it and submits the media the host already attached.
+   */
+  framePrep?: 'host-preprocess'
+
+  /**
    * When true, the node may finish a workflow run with succeeded execution but no output asset (optional/inactive branch).
    * Downstream join resolution and propagation treat empty run output like a disabled branch for this run only.
    */

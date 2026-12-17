@@ -175,8 +175,20 @@ test('video url is preferred and text is ingested when no media url is present',
   }
 })
 
-test('a chunk webhook waits until every expected chunk is present', async () => {
+test('a chunk webhook ingests once after concat, and chunk 0 does not ingest', async () => {
   const ports = createMemoryPorts()
+  const events: string[] = []
+  ports.media.transform = {
+    concatVideo({ urls }) {
+      events.push(`concat:${urls.join(',')}`)
+      return { storagePath: 'joined', url: 'https://genvora.test/joined.mp4' }
+    },
+  }
+  const originalIngest = ports.ingest.onProviderOutput
+  ports.ingest.onProviderOutput = async (output) => {
+    events.push('ingest')
+    return originalIngest.call(ports.ingest, output)
+  }
   const genvora = createTestGenVora({ ports })
   subject(ports, 'subject-split')
   try {
@@ -189,6 +201,7 @@ test('a chunk webhook waits until every expected chunk is present', async () => 
       { chunk: '0' },
     )
     assert.equal(ports.ingest.outputs.length, 0)
+    assert.equal(events.length, 0)
     assert.notEqual(ports.submissions.subjects.get('subject-split')?.status, 'succeeded')
     await postFal(
       genvora,
@@ -196,8 +209,13 @@ test('a chunk webhook waits until every expected chunk is present', async () => 
       { request_id: 'req-chunk-1', status: 'OK', payload: { video: { url: 'https://cdn.example/chunk-1.mp4' } } },
       { chunk: '1' },
     )
+    assert.deepEqual(events, [
+      'concat:https://cdn.example/chunk-0.mp4,https://cdn.example/chunk-1.mp4',
+      'ingest',
+    ])
     assert.equal(ports.ingest.outputs.length, 1)
-    assert.equal(ports.ingest.outputs[0]?.url, 'https://cdn.example/chunk-1.mp4')
+    assert.equal(ports.ingest.outputs[0]?.url, 'https://genvora.test/joined.mp4')
+    assert.equal(ports.submissions.subjects.get('subject-split')?.status, 'succeeded')
     const split = await genvora.splitState.get('subject-split')
     assert.equal(split?.complete, true)
     assert.deepEqual(split?.receivedChunkUrls.slice(0, 2), [

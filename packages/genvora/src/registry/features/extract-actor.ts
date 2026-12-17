@@ -121,6 +121,12 @@ export const EXTRACT_ACTOR_FEATURE: GenerationFeatureConfig<
     imageToImage: EXTRACT_ACTOR_FAL_EDIT_MODEL,
   },
   generationInputSchema: ExtractActorGenerationInputSchema,
+  /**
+   * Frame grab is extract-actor:from-video on the host, outside generation.
+   * Fal submit uses tempFrameStoragePaths the host already attached.
+   * Missing frames fail closed. This package does not grab frames.
+   */
+  framePrep: 'host-preprocess',
   inputRestrictions: {
     video: {
       minDurationSeconds: EXTRACT_ACTOR_MIN_VIDEO_DURATION_SECONDS,

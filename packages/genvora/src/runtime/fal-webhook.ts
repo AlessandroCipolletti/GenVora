@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto'
+import { GENVORA_JOB } from '../queue/jobs.js'
 import { getFeature } from '../registry/index.js'
 import type { GenVora } from '../server/create-genvora.js'
 import type { SubmissionContext } from '../server/ports.js'
@@ -125,10 +126,19 @@ export async function handleFalWebhook(input: {
       return { status: 200, body: { ok: true } }
     }
     const updated = await input.genvora.splitState.recordChunkUrl(input.subjectId, chunkIndex, normalized.url)
+    if (request) await input.genvora.providerRequests.markSucceeded(request.id)
     if (!updated?.complete) {
-      if (request) await input.genvora.providerRequests.markSucceeded(request.id)
       return { status: 200, body: { ok: true } }
     }
+    try {
+      await input.genvora.jobs.dispatch({
+        name: GENVORA_JOB.prepConcatVideo,
+        data: { subjectId: input.subjectId },
+      })
+    } catch {
+      return { status: 200, body: { ok: true } }
+    }
+    return { status: 200, body: { ok: true } }
   }
 
   if (normalized.outcome === 'error') {

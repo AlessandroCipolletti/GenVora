@@ -97,7 +97,7 @@ test('registry matches inventory move rows and omits stay rows', () => {
   const rows = inventoryRows()
   const move = rows.filter((row) => row.disposition === 'move').map((row) => row.id)
   const stay = rows.filter((row) => row.disposition === 'stay').map((row) => row.id)
-  assert.equal(move.length, 77)
+  assert.equal(move.length, 78)
   assert.equal(stay.length, 35)
   assert.equal(listFeatures().length, move.length)
 
@@ -163,6 +163,7 @@ test('getFeature returns moved features and omits stayed features', () => {
   const actor = getFeature('extract-actor')
   if (!actor || actor.providerKind !== 'fal-webhook') assert.fail('extract-actor')
   assert.equal(actor.getFalModelId({} as never), 'fal-ai/nano-banana-2/edit')
+  assert.equal(actor.framePrep, 'host-preprocess')
   const video = getFeature('transcribe-video')
   if (!video || video.providerKind !== 'pipeline') assert.fail('transcribe-video')
   assert.equal(video.executionRoute, 'pipeline_transcribe_video')
@@ -178,7 +179,7 @@ test('getFeature returns moved features and omits stayed features', () => {
     'elevenlabs:sts',
     'mux',
   ])
-  assert.equal(listFeatures().length, 77)
+  assert.equal(listFeatures().length, 78)
 
   const speechTypes = publicTypeSnapshot(speech)
   assert.equal(typeof speech.getParamDefinitions, 'function')

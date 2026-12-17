@@ -92,6 +92,7 @@ export type SplitStateStore = {
   get(subjectId: string): Promise<SplitState | null>
   save(input: SaveSplitStateInput): Promise<SplitState>
   recordChunkUrl(subjectId: string, chunkIndex: number, url: string): Promise<SplitState | null>
+  assignRequestChunk(subjectId: string, requestId: string, chunkIndex: number): Promise<SplitState | null>
 }
 
 export function createSplitStateStore(input: { db: () => Promise<SqlDriver> }): SplitStateStore {
@@ -150,6 +151,26 @@ export function createSplitStateStore(input: { db: () => Promise<SqlDriver> }): 
          SET received_chunk_urls = ?, completed_chunks = ?, updated_at = ?
          WHERE subject_id = ?`,
         [JSON.stringify(urls), completed, now, id],
+      )
+      return selectBySubject(db, id)
+    },
+
+    async assignRequestChunk(subjectId, requestId, chunkIndex) {
+      const id = requiredText(subjectId, 'subjectId')
+      const request = requiredText(requestId, 'requestId')
+      if (!Number.isInteger(chunkIndex) || chunkIndex < 0) {
+        throw new GenVoraStorageError('INVALID_INPUT', 'chunkIndex must be a non-negative integer')
+      }
+      const db = await input.db()
+      const current = await selectBySubject(db, id)
+      if (!current) return null
+      const map = { ...current.requestIdToChunkIndex, [request]: chunkIndex }
+      const now = new Date().toISOString()
+      await db.run(
+        `UPDATE genvora_split_state
+         SET request_id_to_chunk_index = ?, updated_at = ?
+         WHERE subject_id = ?`,
+        [JSON.stringify(map), now, id],
       )
       return selectBySubject(db, id)
     },

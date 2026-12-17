@@ -192,9 +192,10 @@ test('unknown feature fails the subject and writes no provider request', async (
   db.cleanup()
 })
 
-test('a prep-required feature returns PREP_NOT_READY and does not call Fal', async () => {
+test('provider-fit reencode enqueues fit and does not call Fal', async () => {
   const ports = createMemoryPorts()
   const genvora = createTestGenVora({ fal: 'mock', ports })
+  const queue = fakeQueue('genvora')
   ports.submissions.subjects.set('subject-prep', {
     featureId: 'remove-video-background',
     status: 'pending',
@@ -209,13 +210,12 @@ test('a prep-required feature returns PREP_NOT_READY and does not call Fal', asy
     return original(...args)
   }
   try {
-    const result = await genvora.submissions.process('subject-prep')
-    assert.equal(result.outcome, 'prep_not_ready')
-    if (result.outcome !== 'prep_not_ready') return
-    assert.equal(result.code, 'PREP_NOT_READY')
-    assert.equal(result.prep, 'split')
-    assert.equal(result.jobName, GENVORA_JOB.prepSplitVideo)
-    assert.equal(ports.submissions.subjects.get('subject-prep')?.status, 'pending')
+    const result = await genvora.submissions.process('subject-prep', { openQueue: async () => queue })
+    assert.equal(result.outcome, 'enqueued')
+    if (result.outcome !== 'enqueued') return
+    assert.equal(result.jobName, GENVORA_JOB.prepFitVideo)
+    assert.equal(queue.added[0]?.name, GENVORA_JOB.prepFitVideo)
+    assert.equal(ports.submissions.subjects.get('subject-prep')?.status, 'preparing')
     assert.equal(ports.submissions.requestIds.length, 0)
     assert.equal(ports.billing.debits.length, 0)
     assert.equal(genvora.fal.lastMockSubmission(), null)
@@ -226,7 +226,7 @@ test('a prep-required feature returns PREP_NOT_READY and does not call Fal', asy
   }
 })
 
-test('fit prep returns PREP_NOT_READY and does not call Fal', async () => {
+test('fit prep enqueues fit-video when dimensions are unknown and does not call Fal', async () => {
   const ports = createMemoryPorts()
   const genvora = createTestGenVora({ fal: 'mock', ports })
   const queue = fakeQueue('genvora')
@@ -245,13 +245,11 @@ test('fit prep returns PREP_NOT_READY and does not call Fal', async () => {
   }
   try {
     const result = await genvora.submissions.process('subject-fit', { openQueue: async () => queue })
-    assert.equal(result.outcome, 'prep_not_ready')
-    if (result.outcome !== 'prep_not_ready') return
-    assert.equal(result.code, 'PREP_NOT_READY')
-    assert.equal(result.prep, 'fit')
+    assert.equal(result.outcome, 'enqueued')
+    if (result.outcome !== 'enqueued') return
     assert.equal(result.jobName, GENVORA_JOB.prepFitVideo)
-    assert.equal(queue.added.length, 0)
-    assert.equal(ports.submissions.subjects.get('subject-fit')?.status, 'pending')
+    assert.equal(queue.added.length, 1)
+    assert.equal(ports.submissions.subjects.get('subject-fit')?.status, 'preparing')
     assert.equal(ports.billing.debits.length, 0)
     assert.equal(genvora.fal.lastMockSubmission(), null)
     assert.equal(fetchCount, 0)
@@ -261,14 +259,15 @@ test('fit prep returns PREP_NOT_READY and does not call Fal', async () => {
   }
 })
 
-test('chunk prep returns PREP_NOT_READY and does not call Fal', async () => {
+test('image-to-lip-sync under the audio limit submits to Fal with no chunk prep', async () => {
+  const db = databaseFile()
   const ports = createMemoryPorts()
-  const genvora = createTestGenVora({ fal: 'mock', ports })
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
   const queue = fakeQueue('genvora')
   ports.submissions.subjects.set('subject-chunk', {
     featureId: 'image-to-lip-sync',
     status: 'pending',
-    input: { imageAssetId: IMAGE_ID, audioAssetId: AUDIO_ID },
+    input: { imageAssetId: IMAGE_ID, audioAssetId: AUDIO_ID, audioDurationSeconds: 10 },
     accountId: 'acct-1',
     userId: 'user-1',
   })
@@ -279,21 +278,18 @@ test('chunk prep returns PREP_NOT_READY and does not call Fal', async () => {
     return original(...args)
   }
   try {
+    await genvora.migrate()
     const result = await genvora.submissions.process('subject-chunk', { openQueue: async () => queue })
-    assert.equal(result.outcome, 'prep_not_ready')
-    if (result.outcome !== 'prep_not_ready') return
-    assert.equal(result.code, 'PREP_NOT_READY')
-    assert.equal(result.prep, 'chunk')
-    assert.equal(result.jobName, GENVORA_JOB.prepChunk)
+    assert.equal(result.outcome, 'accepted')
     assert.equal(queue.added.length, 0)
-    assert.equal(ports.submissions.subjects.get('subject-chunk')?.status, 'pending')
-    assert.equal(ports.billing.debits.length, 0)
-    assert.equal(genvora.fal.lastMockSubmission(), null)
+    assert.equal(ports.submissions.subjects.get('subject-chunk')?.status, 'accepted')
+    assert.equal(genvora.fal.lastMockSubmission()?.modelId, 'veed/fabric-1.0')
     assert.equal(fetchCount, 0)
   } finally {
     globalThis.fetch = original
     await genvora.close()
   }
+  db.cleanup()
 })
 
 test('an ElevenLabs feature is enqueued and not submitted to Fal', async () => {

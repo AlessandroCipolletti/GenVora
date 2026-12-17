@@ -4,7 +4,7 @@ This is the step 01 map for later ports. It does not copy TypeScript.
 
 Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed once. Surfaces that are not registry keys are in the source-file tables.
 
-- registry-move: 77
+- registry-move: 78
 - registry-stay: 35
 - registry-move-later: 0
 
@@ -37,6 +37,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `nano-banana-pro` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/nano-banana-pro.ts` | `libs/shared/src/generation/formatWorkflowPriceScenarioEn.test.ts` | The cited test formats a host price line and stays with that formatter. No feature-module test exists. |
 | `nano-banana-2` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/nano-banana-2.ts` | - | - |
 | `nano-banana-2-lite` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/nano-banana-2-lite.ts` | - | - |
+| `nano-banana-3` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/nano-banana-3.ts` | `libs/shared/src/generation/features/nano-banana-3.test.ts` | Fal text-to-image and edit (`google/nano-banana-3`, `google/nano-banana-3/edit`). No provider-fit, split, or chunk. |
 | `grok-imagine-image` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/grok-imagine-image.ts` | `libs/shared/src/generation/features/grok-imagine-image.test.ts` | - |
 | `gpt-image-2` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/gpt-image-2.ts` | - | Image model on Fal. Not an LLM node. |
 | `seedream-4-5` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/seedream-4-5.ts` | - | - |
@@ -127,7 +128,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `analyze-image` | move | fal | text | none | fal-fall-through | `libs/shared/src/generation/features/analyze-image.ts` | `libs/shared/src/generation/features/analyze-image.test.ts` | fal-ai/moondream2/visual-query. |
 | `analyze-video` | move | fal | text | fit | fal-fall-through | `libs/shared/src/generation/features/analyze-video.ts` | `libs/shared/src/generation/features/analyze-video.test.ts` | fal-ai/video-understanding. Provider-fit on byte size and longest side. |
 | `extract-frame` | stay | ffmpeg | image | none | named-job:extract-frame:from-video | `libs/shared/src/generation/features/extract-frame.ts` | - | Local FFmpeg. Submission rejects and names this job. |
-| `extract-actor` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/extract-actor.ts` | - | Pipeline: extract-actor:from-video grabs frames with host FFmpeg, stores tempFrameStoragePaths, then enqueues generation submit. Step 09 ports that frame prep. Once frames are stored, processGenerationSubmission falls through to Fal model fal-ai/nano-banana-2/edit. Without frames it fails closed. The frame grab is not split, fit, or chunk. |
+| `extract-actor` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/extract-actor.ts` | - | Pipeline: extract-actor:from-video grabs frames with host FFmpeg outside generation, stores tempFrameStoragePaths, then enqueues generation submit. The frame grab stays a host preprocess. The feature records framePrep host-preprocess. GenVora does not grab frames. Fal submit uses the frames the host already attached and calls fal-ai/nano-banana-2/edit. Without frames it fails closed. The frame grab is not split, fit, or chunk. |
 | `replace-actor` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/replace-actor.ts` | `libs/shared/src/generation/features/replace-actor.test.ts` | fal-ai/wan/v2.2-14b/animate/replace. |
 | `extract-audio` | stay | ffmpeg | audio | none | named-job:extract-audio:from-video | `libs/shared/src/generation/features/extract-audio.ts` | - | Local FFmpeg. Submission rejects and names this job. |
 | `mute-video` | stay | ffmpeg | video | none | named-job:mute-video:from-video | `libs/shared/src/generation/features/mute-video.ts` | - | Local FFmpeg. Submission rejects and names this job. |
@@ -257,7 +258,7 @@ Feature modules for registry keys are in the table above. Registry move sources 
 | move | 09 | `apps/backend/src/generation/convert-reference-image.ts` | packages/genvora/src/runtime/reference-images/convert-reference-image.ts | Resize reference images before Fal when the payload needs it. Worker dependency. |
 | move | 09 | `apps/backend/src/generation/convert-reference-image.test.ts` | packages/genvora/src/runtime/reference-images/convert-reference-image.test.ts | Test for reference-image conversion. |
 | move | 09 | `apps/backend/src/generation/local-reference-image.service.ts` | packages/genvora/src/runtime/reference-images/local-reference-image.ts | Host storage reads become MediaPort. Do not copy the Nest service shell. |
-| move | 09 | `apps/backend/src/jobs/handlers/extract-actor-from-video.handler.ts` | packages/genvora/src/runtime/jobs/extract-actor-from-video.ts | Pipeline step for extract-actor. FFmpeg frame grab, then enqueue Fal submit. Step 06 submits once tempFrameStoragePaths exist. |
+| move | 09 | `apps/backend/src/jobs/handlers/extract-actor-from-video.handler.ts` | packages/genvora/src/runtime/jobs/extract-actor-from-video.ts | Frame grab stays a host preprocess outside generation. The feature records framePrep host-preprocess. Fal submit uses tempFrameStoragePaths the host already attached. GenVora does not grab frames. |
 | move | 09 | `apps/backend/src/jobs/schemas/extract-actor-from-video.schema.ts` | packages/genvora/src/runtime/job-schemas/extract-actor-from-video.ts | Payload contract for extract-actor:from-video. |
 | stay | - | `apps/backend/src/generation/generation.service.ts` | - | Nest service stays in the host. Do not copy the file wholesale. |
 | move | 06 | `apps/backend/src/generation/generation.service.ts` | packages/genvora/src/runtime/submit-orchestrator.ts | Fal fall-through of processGenerationSubmission: validate, prepare input, getFalModelId, buildFalPayload, resolveFalPayload, adapt, submitWithWebhook. |

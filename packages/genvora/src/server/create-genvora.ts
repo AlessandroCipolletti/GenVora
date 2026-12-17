@@ -12,6 +12,7 @@ import type { GenVoraQueueOpener } from '../queue/enqueue.js'
 import { GENVORA_JOB, type GenVoraJob, type GenVoraJobHandler } from '../queue/jobs.js'
 import type { FalClient } from '../providers/fal/fal.service.js'
 import { registerElevenLabsJobs } from '../runtime/jobs/register.js'
+import { runPrepJob } from '../runtime/prep/handlers.js'
 import { logSubmissionEvent } from '../runtime/log.js'
 import type { ProcessSubmissionResult } from '../runtime/submit-orchestrator.js'
 import { falWebhookUrl } from '../runtime/webhooks.js'
@@ -33,6 +34,10 @@ export type SubmissionProcessOptions = {
   openQueue?: GenVoraQueueOpener
   /** Optional Fal webhook `chunk` query value. */
   chunk?: number
+  /** Prep already wrote media ids. With `chunk`, submit that chunk and skip another prep decision. */
+  prepared?: boolean
+  videoMediaId?: string
+  audioMediaId?: string
   log?: (event: string, fields: Record<string, string>) => void
 }
 
@@ -147,13 +152,19 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
       subjectId,
       submissions: resolved.ports.submissions,
       media: resolved.ports.media,
+      billing: resolved.ports.billing,
       fal: await falReady(),
       mockMode: config.fal.mockMode,
       webhookBaseUrl: config.webhooks.baseUrl,
       webhookSecret: config.webhooks.secret,
       chunk: options?.chunk,
+      prepared: options?.prepared,
+      videoMediaId: options?.videoMediaId,
+      audioMediaId: options?.audioMediaId,
       log: submissionLog,
       recordAccepted: (entry) => storage().then((store) => store.providerRequests.recordAccepted(entry)),
+      rememberChunkRequest: (requestId, chunkIndex) =>
+        storage().then((store) => store.splitState.assignRequestChunk(subjectId, requestId, chunkIndex).then(() => undefined)),
       enqueue: (job) =>
         queue.enqueueGenVoraJob(
           { queueName: config.queue.name, redisUrl: config.queue.redisUrl, job },
@@ -162,9 +173,38 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
     })
   }
 
+  function prepDeps() {
+    return {
+      ports: resolved.ports,
+      openStorage: storage,
+      enqueue: (job: GenVoraJob) =>
+        import('../queue/enqueue.js').then((queue) =>
+          queue.enqueueGenVoraJob(
+            { queueName: config.queue.name, redisUrl: config.queue.redisUrl, job },
+            queue.openBullQueue,
+          ),
+        ),
+      log: (event: string, fields: Record<string, string>) => submissionLog(event, fields),
+    }
+  }
+
   handlers.set(GENVORA_JOB.falSubmit, async (job) => {
-    await processSubject(job.data.subjectId)
+    await processSubject(job.data.subjectId, {
+      chunk: job.data.chunk,
+      prepared: job.data.prepared,
+      videoMediaId: job.data.videoMediaId,
+      audioMediaId: job.data.audioMediaId,
+    })
   })
+  for (const name of [
+    GENVORA_JOB.prepFitVideo,
+    GENVORA_JOB.prepSplitVideo,
+    GENVORA_JOB.prepNormalize,
+    GENVORA_JOB.prepChunk,
+    GENVORA_JOB.prepConcatVideo,
+  ]) {
+    handlers.set(name, (job) => runPrepJob(prepDeps(), job))
+  }
 
   registerElevenLabsJobs(handlers, {
     platformKey: config.elevenLabs.apiKey,
@@ -248,6 +288,8 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
       save: (entry) => storage().then((store) => store.splitState.save(entry)),
       recordChunkUrl: (subjectId, chunkIndex, url) =>
         storage().then((store) => store.splitState.recordChunkUrl(subjectId, chunkIndex, url)),
+      assignRequestChunk: (subjectId, requestId, chunkIndex) =>
+        storage().then((store) => store.splitState.assignRequestChunk(subjectId, requestId, chunkIndex)),
     },
     submissions: {
       process: processSubject,

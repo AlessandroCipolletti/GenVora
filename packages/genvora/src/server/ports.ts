@@ -50,17 +50,40 @@ export interface MediaTransformPort {
     subjectId: string
     mediaId: string
   }): MaybePromise<MediaTransformOutput>
+  /**
+   * Downscale or re-encode a video before Fal.
+   * `reencode` is true when the feature requires a provider-friendly encode
+   * even if bytes and the longest side are already within limits.
+   */
   fitVideo(input: {
     subjectId: string
     mediaId: string
     maxBytes?: number
     maxLongestSide?: number
+    reencode?: boolean
   }): MaybePromise<MediaTransformOutput>
   splitVideo(input: {
     subjectId: string
     mediaId: string
     segmentDurationSeconds: number
+    minChunkDurationSeconds?: number
   }): MaybePromise<{ segments: readonly MediaTransformOutput[] }>
+  /** Cuts one media stream to durationSeconds. Used to match lip-sync video and audio. */
+  trimMedia(input: {
+    subjectId: string
+    mediaId: string
+    durationSeconds: number
+  }): MaybePromise<MediaTransformOutput>
+  splitAudio(input: {
+    subjectId: string
+    mediaId: string
+    segmentDurationSeconds: number
+  }): MaybePromise<{ segments: readonly MediaTransformOutput[] }>
+  /** Joins provider chunk URLs in order. The host ingests the single result. */
+  concatVideo(input: {
+    subjectId: string
+    urls: readonly string[]
+  }): MaybePromise<MediaTransformOutput>
   /**
    * Joins speech clips in order with a crossfade.
    * `crossfadeSeconds` is a number. This method does not accept a shell command.

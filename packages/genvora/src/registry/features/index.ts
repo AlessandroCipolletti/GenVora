@@ -1,6 +1,7 @@
 export * from './nano-banana-pro.js'
 export * from './nano-banana-2.js'
 export * from './nano-banana-2-lite.js'
+export * from './nano-banana-3.js'
 export * from './grok-imagine-image.js'
 export * from './gpt-image-2.js'
 export * from './seedream-4-5.js'
