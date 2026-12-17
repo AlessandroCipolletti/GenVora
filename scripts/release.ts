@@ -27,7 +27,7 @@ const pkgDir = path.join(root, SDK_DIR)
 const pkgJsonPath = path.join(pkgDir, 'package.json')
 const changelogPath = path.join(root, 'CHANGELOG.md')
 const tokenFile = path.join(root, '.env.release.local')
-const releaseBranch = 'main'
+const releaseBranch = 'master'
 
 const usage = `Usage: pnpm release <patch|minor|major|prerelease|rc|X.Y.Z>
        pnpm release:dry <patch|minor|major|prerelease|rc|X.Y.Z>

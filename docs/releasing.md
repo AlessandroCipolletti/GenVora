@@ -5,7 +5,7 @@ Publishing is a maintainer action. Agents run `pnpm release` or `pnpm release:dr
 ## Preconditions
 
 - `pnpm run verify` passes locally.
-- Git is on `main`, clean, and in sync with `origin/main` (when remote exists).
+- Git is on `master`, clean, and in sync with `origin/master` (when remote exists).
 - `NPM_TOKEN` is set or stored in `.env.release.local` (see `.env.release.local.example`).
 - `CHANGELOG.md` has entries under `## Unreleased` for stable releases (prereleases may skip changelog edits).
 
