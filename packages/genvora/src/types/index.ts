@@ -1,2 +1,20 @@
-/** Stub entry. Exports the package version until this surface is implemented. */
 export { PACKAGE_VERSION } from '../version.js'
+export type {
+  AudioInputRestrictions,
+  DynamicInputRule,
+  ElevenLabsOperation,
+  ElevenLabsRequest,
+  ExecutionRoute,
+  FeatureReusePolicy,
+  GenerationFeatureConfig,
+  GenerationInputRestrictions,
+  HandleDescriptions,
+  ImageInputRestrictions,
+  ModelLimitationItem,
+  ParamDefinition,
+  PipelineStep,
+  PriceScenario,
+  PromptInputRestrictions,
+  ProviderKind,
+  VideoInputRestrictions,
+} from '../registry/types.js'
