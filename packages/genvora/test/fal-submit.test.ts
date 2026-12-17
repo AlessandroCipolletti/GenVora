@@ -1,0 +1,441 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import test from 'node:test'
+import { createGenVora } from 'genvora/server'
+import { getFeature } from 'genvora/registry'
+import { createMemoryPorts, createTestGenVora } from 'genvora/testing'
+import type { GenVoraQueueClient } from '../src/queue/enqueue.ts'
+import { GENVORA_JOB } from '../src/queue/jobs.ts'
+
+const PROMPT = 'crimson-table-scene-8841'
+const FAL_KEY = 'fal-live-key-should-not-appear'
+const VIDEO_ID = '11111111-1111-4111-8111-111111111111'
+const VOICE_ID = '22222222-2222-4222-8222-222222222222'
+const IMAGE_ID = '33333333-3333-4333-8333-333333333333'
+const AUDIO_ID = '44444444-4444-4444-8444-444444444444'
+
+function databaseFile(): { url: string; file: string; cleanup: () => void } {
+  const dir = mkdtempSync(path.join(tmpdir(), 'genvora-fal-'))
+  const file = path.join(dir, 'genvora.sqlite')
+  return {
+    url: `sqlite:${file}`,
+    file,
+    cleanup: () => rmSync(dir, { recursive: true, force: true }),
+  }
+}
+
+function countRequests(file: string): number {
+  const db = new DatabaseSync(file)
+  try {
+    const row = db.prepare('SELECT COUNT(*) AS count FROM genvora_provider_requests').get() as { count: number }
+    return Number(row.count)
+  } finally {
+    db.close()
+  }
+}
+
+function fakeQueue(name: string): GenVoraQueueClient & { added: { name: string; subjectId: string }[] } {
+  const added: { name: string; subjectId: string }[] = []
+  return {
+    name,
+    added,
+    async add(jobName, data) {
+      added.push({ name: jobName, subjectId: data.subjectId })
+      return { id: 'job-1' }
+    },
+    async close() {},
+  }
+}
+
+test('mock Fal image submission records the model id and does not call fetch', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const logs: string[] = []
+  const genvora = createTestGenVora({
+    fal: 'mock',
+    storage: { databaseUrl: db.url },
+    ports,
+  })
+  const input = { prompt: PROMPT, aspectRatio: '1:1' as const, resolution: '1K' as const }
+  ports.submissions.subjects.set('subject-image', {
+    featureId: 'nano-banana-pro',
+    status: 'pending',
+    input,
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  const feature = getFeature('nano-banana-pro')
+  assert.ok(feature)
+  const modelId = feature.getFalModelId(input)
+  const original = globalThis.fetch
+  let fetchCount = 0
+  globalThis.fetch = async (...args) => {
+    fetchCount += 1
+    return original(...args)
+  }
+  try {
+    await genvora.migrate()
+    const first = await genvora.submissions.process('subject-image', {
+      log: (event, fields) => logs.push(JSON.stringify({ event, ...fields })),
+    })
+    assert.equal(first.outcome, 'accepted')
+    if (first.outcome !== 'accepted') return
+    assert.equal(first.providerRequest.status, 'accepted')
+    assert.equal(first.providerRequest.modelId, modelId)
+    assert.equal(first.modelId, 'fal-ai/nano-banana-pro')
+    assert.notEqual(ports.submissions.subjects.get('subject-image')?.status, 'succeeded')
+    const hook = genvora.webhooks.falUrl('subject-image', { chunk: 2 })
+    assert.equal(hook.startsWith('https://genvora.test/genvora/webhooks/fal/subject-image?'), true)
+    assert.equal(hook.includes('chunk=2'), true)
+    assert.equal(hook.includes('ngrok'), false)
+    assert.equal(genvora.fal.lastMockSubmission()?.modelId, modelId)
+    assert.equal(genvora.fal.lastMockSubmission()?.fixture.status, 'OK')
+    assert.equal(ports.submissions.subjects.get('subject-image')?.status, 'accepted')
+    assert.equal(ports.submissions.requestIds[0]?.requestId, first.requestId)
+    assert.equal(ports.billing.debits.length, 0)
+    assert.equal(ports.ingest.outputs.length, 0)
+    assert.equal(fetchCount, 0)
+    const joined = logs.join('\n')
+    assert.equal(joined.includes(PROMPT), false)
+    assert.equal(joined.includes(FAL_KEY), false)
+    assert.equal(joined.includes('token=test-webhook-secret'), false)
+    assert.match(joined, /token=\*\*\*/)
+    assert.equal(joined.includes('genvora.test/media'), false)
+    const recorded = genvora.fal.lastMockSubmission()?.requestId
+    const again = await genvora.submissions.process('subject-image')
+    assert.equal(again.outcome, 'skipped')
+    assert.equal(genvora.fal.lastMockSubmission()?.requestId, recorded)
+  } finally {
+    globalThis.fetch = original
+    await genvora.close()
+  }
+  assert.equal(countRequests(db.file), 1)
+  const stored = new DatabaseSync(db.file)
+  try {
+    const row = stored.prepare('SELECT status, model_id FROM genvora_provider_requests').get() as {
+      status: string
+      model_id: string
+    }
+    assert.equal(row.status, 'accepted')
+    assert.equal(row.model_id, modelId)
+  } finally {
+    stored.close()
+    db.cleanup()
+  }
+})
+
+test('invalid input fails with INPUT_INVALID and writes no provider request', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  ports.submissions.subjects.set('subject-invalid', {
+    featureId: 'nano-banana-pro',
+    status: 'pending',
+    input: { prompt: 'no' },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  const original = globalThis.fetch
+  let fetchCount = 0
+  globalThis.fetch = async (...args) => {
+    fetchCount += 1
+    return original(...args)
+  }
+  try {
+    await genvora.migrate()
+    const result = await genvora.submissions.process('subject-invalid')
+    assert.equal(result.outcome, 'failed')
+    if (result.outcome !== 'failed') return
+    assert.equal(result.code, 'INPUT_INVALID')
+    assert.equal(ports.submissions.subjects.get('subject-invalid')?.status, 'failed')
+    assert.equal(ports.submissions.requestIds.length, 0)
+    assert.equal(ports.billing.debits.length, 0)
+    assert.equal(genvora.fal.lastMockSubmission(), null)
+    assert.equal(fetchCount, 0)
+  } finally {
+    globalThis.fetch = original
+    await genvora.close()
+  }
+  assert.equal(countRequests(db.file), 0)
+  db.cleanup()
+})
+
+test('unknown feature fails the subject and writes no provider request', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  ports.submissions.subjects.set('subject-unknown', {
+    featureId: 'gemini-4-argon',
+    status: 'pending',
+    input: {},
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  try {
+    await genvora.migrate()
+    const result = await genvora.submissions.process('subject-unknown')
+    assert.equal(result.outcome, 'failed')
+    if (result.outcome !== 'failed') return
+    assert.equal(result.code, 'UNKNOWN_FEATURE')
+    assert.equal(ports.submissions.subjects.get('subject-unknown')?.status, 'failed')
+    assert.equal(ports.submissions.statuses[0]?.errors?.[0]?.code, 'UNKNOWN_FEATURE')
+    assert.equal(ports.submissions.requestIds.length, 0)
+    assert.equal(ports.billing.debits.length, 0)
+    assert.equal(genvora.fal.lastMockSubmission(), null)
+  } finally {
+    await genvora.close()
+  }
+  assert.equal(countRequests(db.file), 0)
+  db.cleanup()
+})
+
+test('a prep-required feature returns PREP_NOT_READY and does not call Fal', async () => {
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', ports })
+  ports.submissions.subjects.set('subject-prep', {
+    featureId: 'remove-video-background',
+    status: 'pending',
+    input: { videoAssetId: VIDEO_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  const original = globalThis.fetch
+  let fetchCount = 0
+  globalThis.fetch = async (...args) => {
+    fetchCount += 1
+    return original(...args)
+  }
+  try {
+    const result = await genvora.submissions.process('subject-prep')
+    assert.equal(result.outcome, 'prep_not_ready')
+    if (result.outcome !== 'prep_not_ready') return
+    assert.equal(result.code, 'PREP_NOT_READY')
+    assert.equal(result.prep, 'split')
+    assert.equal(result.jobName, GENVORA_JOB.prepSplitVideo)
+    assert.equal(ports.submissions.subjects.get('subject-prep')?.status, 'pending')
+    assert.equal(ports.submissions.requestIds.length, 0)
+    assert.equal(ports.billing.debits.length, 0)
+    assert.equal(genvora.fal.lastMockSubmission(), null)
+    assert.equal(fetchCount, 0)
+  } finally {
+    globalThis.fetch = original
+    await genvora.close()
+  }
+})
+
+test('fit prep returns PREP_NOT_READY and does not call Fal', async () => {
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', ports })
+  const queue = fakeQueue('genvora')
+  ports.submissions.subjects.set('subject-fit', {
+    featureId: 'describe-video',
+    status: 'pending',
+    input: { videoAssetId: VIDEO_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  const original = globalThis.fetch
+  let fetchCount = 0
+  globalThis.fetch = async (...args) => {
+    fetchCount += 1
+    return original(...args)
+  }
+  try {
+    const result = await genvora.submissions.process('subject-fit', { openQueue: async () => queue })
+    assert.equal(result.outcome, 'prep_not_ready')
+    if (result.outcome !== 'prep_not_ready') return
+    assert.equal(result.code, 'PREP_NOT_READY')
+    assert.equal(result.prep, 'fit')
+    assert.equal(result.jobName, GENVORA_JOB.prepFitVideo)
+    assert.equal(queue.added.length, 0)
+    assert.equal(ports.submissions.subjects.get('subject-fit')?.status, 'pending')
+    assert.equal(ports.billing.debits.length, 0)
+    assert.equal(genvora.fal.lastMockSubmission(), null)
+    assert.equal(fetchCount, 0)
+  } finally {
+    globalThis.fetch = original
+    await genvora.close()
+  }
+})
+
+test('chunk prep returns PREP_NOT_READY and does not call Fal', async () => {
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', ports })
+  const queue = fakeQueue('genvora')
+  ports.submissions.subjects.set('subject-chunk', {
+    featureId: 'image-to-lip-sync',
+    status: 'pending',
+    input: { imageAssetId: IMAGE_ID, audioAssetId: AUDIO_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  const original = globalThis.fetch
+  let fetchCount = 0
+  globalThis.fetch = async (...args) => {
+    fetchCount += 1
+    return original(...args)
+  }
+  try {
+    const result = await genvora.submissions.process('subject-chunk', { openQueue: async () => queue })
+    assert.equal(result.outcome, 'prep_not_ready')
+    if (result.outcome !== 'prep_not_ready') return
+    assert.equal(result.code, 'PREP_NOT_READY')
+    assert.equal(result.prep, 'chunk')
+    assert.equal(result.jobName, GENVORA_JOB.prepChunk)
+    assert.equal(queue.added.length, 0)
+    assert.equal(ports.submissions.subjects.get('subject-chunk')?.status, 'pending')
+    assert.equal(ports.billing.debits.length, 0)
+    assert.equal(genvora.fal.lastMockSubmission(), null)
+    assert.equal(fetchCount, 0)
+  } finally {
+    globalThis.fetch = original
+    await genvora.close()
+  }
+})
+
+test('an ElevenLabs feature is enqueued and not submitted to Fal', async () => {
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', ports })
+  const queue = fakeQueue('genvora')
+  ports.submissions.subjects.set('subject-voice', {
+    featureId: 'text-to-speech',
+    status: 'pending',
+    input: { voiceId: VOICE_ID, inlineSourceText: 'Hello from GenVora' },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  const original = globalThis.fetch
+  let fetchCount = 0
+  globalThis.fetch = async (...args) => {
+    fetchCount += 1
+    return original(...args)
+  }
+  try {
+    const result = await genvora.submissions.process('subject-voice', {
+      openQueue: async () => queue,
+    })
+    assert.equal(result.outcome, 'enqueued')
+    if (result.outcome !== 'enqueued') return
+    assert.equal(result.jobName, GENVORA_JOB.elevenlabsTts)
+    assert.equal(queue.added[0]?.name, GENVORA_JOB.elevenlabsTts)
+    assert.equal(ports.submissions.subjects.get('subject-voice')?.status, 'queued')
+    assert.notEqual(ports.submissions.subjects.get('subject-voice')?.status, 'succeeded')
+    assert.equal(ports.submissions.requestIds.length, 0)
+    assert.equal(genvora.fal.lastMockSubmission(), null)
+    assert.equal(fetchCount, 0)
+  } finally {
+    globalThis.fetch = original
+    await genvora.close()
+  }
+})
+
+test('NODE_ENV=test does not enable mock and a missing Fal key fails before fetch', async () => {
+  const ports = createMemoryPorts()
+  const configured = createGenVora(
+    {
+      storage: { databaseUrl: 'sqlite::memory:' },
+      webhooks: { baseUrl: 'https://genvora.test/genvora', secret: 'webhook-token' },
+      ports,
+    },
+    { NODE_ENV: 'test' },
+  )
+  assert.equal(configured.config.fal.mockMode, false)
+  assert.equal(configured.fal.mockMode, false)
+  await configured.close()
+
+  const db = databaseFile()
+  const livePorts = createMemoryPorts()
+  const live = createGenVora(
+    {
+      storage: { databaseUrl: db.url },
+      fal: { mockMode: false },
+      webhooks: { baseUrl: 'https://genvora.test/genvora', secret: 'webhook-token' },
+      ports: livePorts,
+    },
+    {},
+  )
+  livePorts.submissions.subjects.set('subject-live', {
+    featureId: 'nano-banana-pro',
+    status: 'pending',
+    input: { prompt: PROMPT },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  const original = globalThis.fetch
+  let fetchCount = 0
+  globalThis.fetch = async (...args) => {
+    fetchCount += 1
+    return original(...args)
+  }
+  try {
+    await live.migrate()
+    const result = await live.submissions.process('subject-live')
+    assert.equal(result.outcome, 'failed')
+    if (result.outcome !== 'failed') return
+    assert.equal(result.code, 'FAL_KEY_MISSING')
+    assert.equal(livePorts.submissions.requestIds.length, 0)
+    assert.equal(fetchCount, 0)
+    assert.equal(live.fal.mockMode, false)
+  } finally {
+    globalThis.fetch = original
+    await live.close()
+    db.cleanup()
+  }
+})
+
+test('mock mode submits without a public URL and logs omit the Fal key', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const logs: string[] = []
+  const genvora = createGenVora(
+    {
+      storage: { databaseUrl: db.url },
+      fal: { mockMode: true, apiKey: FAL_KEY },
+      ports,
+    },
+    {},
+  )
+  const input = { prompt: PROMPT, aspectRatio: '1:1' as const, resolution: '1K' as const }
+  ports.submissions.subjects.set('subject-mock-url', {
+    featureId: 'nano-banana-pro',
+    status: 'pending',
+    input,
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  const original = globalThis.fetch
+  let fetchCount = 0
+  globalThis.fetch = async (...args) => {
+    fetchCount += 1
+    return original(...args)
+  }
+  try {
+    await genvora.migrate()
+    const hook = genvora.webhooks.falUrl('subject-mock-url')
+    assert.equal(hook.startsWith('https://genvora.invalid/webhooks/fal/subject-mock-url'), true)
+    assert.equal(hook.includes('ngrok'), false)
+    const feature = getFeature('nano-banana-pro')
+    assert.ok(feature)
+    const result = await genvora.submissions.process('subject-mock-url', {
+      log: (event, fields) => logs.push(JSON.stringify({ event, ...fields })),
+    })
+    assert.equal(result.outcome, 'accepted')
+    if (result.outcome !== 'accepted') return
+    assert.equal(result.providerRequest.status, 'accepted')
+    assert.equal(result.modelId, feature.getFalModelId(input))
+    assert.equal(genvora.fal.lastMockSubmission()?.modelId, feature.getFalModelId(input))
+    assert.equal(ports.billing.debits.length, 0)
+    assert.equal(fetchCount, 0)
+    const joined = logs.join('\n')
+    assert.equal(joined.includes(FAL_KEY), false)
+    assert.equal(joined.includes(PROMPT), false)
+    assert.equal(joined.includes('token='), false)
+  } finally {
+    globalThis.fetch = original
+    await genvora.close()
+    db.cleanup()
+  }
+})

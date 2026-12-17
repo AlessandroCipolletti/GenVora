@@ -9,7 +9,11 @@ import {
   validateGenerationInput,
 } from '../registry/index.js'
 import type { GenVoraQueueOpener } from '../queue/enqueue.js'
-import type { GenVoraJob, GenVoraJobHandler } from '../queue/jobs.js'
+import { GENVORA_JOB, type GenVoraJob, type GenVoraJobHandler } from '../queue/jobs.js'
+import type { FalClient } from '../providers/fal/fal.service.js'
+import { logSubmissionEvent } from '../runtime/log.js'
+import type { ProcessSubmissionResult } from '../runtime/submit-orchestrator.js'
+import { falWebhookUrl } from '../runtime/webhooks.js'
 import type { GenVoraStorage } from '../storage/session.js'
 import { resolveGenVoraConfig, type GenVoraConfigInput, type ResolvedGenVoraConfig } from './config.js'
 import type { GenVoraPorts } from './ports.js'
@@ -18,9 +22,18 @@ import type { GenVoraPorts } from './ports.js'
  * Importing this module does not open a database and does not migrate.
  * `autoMigrate` defaults to false. When true, the flag is stored and no migration runs.
  * `migrate()` applies SQL. Construction does not call it.
- * Submission does no provider I/O.
+ * Construction does not call a provider. `submissions.process` submits a pending Fal subject.
  * Construction does not connect to Redis. `jobs.enqueue` and `jobs.runWorker` do.
  */
+
+export type { ProcessSubmissionResult, PrepKind } from '../runtime/submit-orchestrator.js'
+
+export type SubmissionProcessOptions = {
+  openQueue?: GenVoraQueueOpener
+  /** Optional Fal webhook `chunk` query value. */
+  chunk?: number
+  log?: (event: string, fields: Record<string, string>) => void
+}
 
 const registry = {
   getFeature,
@@ -78,6 +91,16 @@ export type GenVora = {
   migrateStatus: GenVoraStorage['migrateStatus']
   generationLogs: GenVoraStorage['generationLogs']
   providerRequests: GenVoraStorage['providerRequests']
+  submissions: {
+    process(subjectId: string, options?: SubmissionProcessOptions): Promise<ProcessSubmissionResult>
+  }
+  webhooks: {
+    falUrl(subjectId: string, options?: { chunk?: number }): string
+  }
+  fal: {
+    readonly mockMode: boolean
+    lastMockSubmission(): ReturnType<FalClient['lastMockSubmission']>
+  }
   close: GenVoraStorage['close']
 }
 
@@ -94,6 +117,52 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
   const workerAbort = new AbortController()
   let session: GenVoraStorage | undefined
   let opening: Promise<GenVoraStorage> | undefined
+  let falClient: FalClient | undefined
+  let submissionLog = logSubmissionEvent
+
+  async function falReady(): Promise<FalClient> {
+    if (!falClient) {
+      const mod = await import('../providers/fal/fal.service.js')
+      falClient = mod.createFalClient({
+        apiKey: config.fal.apiKey,
+        mockMode: config.fal.mockMode,
+        log: (event, fields) => submissionLog(event, fields),
+      })
+    }
+    return falClient
+  }
+
+  async function processSubject(
+    subjectId: string,
+    options?: SubmissionProcessOptions,
+  ): Promise<ProcessSubmissionResult> {
+    submissionLog = options?.log ?? logSubmissionEvent
+    const [{ processSubmission }, queue] = await Promise.all([
+      import('../runtime/submit-orchestrator.js'),
+      import('../queue/enqueue.js'),
+    ])
+    return processSubmission({
+      subjectId,
+      submissions: resolved.ports.submissions,
+      media: resolved.ports.media,
+      fal: await falReady(),
+      mockMode: config.fal.mockMode,
+      webhookBaseUrl: config.webhooks.baseUrl,
+      webhookSecret: config.webhooks.secret,
+      chunk: options?.chunk,
+      log: submissionLog,
+      recordAccepted: (entry) => storage().then((store) => store.providerRequests.recordAccepted(entry)),
+      enqueue: (job) =>
+        queue.enqueueGenVoraJob(
+          { queueName: config.queue.name, redisUrl: config.queue.redisUrl, job },
+          options?.openQueue ?? queue.openBullQueue,
+        ),
+    })
+  }
+
+  handlers.set(GENVORA_JOB.falSubmit, async (job) => {
+    await processSubject(job.data.subjectId)
+  })
 
   function storage(): Promise<GenVoraStorage> {
     if (session) return Promise.resolve(session)
@@ -161,6 +230,28 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
       recordAccepted: (entry) => storage().then((store) => store.providerRequests.recordAccepted(entry)),
       markSucceeded: (id) => storage().then((store) => store.providerRequests.markSucceeded(id)),
       markFailed: (id, error) => storage().then((store) => store.providerRequests.markFailed(id, error)),
+    },
+    submissions: {
+      process: processSubject,
+    },
+    webhooks: {
+      falUrl(subjectId, options) {
+        return falWebhookUrl({
+          baseUrl: config.webhooks.baseUrl,
+          subjectId,
+          token: config.webhooks.secret,
+          chunk: options?.chunk,
+          allowMissingBase: config.fal.mockMode,
+        })
+      },
+    },
+    fal: {
+      get mockMode() {
+        return config.fal.mockMode
+      },
+      lastMockSubmission() {
+        return falClient?.lastMockSubmission() ?? null
+      },
     },
     close: async () => {
       workerAbort.abort()

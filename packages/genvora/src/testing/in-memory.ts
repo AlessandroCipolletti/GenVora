@@ -129,8 +129,10 @@ export function createMemoryPorts(): GenVoraPorts & {
   }
 }
 
-export type TestGenVoraInput = Omit<GenVoraConfigInput, 'ports'> & {
+export type TestGenVoraInput = Omit<GenVoraConfigInput, 'ports' | 'fal'> & {
   ports?: Partial<GenVoraPorts>
+  /** `'mock'` stores Fal mock mode. `NODE_ENV=test` does not. */
+  fal?: GenVoraConfigInput['fal'] | 'mock'
 }
 
 /** Test instance with in-memory ports and `FAL_MOCK_MODE` stored as `fal.mockMode`. */
@@ -142,10 +144,11 @@ export function createTestGenVora(input: TestGenVoraInput = {}): GenVora {
     billing: input.ports?.billing ?? defaults.billing,
     ingest: input.ports?.ingest ?? defaults.ingest,
   }
+  const falInput = input.fal === 'mock' ? { mockMode: true } : input.fal
   return createGenVora(
     {
       storage: { databaseUrl: 'sqlite::memory:', ...input.storage },
-      fal: { ...input.fal, mockMode: input.fal?.mockMode ?? true },
+      fal: { ...falInput, mockMode: falInput?.mockMode ?? true },
       elevenLabs: { apiKey: 'test-elevenlabs', ...input.elevenLabs },
       webhooks: {
         baseUrl: 'https://genvora.test/genvora',
