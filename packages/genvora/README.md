@@ -8,7 +8,7 @@ Start at [llms.txt](llms.txt).
 
 ## Entry points
 
-Stubs. Each one exports `PACKAGE_VERSION`. `createGenVora` from `genvora/server` throws `NOT_IMPLEMENTED`.
+Each entry exports `PACKAGE_VERSION`. `createGenVora` from `genvora/server` accepts host config and ports. Construction does not migrate and does not call providers. HTTP, manifest, worker, and MCP remain stubs.
 
 - `genvora/server`
 - `genvora/http`

@@ -1,15 +1,49 @@
+/**
+ * Importing `genvora/server` does not open a database and does not migrate.
+ * `createGenVora` stores config and ports. It does not call providers.
+ */
 export { PACKAGE_VERSION } from '../version.js'
 
 export const NOT_IMPLEMENTED = 'NOT_IMPLEMENTED'
 
-interface NotImplementedError extends Error {
-  code: typeof NOT_IMPLEMENTED
-}
-
-/** Stub. Generation is not implemented yet. */
-export function createGenVora(): never {
-  const error = new Error(NOT_IMPLEMENTED) as NotImplementedError
-  error.name = NOT_IMPLEMENTED
-  error.code = NOT_IMPLEMENTED
-  throw error
-}
+export { GenVoraConfigError, configFromEnv, resolveGenVoraConfig } from './config.js'
+export type {
+  ConfigIssue,
+  ElevenLabsSettings,
+  FalSettings,
+  GenVoraConfigInput,
+  GenVoraEnvConfig,
+  NgrokSettings,
+  QueueSettings,
+  ResolvedGenVoraConfig,
+  WebhookSettings,
+} from './config.js'
+export { createGenVora, resolveElevenLabsApiKey } from './create-genvora.js'
+export type { ElevenLabsCallCredentials, GenVora, GenVoraRegistry } from './create-genvora.js'
+export {
+  MEDIA_TRANSFORM_UNAVAILABLE,
+  MediaTransformUnavailableError,
+  callMediaTransform,
+} from './ports.js'
+export type {
+  BillingDebitInput,
+  BillingDebitResult,
+  BillingPort,
+  BillingRefundInput,
+  GenVoraPorts,
+  IngestPort,
+  MaybePromise,
+  MediaByteStream,
+  MediaPort,
+  MediaProbe,
+  MediaPurpose,
+  MediaRead,
+  MediaTransformOutput,
+  MediaTransformPort,
+  ProviderOutput,
+  ProviderOutputKind,
+  SubmissionContext,
+  SubmissionContextPort,
+  SubmissionError,
+  TempMedia,
+} from './ports.js'

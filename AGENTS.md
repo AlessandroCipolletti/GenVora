@@ -24,7 +24,7 @@ GitHub Actions: `.github/workflows/ci.yml` runs `pnpm run ci` on push and pull r
 
 ## Layout
 
-- `packages/genvora` is the publishable package (`genvora`). Public entry points are `genvora/server`, `genvora/http`, `genvora/registry`, `genvora/types`, `genvora/testing`, `genvora/manifest`, `genvora/worker`, and `genvora/mcp`. They are stubs. Each exports `PACKAGE_VERSION`. `genvora/server` exports `createGenVora`, which throws `NOT_IMPLEMENTED` (`error.name` and `error.code`).
+- `packages/genvora` is the publishable package (`genvora`). Public entry points are `genvora/server`, `genvora/http`, `genvora/registry`, `genvora/types`, `genvora/testing`, `genvora/manifest`, `genvora/worker`, and `genvora/mcp`. Each exports `PACKAGE_VERSION`. `genvora/server` exports `createGenVora`, which stores host config and ports. Importing it does not open a database or migrate. `autoMigrate` defaults to false. Construction does not call providers. HTTP, manifest, worker, and MCP remain stubs.
 - The private root package depends on `genvora` with `workspace:*`, so those entry points resolve from this repository.
 - `pnpm build` copies the root `README.md`, `LICENSE`, `llms.txt`, and `genvora.integration.json` into `packages/genvora`. Edit those files at the repo root.
 - `docs/agents/capabilities.json` must match `packages/genvora/capabilities.json`. Only `core` is present, and it is not tested. `pnpm manifest:check` enforces that, the integration manifest, and the step 00 package contract (name, description, exports, placeholder `repository.url`). Update `scripts/manifest-check.mjs` in the same change that intentionally changes the contract, including when a later step adds a feature or sets the real repository URL.

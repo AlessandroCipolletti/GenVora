@@ -1,0 +1,275 @@
+import { z } from 'zod'
+import type { GenVoraPorts } from './ports.js'
+
+/**
+ * Importing this module does not open a database and does not migrate.
+ * `configFromEnv` is the only place that reads `process.env`, and only when called.
+ */
+
+/**
+ * Platform Fal key (`FAL_KEY`).
+ * Missing FAL_KEY is not an error at construct time, so a registry-only consumer can construct without keys.
+ * doctor (step 11) reports missing keys. Fal submit (step 06) is when a missing Fal key fails.
+ */
+export type FalSettings = {
+  apiKey?: string
+  /** True only when `FAL_MOCK_MODE=true`. Step 06 implements the mock. */
+  mockMode: boolean
+}
+
+export type ElevenLabsSettings = {
+  apiKey?: string
+  dialogueModelId?: string
+}
+
+export type WebhookSettings = {
+  baseUrl?: string
+  secret?: string
+}
+
+export type QueueSettings = {
+  redisUrl?: string
+  /** Defaults to `genvora` when omitted. */
+  name: string
+}
+
+/**
+ * Parent ngrok settings. Stored only.
+ * This step does not start ngrok, does not open a tunnel, and does not print the authtoken.
+ * Step 07 owns the tunnel.
+ * A tunnel is allowed only when ENABLE_NGROK=1, WEBHOOK_BASE_URL is empty, no matching tunnel is already on the local agent, and SKIP_TUNNELS is not 1.
+ */
+export type NgrokSettings = {
+  /** `NGROK_AUTHTOKEN`. Never print this value. */
+  authToken?: string
+  /** True only when `ENABLE_NGROK=1`. */
+  enabled: boolean
+  /** `NGROK_CUSTOM_DOMAIN`. */
+  customDomain?: string
+  /** True only when `SKIP_TUNNELS=1`. */
+  skipTunnels: boolean
+}
+
+export type GenVoraConfigInput = {
+  storage?: { databaseUrl?: string }
+  fal?: { apiKey?: string; mockMode?: boolean }
+  elevenLabs?: { apiKey?: string; dialogueModelId?: string }
+  webhooks?: { baseUrl?: string; secret?: string }
+  queue?: { redisUrl?: string; name?: string }
+  /**
+   * Defaults to false. When true, the flag is stored and no migration runs. Step 04 owns SQL.
+   */
+  autoMigrate?: boolean
+  ngrok?: {
+    authToken?: string
+    enabled?: boolean
+    customDomain?: string
+    skipTunnels?: boolean
+  }
+  ports: GenVoraPorts
+}
+
+export type ResolvedGenVoraConfig = {
+  storage: { databaseUrl: string }
+  fal: FalSettings
+  elevenLabs: ElevenLabsSettings
+  webhooks: WebhookSettings
+  queue: QueueSettings
+  autoMigrate: boolean
+  ngrok: NgrokSettings
+}
+
+export type GenVoraEnvConfig = {
+  storage?: { databaseUrl: string }
+  fal: { apiKey?: string; mockMode: boolean }
+  elevenLabs: { apiKey?: string; dialogueModelId?: string }
+  webhooks: { baseUrl?: string; secret?: string }
+  queue: { redisUrl?: string }
+  ngrok: NgrokSettings
+}
+
+export type ConfigIssue = {
+  path: string
+  message: string
+}
+
+export class GenVoraConfigError extends Error {
+  readonly code = 'INVALID_CONFIG' as const
+  readonly issues: readonly ConfigIssue[]
+
+  constructor(issues: readonly ConfigIssue[]) {
+    super(
+      issues.length > 0
+        ? issues.map((issue) => `${issue.path}: ${issue.message}`).join('; ')
+        : 'INVALID_CONFIG',
+    )
+    this.name = 'GenVoraConfigError'
+    this.issues = issues
+  }
+}
+
+const portFn = z.custom<(...args: never[]) => unknown>(
+  (value) => typeof value === 'function',
+  'Expected a function',
+)
+
+const resolvedSchema = z.object({
+  storage: z.object({
+    databaseUrl: z.string().min(1),
+  }),
+  fal: z.object({
+    apiKey: z.string().optional(),
+    mockMode: z.boolean(),
+  }),
+  elevenLabs: z.object({
+    apiKey: z.string().optional(),
+    dialogueModelId: z.string().optional(),
+  }),
+  webhooks: z.object({
+    baseUrl: z.string().optional(),
+    secret: z.string().optional(),
+  }),
+  queue: z.object({
+    redisUrl: z.string().optional(),
+    name: z.string().min(1),
+  }),
+  autoMigrate: z.boolean(),
+  ngrok: z.object({
+    authToken: z.string().optional(),
+    enabled: z.boolean(),
+    customDomain: z.string().optional(),
+    skipTunnels: z.boolean(),
+  }),
+  ports: z.object({
+    media: z.object({
+      resolveUrl: portFn,
+      openRead: portFn,
+      probe: portFn,
+      putTemp: portFn,
+      transform: z
+        .object({
+          applyAudioSpeed: portFn.optional(),
+          muxAudioOntoVideo: portFn.optional(),
+          fitVideo: portFn.optional(),
+          splitVideo: portFn.optional(),
+        })
+        .optional(),
+    }),
+    submissions: z.object({
+      get: portFn,
+      markStatus: portFn,
+      appendProviderRequestId: portFn,
+    }),
+    billing: z.object({
+      tryDebitWithAutoTopUp: portFn,
+      refund: portFn,
+    }),
+    ingest: z.object({
+      onProviderOutput: portFn,
+    }),
+  }),
+})
+
+function pick<T>(explicit: T | undefined, fallback: T | undefined): T | undefined {
+  return explicit !== undefined ? explicit : fallback
+}
+
+function presentString(value: string | undefined): string | undefined {
+  return value === undefined ? undefined : value
+}
+
+/**
+ * Reads provider and tunnel settings from the environment.
+ * This function is the only reader of `process.env`. Importing the package does not call it.
+ * Explicit `createGenVora` fields override these values. Omitted fields are filled from here.
+ */
+export function configFromEnv(env?: NodeJS.ProcessEnv): GenVoraEnvConfig {
+  const source = env ?? process.env
+  const databaseUrl = presentString(source.GENVORA_DATABASE_URL)
+  return {
+    ...(databaseUrl !== undefined ? { storage: { databaseUrl } } : {}),
+    fal: {
+      apiKey: presentString(source.FAL_KEY),
+      mockMode: source.FAL_MOCK_MODE === 'true',
+    },
+    elevenLabs: {
+      apiKey: presentString(source.ELEVENLABS_API_KEY),
+      dialogueModelId: presentString(source.ELEVENLABS_DIALOGUE_MODEL_ID),
+    },
+    webhooks: {
+      baseUrl: presentString(source.WEBHOOK_BASE_URL),
+      secret: presentString(source.WEBHOOK_SECRET),
+    },
+    queue: {
+      redisUrl: presentString(source.REDIS_URL),
+    },
+    ngrok: {
+      authToken: presentString(source.NGROK_AUTHTOKEN),
+      enabled: source.ENABLE_NGROK === '1',
+      customDomain: presentString(source.NGROK_CUSTOM_DOMAIN),
+      skipTunnels: source.SKIP_TUNNELS === '1',
+    },
+  }
+}
+
+export function resolveGenVoraConfig(
+  input: Partial<GenVoraConfigInput> | undefined,
+  env?: NodeJS.ProcessEnv,
+): { config: ResolvedGenVoraConfig; ports: GenVoraPorts } {
+  const source = input ?? {}
+  const fromEnv = configFromEnv(env)
+  const queueName = source.queue?.name
+  const candidate = {
+    storage: {
+      databaseUrl: pick(source.storage?.databaseUrl, fromEnv.storage?.databaseUrl),
+    },
+    fal: {
+      apiKey: pick(source.fal?.apiKey, fromEnv.fal.apiKey),
+      mockMode: pick(source.fal?.mockMode, fromEnv.fal.mockMode) ?? false,
+    },
+    elevenLabs: {
+      apiKey: pick(source.elevenLabs?.apiKey, fromEnv.elevenLabs.apiKey),
+      dialogueModelId: pick(source.elevenLabs?.dialogueModelId, fromEnv.elevenLabs.dialogueModelId),
+    },
+    webhooks: {
+      baseUrl: pick(source.webhooks?.baseUrl, fromEnv.webhooks.baseUrl),
+      secret: pick(source.webhooks?.secret, fromEnv.webhooks.secret),
+    },
+    queue: {
+      redisUrl: pick(source.queue?.redisUrl, fromEnv.queue.redisUrl),
+      name: queueName !== undefined && queueName.length > 0 ? queueName : 'genvora',
+    },
+    autoMigrate: source.autoMigrate ?? false,
+    ngrok: {
+      authToken: pick(source.ngrok?.authToken, fromEnv.ngrok.authToken),
+      enabled: pick(source.ngrok?.enabled, fromEnv.ngrok.enabled) ?? false,
+      customDomain: pick(source.ngrok?.customDomain, fromEnv.ngrok.customDomain),
+      skipTunnels: pick(source.ngrok?.skipTunnels, fromEnv.ngrok.skipTunnels) ?? false,
+    },
+    ports: source.ports,
+  }
+  const parsed = resolvedSchema.safeParse(candidate)
+  if (!parsed.success) {
+    throw new GenVoraConfigError(
+      parsed.error.issues.map((issue) => ({
+        path: issue.path.map(String).join('.') || '(root)',
+        message: issue.message,
+      })),
+    )
+  }
+  if (source.ports === undefined) {
+    throw new GenVoraConfigError([{ path: 'ports', message: 'Required' }])
+  }
+  return {
+    config: {
+      storage: parsed.data.storage,
+      fal: parsed.data.fal,
+      elevenLabs: parsed.data.elevenLabs,
+      webhooks: parsed.data.webhooks,
+      queue: parsed.data.queue,
+      autoMigrate: parsed.data.autoMigrate,
+      ngrok: parsed.data.ngrok,
+    },
+    ports: source.ports,
+  }
+}

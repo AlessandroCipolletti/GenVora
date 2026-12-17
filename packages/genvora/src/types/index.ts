@@ -1,5 +1,39 @@
 export { PACKAGE_VERSION } from '../version.js'
 export type {
+  BillingDebitInput,
+  BillingDebitResult,
+  BillingPort,
+  BillingRefundInput,
+  GenVoraPorts,
+  IngestPort,
+  MaybePromise,
+  MediaByteStream,
+  MediaPort,
+  MediaProbe,
+  MediaPurpose,
+  MediaRead,
+  MediaTransformOutput,
+  MediaTransformPort,
+  ProviderOutput,
+  ProviderOutputKind,
+  SubmissionContext,
+  SubmissionContextPort,
+  SubmissionError,
+  TempMedia,
+} from '../server/ports.js'
+export type {
+  ConfigIssue,
+  ElevenLabsSettings,
+  FalSettings,
+  GenVoraConfigInput,
+  GenVoraEnvConfig,
+  NgrokSettings,
+  QueueSettings,
+  ResolvedGenVoraConfig,
+  WebhookSettings,
+} from '../server/config.js'
+export type { ElevenLabsCallCredentials, GenVora, GenVoraRegistry } from '../server/create-genvora.js'
+export type {
   AudioInputRestrictions,
   DynamicInputRule,
   ElevenLabsOperation,

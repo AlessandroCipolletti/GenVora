@@ -8,7 +8,7 @@ import { PACKAGE_VERSION as httpVersion } from 'genvora/http'
 import { PACKAGE_VERSION as manifestVersion } from 'genvora/manifest'
 import { PACKAGE_VERSION as mcpVersion } from 'genvora/mcp'
 import { PACKAGE_VERSION as registryVersion } from 'genvora/registry'
-import { NOT_IMPLEMENTED, PACKAGE_VERSION, createGenVora } from 'genvora/server'
+import { GenVoraConfigError, NOT_IMPLEMENTED, PACKAGE_VERSION, createGenVora } from 'genvora/server'
 import { PACKAGE_VERSION as testingVersion } from 'genvora/testing'
 import { PACKAGE_VERSION as typesVersion } from 'genvora/types'
 import { PACKAGE_VERSION as workerVersion } from 'genvora/worker'
@@ -31,14 +31,15 @@ test('package exports resolve and export the package version', () => {
   }
 })
 
-test('createGenVora throws NOT_IMPLEMENTED', () => {
+test('createGenVora does not throw NOT_IMPLEMENTED', () => {
   assert.throws(
-    () => createGenVora(),
+    () => createGenVora(undefined, {}),
     (error: unknown) => {
-      assert.ok(error instanceof Error)
-      assert.equal(error.name, NOT_IMPLEMENTED)
-      assert.equal(error.message, NOT_IMPLEMENTED)
-      assert.equal((error as { code?: string }).code, NOT_IMPLEMENTED)
+      assert.ok(error instanceof GenVoraConfigError)
+      assert.equal(error.name, 'GenVoraConfigError')
+      assert.equal(error.code, 'INVALID_CONFIG')
+      assert.notEqual(error.name, NOT_IMPLEMENTED)
+      assert.notEqual(error.code, NOT_IMPLEMENTED)
       return true
     },
   )
