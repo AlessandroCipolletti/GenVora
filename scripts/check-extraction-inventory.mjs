@@ -365,6 +365,37 @@ for (const relativePath of staySurfaces) {
   }
 }
 
+const registrySourcePath = path.join(repoRoot, 'packages/genvora/src/registry/registry.ts')
+const featureIndexPath = path.join(repoRoot, 'packages/genvora/src/registry/features/index.ts')
+const registrySource = existsSync(registrySourcePath) ? readFileSync(registrySourcePath, 'utf8') : ''
+const featureIndex = existsSync(featureIndexPath) ? readFileSync(featureIndexPath, 'utf8') : ''
+if (!registrySource) fail('GenVora registry source is missing')
+if (!featureIndex) fail('GenVora feature index is missing')
+
+const registryBlock = registrySource.match(/export const GENERATION_FEATURES[\s\S]*?=\s*\{([\s\S]*?)\n\}/)
+const registryIds = []
+if (!registryBlock) fail('Could not read GenVora GENERATION_FEATURES')
+else {
+  for (const match of registryBlock[1].matchAll(/^\s*'([a-z0-9-]+)':/gm)) registryIds.push(match[1])
+}
+if (registryIds.length === 0) fail('GenVora registry exported no feature ids')
+const registryIdSet = new Set(registryIds)
+for (const featureId of registryIds) {
+  const row = seen.get(featureId)
+  if (!row) fail(`Registry featureId ${featureId} has no inventory row`)
+  else if (row.disposition === 'stay') fail(`Stayed feature ${featureId} is exported from the registry`)
+}
+for (const featureId of ['gemini-4-argon', 'cut-video', 'cut-audio', 'mute-video']) {
+  if (registryIdSet.has(featureId)) fail(`Stayed feature ${featureId} is exported from the registry`)
+}
+for (const row of featureRows) {
+  if (row.disposition !== 'stay') continue
+  const base = path.basename(row.source, '.ts')
+  if (featureIndex.includes(`./${base}.js`)) {
+    fail(`Stayed feature ${row.featureId} is exported from the registry`)
+  }
+}
+
 if (failures.length > 0) {
   for (const message of failures) console.error(message)
   process.exit(1)

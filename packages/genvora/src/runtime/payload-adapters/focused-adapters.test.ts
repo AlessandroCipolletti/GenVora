@@ -1,0 +1,333 @@
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import type { GenerationFeatureConfig } from '../../registry/types.js'
+import { Flux2ProProviderPayloadAdapter } from './flux-2-pro.adapter.js'
+import { GeminiOmniFlashProviderPayloadAdapter } from './gemini-omni-flash.adapter.js'
+import { GrokImagineVideo15ProviderPayloadAdapter } from './grok-imagine-video-1-5.adapter.js'
+import { GrokVideoProviderPayloadAdapter } from './grok-video.adapter.js'
+import { HappyHorseProviderPayloadAdapter } from './happy-horse.adapter.js'
+import { IdeogramV3ProviderPayloadAdapter } from './ideogram-v3.adapter.js'
+import { Kling26ProviderPayloadAdapter } from './kling-2-6.adapter.js'
+import { Kling30ProviderPayloadAdapter } from './kling-3-0.adapter.js'
+import { Kling3ProTurboProviderPayloadAdapter } from './kling-3-pro-turbo.adapter.js'
+import { Kling40ProviderPayloadAdapter } from './kling-4-0.adapter.js'
+import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
+import { KlingO3VideoEditProviderPayloadAdapter } from './kling-o3-video-edit.adapter.js'
+import { PassthroughProviderPayloadAdapter } from './passthrough.adapter.js'
+import { QwenImage2ProviderPayloadAdapter } from './qwen-image-2.adapter.js'
+import { RecraftV41ProProviderPayloadAdapter } from './recraft-v41-pro.adapter.js'
+import { Seedance20ProviderPayloadAdapter } from './seedance-2-0.adapter.js'
+import { Seedance25ProviderPayloadAdapter } from './seedance-2-5.adapter.js'
+import { Seedream45ProviderPayloadAdapter } from './seedream-4-5.adapter.js'
+import { Seedream5LiteProviderPayloadAdapter } from './seedream-5-lite.adapter.js'
+import { Seedream5ProProviderPayloadAdapter } from './seedream-5-pro.adapter.js'
+import { Sora2ProviderPayloadAdapter } from './sora-2.adapter.js'
+import type { ProviderPayloadAdaptContext } from './types.js'
+
+function feature(featureId: string): GenerationFeatureConfig {
+  return { featureId } as GenerationFeatureConfig
+}
+
+function context(
+  featureId: string,
+  modelId: string,
+  payload: Record<string, unknown>,
+  input: Record<string, unknown> = {},
+): ProviderPayloadAdaptContext {
+  return { feature: feature(featureId), modelId, input, payload }
+}
+
+test('every payload adapter file is imported by a test', () => {
+  const dir = path.dirname(fileURLToPath(import.meta.url))
+  const adapters = readdirSync(dir).filter((name) => name.endsWith('.adapter.js'))
+  const sources = readdirSync(dir)
+    .filter((name) => name.endsWith('.test.js'))
+    .map((name) => readFileSync(path.join(dir, name), 'utf8'))
+    .join('\n')
+  assert.ok(adapters.length > 0)
+  for (const adapter of adapters) {
+    assert.equal(sources.includes(`./${adapter}`), true, adapter)
+  }
+})
+
+test('flux-2-pro adapter maps aspect ratio onto image_size', () => {
+  const adapter = new Flux2ProProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('flux-2-pro', 'fal-ai/flux-2-pro', {
+      prompt: 'Still',
+      aspectRatio: '1:1',
+      referenceImageAssetIds: ['asset'],
+    }, { aspectRatio: '1:1' }),
+  )
+  assert.equal(result.payload.aspectRatio, undefined)
+  assert.equal(result.payload.referenceImageAssetIds, undefined)
+  assert.ok(result.payload.image_size)
+  assert.equal(adapter.canHandle(context('other', 'fal-ai/other', {})), false)
+})
+
+test('gemini omni flash adapter renames frames and reference videos', () => {
+  const adapter = new GeminiOmniFlashProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('gemini-omni-flash', 'fal-ai/google/gemini-omni-flash/v1.1/image-to-video', {
+      prompt: 'Move',
+      first_frame_url: 'https://cdn.example/start.png',
+      last_frame_url: 'https://cdn.example/end.png',
+      video_urls: ['https://cdn.example/ref.mp4'],
+      firstFrameAssetId: 'start',
+    }),
+  )
+  assert.equal(result.payload.image_url, 'https://cdn.example/start.png')
+  assert.equal(result.payload.end_image_url, 'https://cdn.example/end.png')
+  assert.deepEqual(result.payload.reference_video_urls, ['https://cdn.example/ref.mp4'])
+  assert.equal(result.payload.first_frame_url, undefined)
+  assert.equal(adapter.canHandle(context('other', 'fal-ai/other', {})), false)
+})
+
+test('grok imagine video 1.5 adapter keeps a single image url', () => {
+  const adapter = new GrokImagineVideo15ProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('grok-imagine-video-1-5', 'xai/grok-imagine-video/v1.5/image-to-video', {
+      prompt: 'Move',
+      first_frame_url: 'https://cdn.example/start.png',
+      image_urls: ['https://cdn.example/extra.png'],
+    }),
+  )
+  assert.equal(result.payload.image_url, 'https://cdn.example/start.png')
+  assert.equal(result.payload.first_frame_url, undefined)
+  assert.equal(result.payload.image_urls, undefined)
+})
+
+test('grok video adapter maps the first reference url', () => {
+  const adapter = new GrokVideoProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('grok-video', 'xai/grok-imagine-video/image-to-video', {
+      prompt: 'Move',
+      image_urls: ['https://cdn.example/one.png', 'https://cdn.example/two.png'],
+      referenceImageAssetIds: ['asset'],
+    }),
+  )
+  assert.equal(result.payload.image_url, 'https://cdn.example/one.png')
+  assert.equal(result.payload.image_urls, undefined)
+})
+
+test('happy horse image-to-video drops aspect ratio and clamps duration', () => {
+  const adapter = new HappyHorseProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('happy-horse', 'alibaba/happy-horse/image-to-video', {
+      prompt: 'Move',
+      duration: '20s',
+      aspect_ratio: '9:16',
+      first_frame_url: 'https://cdn.example/start.png',
+    }),
+  )
+  assert.equal(result.payload.duration, 15)
+  assert.equal(result.payload.image_url, 'https://cdn.example/start.png')
+  assert.equal(result.payload.aspect_ratio, undefined)
+  assert.equal(adapter.canHandle(context('other', 'alibaba/happy-horse/image-to-video', {})), false)
+})
+
+test('ideogram v3 adapter sends one image and a rendering speed', () => {
+  const adapter = new IdeogramV3ProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('ideogram-v3', 'fal-ai/ideogram/v3', { prompt: 'Poster', aspectRatio: '1:1' }, {
+      aspectRatio: '1:1',
+      renderingSpeed: 'QUALITY',
+    }),
+  )
+  assert.equal(result.payload.num_images, 1)
+  assert.equal(result.payload.rendering_speed, 'QUALITY')
+  assert.equal(result.payload.aspectRatio, undefined)
+  assert.ok(result.payload.image_size)
+})
+
+test('kling 2.6 adapter maps the start frame', () => {
+  const adapter = new Kling26ProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('kling-2-6', 'fal-ai/kling-video/v2.6/pro/image-to-video', {
+      prompt: 'Move',
+      image_url: 'https://cdn.example/start.png',
+      last_frame_url: 'https://cdn.example/end.png',
+    }),
+  )
+  assert.equal(result.payload.start_image_url, 'https://cdn.example/start.png')
+  assert.equal(result.payload.end_image_url, 'https://cdn.example/end.png')
+  assert.equal(result.payload.image_url, undefined)
+})
+
+test('kling 3.0 adapter maps the first image url to the start frame', () => {
+  const adapter = new Kling30ProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('kling-3-0', 'fal-ai/kling-video/v3/pro/image-to-video', {
+      prompt: 'Move',
+      image_urls: ['https://cdn.example/start.png'],
+    }),
+  )
+  assert.equal(result.payload.start_image_url, 'https://cdn.example/start.png')
+  assert.equal(result.payload.image_urls, undefined)
+})
+
+test('kling 3 turbo adapter keeps image_url and drops aspect ratio', () => {
+  const adapter = new Kling3ProTurboProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('kling-3-turbo', 'fal-ai/kling-video/v3/turbo/image-to-video', {
+      prompt: 'Move',
+      first_frame_url: 'https://cdn.example/start.png',
+      aspect_ratio: '9:16',
+    }),
+  )
+  assert.equal(result.payload.image_url, 'https://cdn.example/start.png')
+  assert.equal(result.payload.aspect_ratio, undefined)
+  assert.equal(result.meta?.keptImageUrl, true)
+})
+
+test('kling 4.0 adapter leaves a text payload on text-to-video', () => {
+  const adapter = new Kling40ProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('kling-4-0', 'fal-ai/kling/v4/text-to-video', { prompt: 'Move' }),
+  )
+  assert.equal(result.payload.prompt, 'Move')
+  assert.equal(result.meta?.mode, 'text-to-video')
+  assert.equal(result.payload.start_image_url, undefined)
+})
+
+test('kling 4.0 video edit adapter drops host asset ids', () => {
+  const adapter = new Kling40VideoEditProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('kling-4-0-video-edit', 'fal-ai/kling/v4/video-to-video/edit', {
+      prompt: 'Edit',
+      video_url: 'https://cdn.example/clip.mp4',
+      videoAssetId: 'asset',
+      videoDurationSeconds: 4,
+    }),
+  )
+  assert.equal(result.payload.video_url, 'https://cdn.example/clip.mp4')
+  assert.equal(result.payload.videoAssetId, undefined)
+  assert.equal(result.payload.videoDurationSeconds, undefined)
+})
+
+test('kling o3 video edit adapter keeps audio and drops host ids', () => {
+  const adapter = new KlingO3VideoEditProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('kling-o3-video-edit', 'fal-ai/kling-video/o3/pro/video-to-video/edit', {
+      prompt: 'Edit',
+      video_url: 'https://cdn.example/clip.mp4',
+      videoAssetId: 'asset',
+    }),
+  )
+  assert.equal(result.payload.keep_audio, true)
+  assert.equal(result.payload.videoAssetId, undefined)
+})
+
+test('passthrough adapter returns the payload unchanged', () => {
+  const adapter = new PassthroughProviderPayloadAdapter()
+  const payload = { prompt: 'Keep', image_url: 'https://cdn.example/a.png' }
+  const result = adapter.adapt(context('nano-banana-pro', 'fal-ai/nano-banana-pro', payload))
+  assert.deepEqual(result.payload, payload)
+  assert.equal(result.meta?.strategy, 'passthrough')
+  assert.equal(adapter.canHandle(context('anything', 'model', {})), true)
+})
+
+test('qwen image 2 adapter sends one image and drops aspect ratio', () => {
+  const adapter = new QwenImage2ProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('qwen-image-2', 'fal-ai/qwen-image-2', { prompt: 'Still', aspectRatio: '1:1' }, {
+      aspectRatio: '1:1',
+    }),
+  )
+  const size = result.payload.image_size as { width: number; height: number }
+  assert.equal(typeof size.width, 'number')
+  assert.equal(typeof size.height, 'number')
+  assert.ok(size.width > 0 && size.height > 0)
+  assert.equal(result.payload.num_images, 1)
+  assert.equal(result.payload.aspectRatio, undefined)
+})
+
+test('recraft v4.1 pro adapter enables the safety checker', () => {
+  const adapter = new RecraftV41ProProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('recraft-v41-pro', 'fal-ai/recraft/v4.1/pro/text-to-image', { prompt: 'Poster' }, {
+      aspectRatio: '1:1',
+    }),
+  )
+  assert.equal(result.payload.enable_safety_checker, true)
+  const size = result.payload.image_size as { width: number; height: number }
+  assert.ok(size.width > 0 && size.height > 0)
+})
+
+test('seedance 2.0 adapter renames the end frame', () => {
+  const adapter = new Seedance20ProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('seedance-2-0', 'fal-ai/bytedance/seedance/v2.0/image-to-video', {
+      prompt: 'Move',
+      image_url: 'https://cdn.example/start.png',
+      last_frame_url: 'https://cdn.example/end.png',
+      first_frame_url: 'https://cdn.example/start.png',
+    }),
+  )
+  assert.equal(result.payload.end_image_url, 'https://cdn.example/end.png')
+  assert.equal(result.payload.last_frame_url, undefined)
+  assert.equal(result.payload.first_frame_url, undefined)
+  assert.equal(result.payload.image_url, 'https://cdn.example/start.png')
+})
+
+test('seedance 2.5 adapter renames the end frame', () => {
+  const adapter = new Seedance25ProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('seedance-2-5', 'fal-ai/bytedance/seedance/v2.5/image-to-video', {
+      prompt: 'Move',
+      last_frame_url: 'https://cdn.example/end.png',
+    }),
+  )
+  assert.equal(result.payload.end_image_url, 'https://cdn.example/end.png')
+  assert.equal(result.payload.last_frame_url, undefined)
+})
+
+test('seedream 4.5 adapter sizes a 16:9 image to the 4K long side', () => {
+  const adapter = new Seedream45ProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('seedream-4-5', 'fal-ai/bytedance/seedream/v4.5/text-to-image', { prompt: 'Still' }, {
+      aspectRatio: '16:9',
+    }),
+  )
+  assert.deepEqual(result.payload.image_size, { width: 4096, height: 2304 })
+})
+
+test('seedream 5 lite adapter sizes a square image to 3072', () => {
+  const adapter = new Seedream5LiteProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('seedream-5-lite', 'fal-ai/bytedance/seedream/v5/lite/text-to-image', { prompt: 'Still' }, {
+      aspectRatio: '1:1',
+    }),
+  )
+  assert.deepEqual(result.payload.image_size, { width: 3072, height: 3072 })
+})
+
+test('seedream 5 pro adapter writes a clamped image size', () => {
+  const adapter = new Seedream5ProProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('seedream-5-pro', 'fal-ai/bytedance/seedream/v5/pro/text-to-image', { prompt: 'Still' }, {
+      aspectRatio: '1:1',
+    }),
+  )
+  const size = result.payload.image_size as { width: number; height: number }
+  assert.equal(size.width, size.height)
+  assert.ok(size.width > 0)
+  assert.equal(adapter.canHandle(context('other', 'fal-ai/other', {})), false)
+})
+
+test('sora 2 adapter maps the first reference url to image_url', () => {
+  const adapter = new Sora2ProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('sora-2', 'fal-ai/sora-2/image-to-video', {
+      prompt: 'Move',
+      image_urls: ['https://cdn.example/one.png'],
+      referenceImageAssetIds: ['asset'],
+    }),
+  )
+  assert.equal(result.payload.image_url, 'https://cdn.example/one.png')
+  assert.equal(result.payload.image_urls, undefined)
+  assert.equal(adapter.canHandle(context('other', 'fal-ai/other', {})), false)
+})

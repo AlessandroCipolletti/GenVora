@@ -643,6 +643,7 @@ describe('elevenlabs runtime', { concurrency: 1 }, () => {
       assert.equal(added.find((job) => job.name === 'sts')?.apiKey, 'not-stored-key')
       assert.equal(ports.billing.debits.length, 3)
       assert.equal(ports.billing.debits[0]?.idempotencyKey, 'genvora:debit:tts-inline')
+      assert.equal(ports.billing.debits[0]?.metadata?.billableCharacterCount, 5)
       assert.equal(ports.submissions.subjects.get('tts-inline')?.status, 'queued')
     } finally {
       await genvora.close()

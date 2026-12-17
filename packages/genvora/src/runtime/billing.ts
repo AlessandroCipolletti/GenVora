@@ -49,7 +49,7 @@ export async function chargeSubmission(args: {
       accountId: args.accountId,
       credits,
       idempotencyKey,
-      metadata: { featureId: args.featureId, subjectId: args.subjectId },
+      metadata: debitMetadata(args.featureId, args.subjectId, args.input),
     })
   } catch (error) {
     const pending = pendingInsufficient(error)
@@ -97,6 +97,19 @@ export async function refundRecordedDebit(args: {
     ...(row ? { credits: row.credits } : {}),
   })
   if (row) await args.debits.markDebitRefunded(args.subjectId)
+}
+
+function debitMetadata(
+  featureId: string,
+  subjectId: string,
+  input: Record<string, unknown>,
+): Record<string, unknown> {
+  const metadata: Record<string, unknown> = { featureId, subjectId }
+  const count = input.billableCharacterCount
+  if (typeof count === 'number' && Number.isFinite(count)) {
+    metadata.billableCharacterCount = Math.max(0, Math.floor(count))
+  }
+  return metadata
 }
 
 function postedCredits(snapshot: unknown): number | undefined {

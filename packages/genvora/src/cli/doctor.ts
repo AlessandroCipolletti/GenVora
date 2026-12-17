@@ -26,12 +26,15 @@ export type DoctorReport = {
  * Local setup report. Does not migrate, does not start ngrok, and does not call a provider.
  * The JSON never includes NGROK_AUTHTOKEN, FAL_KEY, ELEVENLABS_API_KEY, WEBHOOK_SECRET, or a database password.
  */
-export async function runDoctor(env: NodeJS.ProcessEnv = currentEnv()): Promise<DoctorReport> {
+export async function runDoctor(
+  env: NodeJS.ProcessEnv = currentEnv(),
+  options?: { ffmpegFixture?: string },
+): Promise<DoctorReport> {
   const config = configFromEnv(env)
   const [database, redis, ffmpeg, webhookBaseUrl] = await Promise.all([
     checkDatabase(config.storage?.databaseUrl),
     checkRedis(config.queue.redisUrl),
-    checkFfmpeg(),
+    ffmpegFromFixture(options?.ffmpegFixture),
     describeWebhookBaseUrl({ env }),
   ])
   const fal = {
@@ -53,10 +56,15 @@ export async function runDoctor(env: NodeJS.ProcessEnv = currentEnv()): Promise<
   }
 }
 
-export async function doctorCli(options?: { json?: boolean; env?: NodeJS.ProcessEnv }): Promise<number> {
+export async function doctorCli(options?: {
+  json?: boolean
+  env?: NodeJS.ProcessEnv
+  /** `skipped` reports ffmpeg without probing the binary. */
+  ffmpegFixture?: string
+}): Promise<number> {
   const env = options?.env ?? currentEnv()
   try {
-    const report = await runDoctor(env)
+    const report = await runDoctor(env, { ffmpegFixture: options?.ffmpegFixture })
     const body = options?.json ? `${JSON.stringify(report)}\n` : textReport(report)
     process.stdout.write(scrubSecrets(body, env))
     return 0
@@ -107,6 +115,11 @@ async function checkRedis(redisUrl: string | undefined): Promise<DoctorFlag> {
   if (!redisUrl || redisUrl.trim().length === 0) return { ok: false, code: 'REDIS_UNAVAILABLE' }
   const ping = await pingRedis(redisUrl, { timeoutMs: 800 })
   return ping.ok ? { ok: true } : { ok: false, code: 'REDIS_UNAVAILABLE' }
+}
+
+async function ffmpegFromFixture(fixture: string | undefined): Promise<DoctorFlag> {
+  if (fixture === 'skipped') return { ok: false, code: 'skipped' }
+  return checkFfmpeg()
 }
 
 async function checkFfmpeg(): Promise<DoctorFlag> {

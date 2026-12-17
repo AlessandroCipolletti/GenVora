@@ -4,6 +4,8 @@ Navigation index for coding agents. This file is not a capability claim. Capabil
 
 GenVora is a headless SDK for Fal.ai and ElevenLabs generation. There is no GenVora account and no hosted control plane. It does not store assets. It does not open a second Redis. The queue name is `genvora`.
 
+Contributors run `pnpm run verify` before claiming a release. That command is the pre-release check: ci, package tests, release-script tests, and recipes. `pnpm release` is maintainer-only.
+
 - [Full single-file index](llms-full.txt)
 - [Agent skill](skills/genvora/SKILL.md)
 - [Stop conditions](skills/genvora/references/stop-conditions.md)

@@ -113,6 +113,18 @@ test('doctor --json against the example sqlite reports database, ffmpeg, and moc
   assert.equal(report.checks.fal.keyConfigured, false)
   if (report.checks.ffmpeg.ok) assert.equal(report.checks.ffmpeg.code, undefined)
   else assert.equal(report.checks.ffmpeg.code, 'FFMPEG_UNAVAILABLE')
+  const fixture = spawnSync(process.execPath, [bin, 'doctor', '--json', '--ffmpeg-fixture=skipped'], {
+    cwd: example,
+    encoding: 'utf8',
+    env,
+    timeout: 20000,
+  })
+  assert.equal(fixture.status, 0, fixture.stderr)
+  const skipped = JSON.parse(fixture.stdout ?? '') as {
+    checks: { ffmpeg: { ok: boolean; code?: string } }
+  }
+  assert.equal(skipped.checks.ffmpeg.ok, false)
+  assert.equal(skipped.checks.ffmpeg.code, 'skipped')
   const combined = `${result.stdout ?? ''}${result.stderr ?? ''}`
   for (const secret of Object.values(PLANTED)) assert.equal(combined.includes(secret), false, secret)
   rmSync(path.join(example, 'data/genvora.sqlite'), { force: true })

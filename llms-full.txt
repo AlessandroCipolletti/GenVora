@@ -77,4 +77,4 @@ Do not build Filevora ingest, Stripe plans, or a model that is not in features l
 
 ## Verify
 
-pnpm run ci typechecks and lints and does not run tests. pnpm run verify runs ci, package tests, release-script tests, and recipes. Recipes run init --dry-run in examples/node-sqlite.
+pnpm run ci typechecks and lints and does not run tests. pnpm run verify is the contributor pre-release check: ci, package tests, release-script tests, and recipes. Recipes are doctor-smoke, fal-image-mock, elevenlabs-tts-mock, fal-split-mock, and payvora-debit. They use mock Fal and do not call providers. pnpm release is maintainer-only.

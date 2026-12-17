@@ -50,4 +50,6 @@ pnpm run ci
 pnpm run verify
 ```
 
+`pnpm run verify` is the contributor pre-release check. It runs ci, package tests, release-script tests, and recipes. `pnpm release` stays maintainer-only.
+
 Repository notes for agents: AGENTS.md.

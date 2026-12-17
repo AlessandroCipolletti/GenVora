@@ -33,6 +33,8 @@ Options:
   --help                 Show this help and exit 0
   --json                 Print data as JSON
   --database-url <url>   Database URL for migrate (sqlite file or sqlite::memory:)
+  --ffmpeg-fixture=skipped
+                       Doctor only. Report ffmpeg as skipped and do not probe the binary
   --force                Overwrite init files
 `
 }
@@ -137,7 +139,12 @@ const json = wantsJson(args)
 
 if (command === 'doctor') {
   const loaded = await loadDist('../dist/cli/doctor.js', 'doctor')
-  const code = await loaded.doctorCli({ json, env: process.env })
+  const ffmpegFixture = flagValue(rest, '--ffmpeg-fixture')?.trim()
+  const code = await loaded.doctorCli({
+    json,
+    env: process.env,
+    ...(ffmpegFixture ? { ffmpegFixture } : {}),
+  })
   process.exit(code ?? 0)
 }
 

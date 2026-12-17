@@ -21,7 +21,10 @@ A bare `genvora init` is a dry run.
 ```bash
 npx genvora doctor
 npx genvora doctor --json
+npx genvora doctor --json --ffmpeg-fixture=skipped
 ```
+
+`--ffmpeg-fixture=skipped` reports ffmpeg as skipped and does not probe the binary. The check is not `ok`.
 
 Checks are `database`, `redis`, `ffmpeg`, `webhookBaseUrl`, and `fal`. See [doctor](../agents/doctor.md). Exit 0 means the report was printed. Read `ok` for health. The process does not print `NGROK_AUTHTOKEN`, `FAL_KEY`, `ELEVENLABS_API_KEY`, `WEBHOOK_SECRET`, or a database password, and it does not start a tunnel.
 

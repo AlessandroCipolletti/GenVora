@@ -16,6 +16,7 @@ import {
   resolveFeatureInputRestrictions,
   validateGenerationInput,
 } from './index.js'
+import { GENERATION_FEATURES } from './registry.js'
 import type {
   GenerationFeatureConfig,
   GenerationInputRestrictions,
@@ -140,6 +141,16 @@ test('registry matches inventory move rows and omits stay rows', () => {
 
   for (const id of stay) {
     assert.equal(getFeature(id), undefined, id)
+  }
+
+  for (const featureId of Object.keys(GENERATION_FEATURES)) {
+    const row = rows.find((item) => item.id === featureId)
+    assert.ok(row, `${featureId} has no inventory row`)
+    assert.notEqual(row?.disposition, 'stay', featureId)
+  }
+  for (const stayed of ['gemini-4-argon', 'cut-video', 'mute-video']) {
+    assert.equal(Object.hasOwn(GENERATION_FEATURES, stayed), false, stayed)
+    assert.equal(getFeature(stayed), undefined, stayed)
   }
 
   const listedIds = new Set(listFeatures().map((feature) => feature.featureId))
