@@ -31,7 +31,18 @@ npx genvora worker
 npx genvora doctor --json
 ```
 
-Mount `createGenVoraHandler` from `genvora/http`. Implement the four ports in [host integration](agents/host-integration.md). `accountId` comes from the host session.
+Mount `createGenVoraHandler` from `genvora/http`, or call `handleFalWebhook` from a route the host already owns. Submit with `submissions.process(subjectId)`. The same function is `submitProviderRequest`. Implement the four ports in [host integration](agents/host-integration.md). `accountId` comes from the host session.
+
+Generic routers resolve through `genvora/registry`:
+
+| Router | Default feature |
+| --- | --- |
+| `image`, `image-generation` | `nano-banana-3` |
+| `video`, `video-generation` | `seedance-2-5` |
+| `motion`, `motion-control` | `kling-motion-v2-6-pro` |
+| `extend-video` | `muse-video-2-extend` |
+
+The constants are `DEFAULT_IMAGE_FEATURE_ID`, `DEFAULT_VIDEO_FEATURE_ID`, `DEFAULT_MOTION_FEATURE_ID`, and `DEFAULT_EXTEND_FEATURE_ID`. `genvora features list --json` includes `costFunction`, which is `costInCredits`.
 
 `genvora worker` is its own process. Do not run FFmpeg in the HTTP process.
 

@@ -4,11 +4,17 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { PACKAGE_VERSION as httpVersion } from 'genvora/http'
+import { PACKAGE_VERSION as httpVersion, handleFalWebhook } from 'genvora/http'
 import { PACKAGE_VERSION as manifestVersion } from 'genvora/manifest'
 import { PACKAGE_VERSION as mcpVersion } from 'genvora/mcp'
 import { PACKAGE_VERSION as payvoraVersion } from 'genvora/payvora'
-import { PACKAGE_VERSION as registryVersion } from 'genvora/registry'
+import {
+  DEFAULT_EXTEND_FEATURE_ID,
+  DEFAULT_IMAGE_FEATURE_ID,
+  DEFAULT_MOTION_FEATURE_ID,
+  DEFAULT_VIDEO_FEATURE_ID,
+  PACKAGE_VERSION as registryVersion,
+} from 'genvora/registry'
 import { GenVoraConfigError, NOT_IMPLEMENTED, PACKAGE_VERSION, createGenVora } from 'genvora/server'
 import { PACKAGE_VERSION as testingVersion } from 'genvora/testing'
 import { PACKAGE_VERSION as typesVersion } from 'genvora/types'
@@ -31,6 +37,11 @@ test('package exports resolve and export the package version', () => {
   ]) {
     assert.equal(version, PACKAGE_VERSION)
   }
+  assert.equal(typeof handleFalWebhook, 'function')
+  assert.equal(DEFAULT_IMAGE_FEATURE_ID, 'nano-banana-3')
+  assert.equal(DEFAULT_VIDEO_FEATURE_ID, 'seedance-2-5')
+  assert.equal(DEFAULT_MOTION_FEATURE_ID, 'kling-motion-v2-6-pro')
+  assert.equal(DEFAULT_EXTEND_FEATURE_ID, 'muse-video-2-extend')
 })
 
 test('createGenVora does not throw NOT_IMPLEMENTED', () => {
@@ -68,6 +79,7 @@ test('data commands are implemented', () => {
   assert.equal(typeof row.featureId, 'string')
   assert.equal(typeof row.providerKind, 'string')
   assert.equal(typeof row.executionRoute, 'string')
+  assert.equal(row.costFunction, 'costInCredits')
   const migrate = spawnSync(process.execPath, [bin, 'migrate', '--json'], { encoding: 'utf8', env })
   assert.equal(migrate.status, 1)
   assert.equal(JSON.parse(migrate.stdout ?? '').code, 'DATABASE_URL_MISSING')

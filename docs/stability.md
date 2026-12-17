@@ -21,3 +21,5 @@ Codes in [errors](reference/errors.md) stay spelled the same way. New codes can 
 ## Defaults
 
 `autoMigrate` stays false. The queue name stays `genvora`. Importing the package does not migrate, does not connect to Redis, and does not call a provider.
+
+Router defaults stay `nano-banana-3`, `seedance-2-5`, `kling-motion-v2-6-pro`, and `muse-video-2-extend` (`DEFAULT_IMAGE_FEATURE_ID`, `DEFAULT_VIDEO_FEATURE_ID`, `DEFAULT_MOTION_FEATURE_ID`, `DEFAULT_EXTEND_FEATURE_ID`). `submitProviderRequest` stays an alias of `submissions.process`. `handleFalWebhook` stays on `genvora/http`.

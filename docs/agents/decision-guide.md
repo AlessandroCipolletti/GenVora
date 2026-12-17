@@ -1,6 +1,8 @@
 # Decision guide
 
-Use the registry for prices and limits. `genvora features list` prints `featureId`, `providerKind`, and `executionRoute`. `registry.costInCredits` and `registry.costInDollars` use that feature id.
+Use the registry for prices and limits. `genvora features list` prints `featureId`, `providerKind`, `executionRoute`, and `costFunction`. `costFunction` is `costInCredits`. `costInDollars` is the dollar amount. Both take `(featureId, input)`.
+
+Image routers default to `nano-banana-3`. Video routers default to `seedance-2-5`. Motion routers default to `kling-motion-v2-6-pro`. Extend routers default to `muse-video-2-extend`. `resolveFeatureFromRouter` applies those defaults.
 
 Do not call Fal from the host if a feature id exists. Do not call ElevenLabs from the host for a listed feature. Submit with `submissions.process(subjectId)`.
 

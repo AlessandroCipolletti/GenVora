@@ -103,6 +103,14 @@ export type GenVora = {
     process(subjectId: string, options?: SubmissionProcessOptions): Promise<ProcessSubmissionResult>
   }
   /**
+   * Same call as `submissions.process`.
+   * Older notes name this `submitProviderRequest`. There is no second submit function.
+   */
+  submitProviderRequest(
+    subjectId: string,
+    options?: SubmissionProcessOptions,
+  ): Promise<ProcessSubmissionResult>
+  /**
    * Refunds the launch debit once.
    * A missing debit row still calls the port unless `callWithoutRow` is false.
    */
@@ -310,6 +318,7 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
     submissions: {
       process: processSubject,
     },
+    submitProviderRequest: processSubject,
     async refundLaunchDebit(subjectId, accountId, reason, options) {
       const store = await storage()
       await refundRecordedDebit({

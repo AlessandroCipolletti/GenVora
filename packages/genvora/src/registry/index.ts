@@ -9,6 +9,7 @@ export {
 export type { ProviderRequest } from './queries.js'
 export { getFeature, listFeatures } from './registry.js'
 export {
+  DEFAULT_EXTEND_FEATURE_ID,
   DEFAULT_IMAGE_FEATURE_ID,
   DEFAULT_MOTION_FEATURE_ID,
   DEFAULT_VIDEO_FEATURE_ID,

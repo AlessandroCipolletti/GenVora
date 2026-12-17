@@ -179,7 +179,12 @@ test('features list --json includes featureId, providerKind, and executionRoute'
   })
   assert.equal(result.status, 0, result.stderr)
   const body = JSON.parse(result.stdout ?? '') as {
-    features: Array<{ featureId: string; providerKind: string; executionRoute: string }>
+    features: Array<{
+      featureId: string
+      providerKind: string
+      executionRoute: string
+      costFunction: string
+    }>
   }
   assert.ok(body.features.length > 0)
   for (const row of body.features) {
@@ -189,6 +194,7 @@ test('features list --json includes featureId, providerKind, and executionRoute'
     assert.ok(row.providerKind.length > 0)
     assert.equal(typeof row.executionRoute, 'string')
     assert.ok(row.executionRoute.length > 0)
+    assert.equal(row.costFunction, 'costInCredits')
   }
   assert.ok(body.features.some((row) => row.providerKind === 'elevenlabs'))
   assert.ok(body.features.some((row) => row.executionRoute === 'fal_prepare_and_submit'))

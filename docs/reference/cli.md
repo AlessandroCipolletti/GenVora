@@ -59,7 +59,9 @@ npx genvora features list
 npx genvora features list --json
 ```
 
-Each row is `featureId`, `providerKind`, and `executionRoute`. `genvora features` without `list` exits 1.
+Each row is `featureId`, `providerKind`, `executionRoute`, and `costFunction`. `costFunction` is `costInCredits`. Call `costInCredits(featureId, input)` from `genvora/registry`. Dollars are `costInDollars`. `genvora features` without `list` exits 1.
+
+`--json` prints `{ "features": [ { "featureId", "providerKind", "executionRoute", "costFunction" } ] }`.
 
 ## worker
 

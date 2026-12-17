@@ -7,6 +7,10 @@ import { creditsFromUsd, roundCredits, roundDollars } from './creditsMath.js'
 import { UnknownFeatureError } from './errors.js'
 import * as registryApi from './index.js'
 import {
+  DEFAULT_EXTEND_FEATURE_ID,
+  DEFAULT_IMAGE_FEATURE_ID,
+  DEFAULT_MOTION_FEATURE_ID,
+  DEFAULT_VIDEO_FEATURE_ID,
   buildProviderRequest,
   costInCredits,
   costInDollars,
@@ -263,7 +267,11 @@ test('resolveFeatureFromRouter keeps host defaults', () => {
     'image-to-lip-sync',
   )
   assert.equal(resolveFeatureFromRouter('llm-generation'), undefined)
-  assert.equal(resolveFeatureFromRouter('extend-video')?.featureId, 'muse-video-2-extend')
+  assert.equal(DEFAULT_IMAGE_FEATURE_ID, 'nano-banana-3')
+  assert.equal(DEFAULT_VIDEO_FEATURE_ID, 'seedance-2-5')
+  assert.equal(DEFAULT_MOTION_FEATURE_ID, 'kling-motion-v2-6-pro')
+  assert.equal(DEFAULT_EXTEND_FEATURE_ID, 'muse-video-2-extend')
+  assert.equal(resolveFeatureFromRouter('extend-video')?.featureId, DEFAULT_EXTEND_FEATURE_ID)
   assert.equal(
     resolveFeatureFromRouter('extend-video', { model: 'happy-wan-extend' })?.featureId,
     'happy-wan-extend',

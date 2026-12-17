@@ -16,7 +16,7 @@ Commands:
   migrate                    Create genvora_* tables
   migrate status             Print schema version without applying it
   manifest                   Print the capability manifest
-  features list              Print featureId, providerKind, and executionRoute
+  features list              Print featureId, providerKind, executionRoute, and costFunction
   worker                     Process the genvora queue until SIGTERM
   mcp                        Diagnostic tools only. Does not submit a generation
 

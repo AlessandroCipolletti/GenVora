@@ -70,7 +70,8 @@ function registerTools(server: McpServerLike, env: NodeJS.ProcessEnv): void {
   server.registerTool(
     'feature_lookup',
     {
-      description: 'Return featureId, providerKind, and executionRoute from the registry. Does not submit a generation.',
+      description:
+        'Return featureId, providerKind, executionRoute, and costFunction from the registry. costFunction is costInCredits. Does not submit a generation.',
       inputSchema: z.object({ featureId: z.string().optional() }),
     },
     async (args) => {

@@ -10,7 +10,7 @@ description: Integrate genvora for Fal.ai and ElevenLabs generation in a host ap
 3. Run `npx genvora init --dry-run --json`. Show the planned files and `genvora_*` tables before writing.
 4. `init --apply` writes a handler stub and env example. Refuse to overwrite unless `--force`.
 5. `npx genvora migrate`.
-6. Mount `createGenVoraHandler`. Implement the four ports. Tenant and account id come from the host session, not the browser body.
+6. Mount `createGenVoraHandler`, or call `handleFalWebhook` from a route the host already owns. Implement the four ports. Submit with `submissions.process` (`submitProviderRequest` is the same call). Tenant and account id come from the host session, not the browser body. Image, video, motion, and extend routers default to `nano-banana-3`, `seedance-2-5`, `kling-motion-v2-6-pro`, and `muse-video-2-extend`. `features list --json` includes `costFunction` (`costInCredits`).
 7. Start `npx genvora worker` as its own process. Do not run FFmpeg in the HTTP process.
 8. `npx genvora doctor --json` must report the required checks ok before the agent tells the user it is done.
 9. List the human steps still open: Fal key, ElevenLabs key, parent `WEBHOOK_BASE_URL` or `NGROK_AUTHTOKEN` plus `ENABLE_NGROK`, and Payvora account mapping. Do not tell the user to run a second ngrok command when the parent already has one.

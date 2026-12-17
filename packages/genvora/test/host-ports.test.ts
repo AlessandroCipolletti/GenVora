@@ -246,6 +246,7 @@ test('createTestGenVora uses in-memory ports and Fal mock mode', () => {
   const billing = createMemoryBillingPort()
   const ingest = createMemoryIngestPort()
   const genvora = createTestGenVora({ ports: { billing, ingest } })
+  assert.equal(genvora.submitProviderRequest, genvora.submissions.process)
   assert.equal(genvora.config.fal.mockMode, true)
   assert.equal(genvora.config.autoMigrate, false)
   assert.equal(genvora.config.queue.name, 'genvora')

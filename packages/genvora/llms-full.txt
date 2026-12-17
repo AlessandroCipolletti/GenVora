@@ -64,7 +64,11 @@ Uses REDIS_URL. Queue genvora. Logs the queue name only. Does not start ngrok. D
 genvora init --dry-run --json exits 0 and lists files plus tables. init --apply writes genvora-handler.ts and genvora.env.example and refuses to overwrite unless --force.
 genvora doctor --json checks database, redis, ffmpeg, webhookBaseUrl, and fal. It never prints secrets.
 genvora manifest --json prints capabilities.
-genvora features list --json prints featureId, providerKind, executionRoute.
+genvora features list --json prints featureId, providerKind, executionRoute, and costFunction. costFunction is costInCredits. Dollars are costInDollars on genvora/registry.
+
+Router defaults from genvora/registry: image and image-generation are nano-banana-3 (DEFAULT_IMAGE_FEATURE_ID). video and video-generation are seedance-2-5 (DEFAULT_VIDEO_FEATURE_ID). motion and motion-control are kling-motion-v2-6-pro (DEFAULT_MOTION_FEATURE_ID). extend-video is muse-video-2-extend (DEFAULT_EXTEND_FEATURE_ID). resolveFeatureFromRouter uses those when the model param is missing or unknown.
+
+submitProviderRequest is submissions.process. handleFalWebhook is exported from genvora/http and is what createGenVoraHandler calls. buildProviderRequest does not submit.
 genvora mcp exposes manifest_lookup, doctor, and feature_lookup. It does not submit a generation. Missing peer: MCP_PEER_MISSING and one line, npm install @modelcontextprotocol/server.
 
 ## Error codes
