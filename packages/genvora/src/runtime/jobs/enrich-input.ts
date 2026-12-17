@@ -15,7 +15,8 @@ const VIDEO_DURATION_FEATURES = new Set(['change-voice', 'transcribe-video'])
  * Fields the registry price functions read.
  * Text to speech stores `billableCharacterCount` from inline text or a media text read.
  * Duration-priced audio and video store `probe().durationSeconds`.
- * Handlers trust this object. This does not debit.
+ * Fal features use the same probe for source clips and reference video totals.
+ * This does not debit.
  */
 export async function enrichElevenLabsBillingInput(args: {
   featureId: string
@@ -57,6 +58,32 @@ export async function enrichElevenLabsBillingInput(args: {
     }
   }
 
+  if (positiveNumber(next.videoDurationSeconds) == null) {
+    const mediaId = stringField(next.videoAssetId)
+    if (mediaId) {
+      const duration = await probeDuration(args.media, args.subjectId, mediaId)
+      if (duration != null) next.videoDurationSeconds = duration
+    }
+  }
+
+  if (positiveNumber(next.audioDurationSeconds) == null) {
+    const mediaId = stringField(next.audioAssetId)
+    if (mediaId) {
+      const duration = await probeDuration(args.media, args.subjectId, mediaId)
+      if (duration != null) next.audioDurationSeconds = duration
+    }
+  }
+
+  if (positiveNumber(next.referenceVideoTotalDurationSeconds) == null) {
+    const referenceIds = stringList(next.referenceVideoAssetIds)
+    let total = 0
+    for (const mediaId of referenceIds) {
+      const duration = await probeDuration(args.media, args.subjectId, mediaId)
+      if (duration != null) total += duration
+    }
+    if (total > 0) next.referenceVideoTotalDurationSeconds = total
+  }
+
   return next
 }
 
@@ -77,6 +104,15 @@ async function probeDuration(media: MediaPort, subjectId: string, mediaId: strin
 
 function stringField(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
+}
+
+function stringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+}
+
+function positiveNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
 }
 
 /** Same djb2 fingerprint the host used so a later reuse check can see an edit. */

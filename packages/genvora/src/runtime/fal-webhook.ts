@@ -167,12 +167,18 @@ export async function handleFalWebhook(input: {
       })
     }
   } catch {
+    await input.genvora.refundLaunchDebit(input.subjectId, context.accountId, INGEST_FAILED, {
+      callWithoutRow: false,
+    })
     if (request) {
       await input.genvora.providerRequests.markFailed(request.id, {
         code: INGEST_FAILED,
         message: INGEST_FAILED,
       })
     }
+    await input.genvora.ports.submissions.markStatus(input.subjectId, 'failed', [
+      { code: INGEST_FAILED, message: INGEST_FAILED },
+    ])
     return { status: 200, body: { ok: false, error: INGEST_FAILED } }
   }
 
@@ -226,13 +232,7 @@ async function failProvider(
     await genvora.providerRequests.markFailed(request.id, { code: PROVIDER_FAILED, message })
   }
   await genvora.ports.submissions.markStatus(subjectId, 'failed', [{ code: PROVIDER_FAILED, message }])
-  const refund = genvora.ports.billing.refund
-  if (typeof refund !== 'function') return
-  await refund({
-    accountId: context.accountId,
-    idempotencyKey: `genvora:debit:${subjectId}`,
-    reason: PROVIDER_FAILED,
-  })
+  await genvora.refundLaunchDebit(subjectId, context.accountId, PROVIDER_FAILED)
 }
 
 function tokensMatch(provided: string | null, secret: string | undefined): boolean {

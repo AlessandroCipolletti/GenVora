@@ -1,6 +1,7 @@
 import type { GenVoraPorts } from '../server/ports.js'
 import { openDriver, type SqlDriver } from './driver.js'
 import { GenVoraStorageError } from './errors.js'
+import { createDebitStore, type DebitStore } from './debits.js'
 import { createGenerationLogStore } from './generation-logs.js'
 import { readMigrationStatus, runMigrations } from './migrations.js'
 import { createProviderRequestStore } from './provider-requests.js'
@@ -19,6 +20,8 @@ import type {
   SucceededForSubjectOptions,
 } from './types.js'
 
+export type { DebitStore }
+
 export type GenVoraStorage = {
   migrate(): Promise<MigrationStatus>
   migrateStatus(): Promise<MigrationStatus>
@@ -36,6 +39,7 @@ export type GenVoraStorage = {
     markSucceeded(id: string): Promise<ProviderRequest>
     markFailed(id: string, error?: ProviderRequestError): Promise<ProviderRequest>
   }
+  debits: DebitStore
   splitState: {
     get(subjectId: string): Promise<SplitState | null>
     save(input: SaveSplitStateInput): Promise<SplitState>
@@ -85,6 +89,7 @@ export function createStorageSession(input: { databaseUrl: string; ports: GenVor
 
   const logs = createGenerationLogStore({ db: requireMigrated, ports: input.ports })
   const requests = createProviderRequestStore({ db: requireMigrated })
+  const debits = createDebitStore({ db: requireMigrated })
   const splits = createSplitStateStore({ db: requireMigrated })
 
   return {
@@ -100,6 +105,11 @@ export function createStorageSession(input: { databaseUrl: string; ports: GenVor
       findByRequestIds: (subjectId, requestIds) => run(() => requests.findByRequestIds(subjectId, requestIds)),
       markSucceeded: (id) => run(() => requests.markSucceeded(id)),
       markFailed: (id, error) => run(() => requests.markFailed(id, error)),
+    },
+    debits: {
+      get: (subjectId) => run(() => debits.get(subjectId)),
+      save: (entry) => run(() => debits.save(entry)),
+      markRefunded: (subjectId) => run(() => debits.markRefunded(subjectId)),
     },
     splitState: {
       get: (subjectId) => run(() => splits.get(subjectId)),

@@ -13,6 +13,7 @@ import { GENVORA_JOB, type GenVoraJob, type GenVoraJobHandler } from '../queue/j
 import type { FalClient } from '../providers/fal/fal.service.js'
 import { registerElevenLabsJobs } from '../runtime/jobs/register.js'
 import { runPrepJob } from '../runtime/prep/handlers.js'
+import { refundRecordedDebit } from '../runtime/billing.js'
 import { logSubmissionEvent } from '../runtime/log.js'
 import type { ProcessSubmissionResult } from '../runtime/submit-orchestrator.js'
 import { falWebhookUrl } from '../runtime/webhooks.js'
@@ -101,6 +102,16 @@ export type GenVora = {
   submissions: {
     process(subjectId: string, options?: SubmissionProcessOptions): Promise<ProcessSubmissionResult>
   }
+  /**
+   * Refunds the launch debit once.
+   * A missing debit row still calls the port unless `callWithoutRow` is false.
+   */
+  refundLaunchDebit(
+    subjectId: string,
+    accountId: string,
+    reason: string,
+    options?: { callWithoutRow?: boolean },
+  ): Promise<void>
   webhooks: {
     falUrl(subjectId: string, options?: { chunk?: number }): string
   }
@@ -163,6 +174,11 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
       audioMediaId: options?.audioMediaId,
       log: submissionLog,
       recordAccepted: (entry) => storage().then((store) => store.providerRequests.recordAccepted(entry)),
+      debits: {
+        findDebit: (id) => storage().then((store) => store.debits.get(id)),
+        saveDebit: (entry) => storage().then((store) => store.debits.save(entry)),
+        markDebitRefunded: (id) => storage().then((store) => store.debits.markRefunded(id)),
+      },
       rememberChunkRequest: (requestId, chunkIndex) =>
         storage().then((store) => store.splitState.assignRequestChunk(subjectId, requestId, chunkIndex).then(() => undefined)),
       enqueue: (job) =>
@@ -293,6 +309,20 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
     },
     submissions: {
       process: processSubject,
+    },
+    async refundLaunchDebit(subjectId, accountId, reason, options) {
+      const store = await storage()
+      await refundRecordedDebit({
+        subjectId,
+        accountId,
+        reason,
+        billing: resolved.ports.billing,
+        callWithoutRow: options?.callWithoutRow !== false,
+        debits: {
+          findDebit: (id) => store.debits.get(id),
+          markDebitRefunded: (id) => store.debits.markRefunded(id),
+        },
+      })
     },
     webhooks: {
       falUrl(subjectId, options) {

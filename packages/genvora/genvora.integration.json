@@ -13,7 +13,8 @@
     "genvora/testing",
     "genvora/manifest",
     "genvora/worker",
-    "genvora/mcp"
+    "genvora/mcp",
+    "genvora/payvora"
   ],
   "commands": {
     "help_exit": 0,

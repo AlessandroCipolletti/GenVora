@@ -60,8 +60,22 @@ export type ProviderRequest = {
   chunkIndex: number | null
   errorCode: string | null
   errorMessage: string | null
+  debitIdempotencyKey: string | null
+  /** Debit snapshot copied from genvora_debits when the request is stored. */
+  metadata: Record<string, unknown> | null
   createdAt: string
   updatedAt: string
+}
+
+export type DebitRecord = {
+  subjectId: string
+  accountId: string
+  idempotencyKey: string
+  credits: number
+  dollars: number
+  snapshot: unknown
+  refundedAt: string | null
+  createdAt: string
 }
 
 export type RecordAcceptedInput = {

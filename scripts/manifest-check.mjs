@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DESCRIPTION =
   'Headless TypeScript SDK for Fal.ai and ElevenLabs generation. Registry, webhooks, and logs. No GenVora account.'
 
-const ENTRY_POINTS = ['server', 'http', 'registry', 'types', 'testing', 'manifest', 'worker', 'mcp']
+const ENTRY_POINTS = ['server', 'http', 'registry', 'types', 'testing', 'manifest', 'worker', 'mcp', 'payvora']
 
 const NOT_IMPLEMENTED_COMMANDS = ['doctor', 'migrate', 'manifest', 'features', 'init']
 

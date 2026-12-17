@@ -1,3 +1,4 @@
+import { refundRecordedDebit } from '../billing.js'
 import { getFeature } from '../../registry/index.js'
 import {
   MediaTransformUnavailableError,
@@ -55,25 +56,25 @@ export async function withElevenLabsJob(
 
   const feature = getFeature(context.featureId)
   if (!feature || feature.featureId !== expectedFeatureId) {
-    await deps.ports.submissions.markStatus(subjectId, 'failed', [
-      { code: 'UNKNOWN_FEATURE', message: 'Feature does not match this job' },
-    ])
+    await failBeforeProvider(deps, subjectId, context.accountId, 'UNKNOWN_FEATURE', 'Feature does not match this job')
     return
   }
 
   const parsed = feature.generationInputSchema.safeParse(context.input)
   if (!parsed.success) {
-    await deps.ports.submissions.markStatus(subjectId, 'failed', [
-      { code: 'INPUT_INVALID', message: 'Stored generation input is invalid' },
-    ])
+    await failBeforeProvider(deps, subjectId, context.accountId, 'INPUT_INVALID', 'Stored generation input is invalid')
     return
   }
 
   const apiKey = resolveCallApiKey(deps.platformKey, parsedJob.apiKey)
   if (!apiKey) {
-    await deps.ports.submissions.markStatus(subjectId, 'failed', [
-      { code: 'ELEVENLABS_API_KEY_MISSING', message: 'ELEVENLABS_API_KEY is not configured' },
-    ])
+    await failBeforeProvider(
+      deps,
+      subjectId,
+      context.accountId,
+      'ELEVENLABS_API_KEY_MISSING',
+      'ELEVENLABS_API_KEY is not configured',
+    )
     return
   }
 
@@ -99,13 +100,44 @@ export async function withElevenLabsJob(
         { code, message: publicMessage(error, apiKey) },
       ])
     }
+    await refundIfDebited(deps, subjectId, context.accountId, failureCode(error, credentialSource))
     throw error
   }
 }
 
+async function failBeforeProvider(
+  deps: ElevenLabsDeps,
+  subjectId: string,
+  accountId: string,
+  code: string,
+  message: string,
+): Promise<void> {
+  await deps.ports.submissions.markStatus(subjectId, 'failed', [{ code, message }])
+  await refundIfDebited(deps, subjectId, accountId, code)
+}
+
+async function refundIfDebited(
+  deps: ElevenLabsDeps,
+  subjectId: string,
+  accountId: string,
+  reason: string,
+): Promise<void> {
+  const store = await deps.openStorage()
+  await refundRecordedDebit({
+    subjectId,
+    accountId,
+    reason,
+    billing: deps.ports.billing,
+    debits: {
+      findDebit: (id) => store.debits.get(id),
+      markDebitRefunded: (id) => store.debits.markRefunded(id),
+    },
+  })
+}
+
 /**
  * Records the provider request, then ingests.
- * If ingest throws, the request is marked failed and the success log is not written.
+ * If ingest throws, the request is marked failed, the stored debit is refunded once, and the success log is not written.
  */
 async function deliver(deps: ElevenLabsDeps, subjectId: string, result: ElevenLabsOutput): Promise<void> {
   const store = await deps.openStorage()
@@ -143,7 +175,9 @@ async function deliver(deps: ElevenLabsDeps, subjectId: string, result: ElevenLa
     await deps.ports.submissions.markStatus(subjectId, 'failed', [
       { code: 'INGEST_FAILED', message: 'INGEST_FAILED' },
     ])
-    throw error
+    const ingestError = new Error('INGEST_FAILED')
+    Object.assign(ingestError, { code: 'INGEST_FAILED', cause: error })
+    throw ingestError
   }
   await store.providerRequests.markSucceeded(request.id)
   await store.generationLogs.createSucceededForSubject(subjectId)

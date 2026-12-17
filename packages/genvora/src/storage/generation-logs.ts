@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { roundCredits, roundDollars } from '../registry/creditsMath.js'
 import { costInCredits, costInDollars, getFeature } from '../registry/index.js'
+import { readDebit } from './debits.js'
 import type { GenVoraPorts } from '../server/ports.js'
 import type { SqlDriver } from './driver.js'
 import { GenVoraStorageError } from './errors.js'
@@ -174,14 +175,20 @@ export function createGenerationLogStore(input: {
       const featureId = optionalText(options?.featureId) ?? requiredText(context.featureId, 'featureId')
       const feature = getFeature(featureId)
       const generationInput = context.input === undefined ? {} : context.input
+      const db = await input.db()
+      const debit = await readDebit(db, id)
       const creditsCost =
-        options?.creditsCost === undefined
-          ? costInCredits(featureId, generationInput)
-          : options.creditsCost
+        options?.creditsCost !== undefined
+          ? options.creditsCost
+          : debit
+            ? debit.credits
+            : costInCredits(featureId, generationInput)
       const dollarsCost =
-        options?.dollarsCost === undefined
-          ? costInDollars(featureId, generationInput)
-          : options.dollarsCost
+        options?.dollarsCost !== undefined
+          ? options.dollarsCost
+          : debit
+            ? debit.dollars
+            : costInDollars(featureId, generationInput)
       const workspaceId = optionalText(context.workspaceId)
       const workflowId =
         optionalText(context.workflowId) ?? (workspaceId ? `direct-${workspaceId}` : `direct-${id}`)

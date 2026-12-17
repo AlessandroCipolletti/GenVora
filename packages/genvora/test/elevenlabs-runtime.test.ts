@@ -574,7 +574,7 @@ describe('elevenlabs runtime', { concurrency: 1 }, () => {
     }
   })
 
-  test('billing enrichment stores character count and probed duration without debit', async () => {
+  test('billing enrichment stores character count and probed duration', async () => {
     const ports = createMemoryPorts()
     const genvora = createTestGenVora({ ports })
     const added: { name: string; apiKey?: string }[] = []
@@ -603,6 +603,7 @@ describe('elevenlabs runtime', { concurrency: 1 }, () => {
       userId: 'user-1',
     })
     try {
+      await genvora.migrate()
       await genvora.submissions.process('tts-inline', {
         openQueue: async () => ({
           name: 'genvora',
@@ -640,7 +641,8 @@ describe('elevenlabs runtime', { concurrency: 1 }, () => {
       assert.equal(speech.audioDurationSeconds, 12.5)
       assert.equal(speech.apiKey, undefined)
       assert.equal(added.find((job) => job.name === 'sts')?.apiKey, 'not-stored-key')
-      assert.equal(ports.billing.debits.length, 0)
+      assert.equal(ports.billing.debits.length, 3)
+      assert.equal(ports.billing.debits[0]?.idempotencyKey, 'genvora:debit:tts-inline')
       assert.equal(ports.submissions.subjects.get('tts-inline')?.status, 'queued')
     } finally {
       await genvora.close()

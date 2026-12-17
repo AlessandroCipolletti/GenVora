@@ -18,6 +18,7 @@ Each entry exports `PACKAGE_VERSION`. `createGenVora` from `genvora/server` acce
 - `genvora/manifest`
 - `genvora/worker`
 - `genvora/mcp`
+- `genvora/payvora` — optional Payvora credit adapter. The base package does not depend on payvora.
 
 ## Install
 

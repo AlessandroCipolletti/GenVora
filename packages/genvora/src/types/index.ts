@@ -2,6 +2,7 @@ export { PACKAGE_VERSION } from '../version.js'
 export type {
   BillingDebitInput,
   BillingDebitResult,
+  BillingInsufficient,
   BillingPort,
   BillingRefundInput,
   GenVoraPorts,

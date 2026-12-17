@@ -95,7 +95,8 @@ test('mock Fal image submission records the model id and does not call fetch', a
     assert.equal(genvora.fal.lastMockSubmission()?.fixture.status, 'OK')
     assert.equal(ports.submissions.subjects.get('subject-image')?.status, 'accepted')
     assert.equal(ports.submissions.requestIds[0]?.requestId, first.requestId)
-    assert.equal(ports.billing.debits.length, 0)
+    assert.equal(ports.billing.debits.length, 1)
+    assert.equal(ports.billing.debits[0]?.idempotencyKey, 'genvora:debit:subject-image')
     assert.equal(ports.ingest.outputs.length, 0)
     assert.equal(fetchCount, 0)
     const joined = logs.join('\n')
@@ -107,6 +108,7 @@ test('mock Fal image submission records the model id and does not call fetch', a
     const recorded = genvora.fal.lastMockSubmission()?.requestId
     const again = await genvora.submissions.process('subject-image')
     assert.equal(again.outcome, 'skipped')
+    assert.equal(ports.billing.debits.length, 1)
     assert.equal(genvora.fal.lastMockSubmission()?.requestId, recorded)
   } finally {
     globalThis.fetch = original
@@ -244,13 +246,15 @@ test('fit prep enqueues fit-video when dimensions are unknown and does not call 
     return original(...args)
   }
   try {
+    await genvora.migrate()
     const result = await genvora.submissions.process('subject-fit', { openQueue: async () => queue })
     assert.equal(result.outcome, 'enqueued')
     if (result.outcome !== 'enqueued') return
     assert.equal(result.jobName, GENVORA_JOB.prepFitVideo)
     assert.equal(queue.added.length, 1)
     assert.equal(ports.submissions.subjects.get('subject-fit')?.status, 'preparing')
-    assert.equal(ports.billing.debits.length, 0)
+    assert.equal(ports.billing.debits.length, 1)
+    assert.equal(ports.billing.debits[0]?.idempotencyKey, 'genvora:debit:subject-fit')
     assert.equal(genvora.fal.lastMockSubmission(), null)
     assert.equal(fetchCount, 0)
   } finally {
@@ -310,6 +314,7 @@ test('an ElevenLabs feature is enqueued and not submitted to Fal', async () => {
     return original(...args)
   }
   try {
+    await genvora.migrate()
     const result = await genvora.submissions.process('subject-voice', {
       openQueue: async () => queue,
     })
@@ -423,7 +428,8 @@ test('mock mode submits without a public URL and logs omit the Fal key', async (
     assert.equal(result.providerRequest.status, 'accepted')
     assert.equal(result.modelId, feature.getFalModelId(input))
     assert.equal(genvora.fal.lastMockSubmission()?.modelId, feature.getFalModelId(input))
-    assert.equal(ports.billing.debits.length, 0)
+    assert.equal(ports.billing.debits.length, 1)
+    assert.equal(ports.billing.debits[0]?.credits, 10)
     assert.equal(fetchCount, 0)
     const joined = logs.join('\n')
     assert.equal(joined.includes(FAL_KEY), false)

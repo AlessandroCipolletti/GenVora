@@ -1,12 +1,13 @@
 import type { SqlDriver } from './driver.js'
-import { migrationSql, versionTableSql, type SchemaDialect } from './schema.js'
+import { debitMigrationSql, migrationSql, versionTableSql, type SchemaDialect } from './schema.js'
 import { isMissingTable } from './sql-errors.js'
 import type { AppliedMigration, MigrationStatus } from './types.js'
 
-export const LATEST_SCHEMA_VERSION = 1
+export const LATEST_SCHEMA_VERSION = 2
 
 const MIGRATIONS: { version: number; sql: (dialect: SchemaDialect) => string }[] = [
   { version: 1, sql: migrationSql },
+  { version: 2, sql: debitMigrationSql },
 ]
 
 function nowIso(): string {

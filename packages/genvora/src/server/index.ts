@@ -59,9 +59,11 @@ export {
   PromptRewriteUnavailableError,
   callMediaTransform,
 } from './ports.js'
+export { INSUFFICIENT_CREDITS } from './ports.js'
 export type {
   BillingDebitInput,
   BillingDebitResult,
+  BillingInsufficient,
   BillingPort,
   BillingRefundInput,
   GenVoraPorts,

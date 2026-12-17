@@ -112,3 +112,33 @@ export function versionTableSql(dialect: SchemaDialect): string {
 export function migrationSql(dialect: SchemaDialect): string {
   return dialectSql(MIGRATION_SQL, dialect)
 }
+
+/**
+ * Adds the launch-debit table and the provider-request debit columns.
+ * Version 1 stays as first shipped. Existing databases pick this up as version 2.
+ */
+const DEBIT_SQL = `
+ALTER TABLE genvora_provider_requests ADD COLUMN debit_idempotency_key TEXT;
+ALTER TABLE genvora_provider_requests ADD COLUMN metadata TEXT;
+CREATE TABLE IF NOT EXISTS genvora_debits (
+  subject_id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  idempotency_key TEXT NOT NULL,
+  credits INTEGER NOT NULL,
+  dollars REAL NOT NULL,
+  snapshot TEXT,
+  refunded_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_genvora_debits_idempotency
+  ON genvora_debits (idempotency_key);
+`
+
+export function debitMigrationSql(dialect: SchemaDialect): string {
+  const sql = dialectSql(DEBIT_SQL, dialect)
+  if (dialect !== 'mysql') return sql
+  return sql
+    .replace(/debit_idempotency_key TEXT/g, 'debit_idempotency_key VARCHAR(191)')
+    .replace(/idempotency_key TEXT NOT NULL/g, 'idempotency_key VARCHAR(191) NOT NULL')
+    .replace(/subject_id TEXT PRIMARY KEY/g, 'subject_id VARCHAR(191) PRIMARY KEY')
+}

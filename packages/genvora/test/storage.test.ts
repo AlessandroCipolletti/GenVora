@@ -8,7 +8,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createGenVora } from 'genvora/server'
 import { createMemoryPorts } from 'genvora/testing'
-import { migrationSql, versionTableSql } from '../src/storage/schema.ts'
+import { debitMigrationSql, migrationSql, versionTableSql } from '../src/storage/schema.ts'
 
 const packageRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const bin = path.join(packageRoot, 'bin/genvora.js')
@@ -59,6 +59,8 @@ test('sqlite and mysql migration statements describe the same tables', () => {
     assert.match(sql, /genvora_generation_logs/)
     assert.match(sql, /genvora_provider_requests/)
     assert.match(sql, /genvora_split_state/)
+    assert.match(debitMigrationSql(dialect), /genvora_debits/)
+    assert.match(debitMigrationSql(dialect), /debit_idempotency_key/)
     assert.equal(sql.includes('REFERENCES'), false)
     assert.match(sql, /received_chunk_urls/)
     assert.match(sql, /chunk_retry_counts/)
@@ -77,10 +79,10 @@ test('migrate on sqlite memory is idempotent and success logs do not double-coun
   const first = await genvora.migrate()
   const second = await genvora.migrate()
   assert.equal(first.migrated, true)
-  assert.equal(first.version, 1)
+  assert.equal(first.version, 2)
   assert.equal(first.pending.length, 0)
   assert.equal(second.migrated, true)
-  assert.equal(second.applied.length, 1)
+  assert.equal(second.applied.length, 2)
   assert.equal(second.appliedAt, first.appliedAt)
   assert.equal(second.version, first.version)
 
@@ -197,7 +199,7 @@ test('migrate on a fresh sqlite file is a no-op the second time', async () => {
     const first = await genvora.migrate()
     const second = await genvora.migrate()
     assert.equal(second.appliedAt, first.appliedAt)
-    assert.equal(second.applied.length, 1)
+    assert.equal(second.applied.length, 2)
     await genvora.generationLogs.createSucceeded({
       workflowId: 'wf-file',
       userId: 'user-file',
@@ -229,6 +231,7 @@ test('migrate on a fresh sqlite file is a no-op the second time', async () => {
       assert.deepEqual(
         tables.map((row) => row.name),
         [
+          'genvora_debits',
           'genvora_generation_logs',
           'genvora_provider_requests',
           'genvora_schema_migrations',
@@ -246,9 +249,10 @@ test('migrate on a fresh sqlite file is a no-op the second time', async () => {
         version: number
         applied_at: string
       }[]
-      assert.equal(versions.length, 1)
+      assert.equal(versions.length, 2)
       assert.equal(versions[0]?.version, 1)
-      assert.equal(versions[0]?.applied_at, first.appliedAt)
+      assert.equal(versions[1]?.version, 2)
+      assert.equal(versions[1]?.applied_at, first.appliedAt)
       const logs = db.prepare('SELECT COUNT(*) AS count FROM genvora_generation_logs').get() as { count: number }
       assert.equal(Number(logs.count), 1)
     } finally {
@@ -274,7 +278,7 @@ test('genvora migrate against a sqlite file creates tables and a second run is a
       applied_at: string
     }[]
     db.close()
-    assert.equal(before.length, 1)
+    assert.equal(before.length, 2)
 
     const second = spawnSync(process.execPath, [bin, 'migrate', '--database-url', databaseUrl], { encoding: 'utf8' })
     assert.equal(second.status, 0, second.stderr)
@@ -291,6 +295,7 @@ test('genvora migrate against a sqlite file creates tables and a second run is a
       assert.deepEqual(
         tables.map((row) => row.name),
         [
+          'genvora_debits',
           'genvora_generation_logs',
           'genvora_provider_requests',
           'genvora_schema_migrations',

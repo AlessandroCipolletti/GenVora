@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
+import { debitRequestMetadata, readDebit } from './debits.js'
 import type { SqlDriver } from './driver.js'
 import { GenVoraStorageError } from './errors.js'
 import { redactErrorCode, redactErrorMessage } from './redact.js'
 import type { ProviderName, ProviderRequest, ProviderRequestError, RecordAcceptedInput } from './types.js'
 
-const REQUEST_COLUMNS = `id, subject_id, provider, model_id, request_id, gateway_request_id, status, chunk_index, error_code, error_message, created_at, updated_at`
+const REQUEST_COLUMNS = `id, subject_id, provider, model_id, request_id, gateway_request_id, status, chunk_index, error_code, error_message, debit_idempotency_key, metadata, created_at, updated_at`
 
 type RequestRow = {
   id: string
@@ -17,8 +18,21 @@ type RequestRow = {
   chunk_index: number | null
   error_code: string | null
   error_message: string | null
+  debit_idempotency_key: string | null
+  metadata: string | null
   created_at: string
   updated_at: string
+}
+
+function parseMetadata(value: string | null): Record<string, unknown> | null {
+  if (value == null || value.trim().length === 0) return null
+  try {
+    const parsed = JSON.parse(value) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    return parsed as Record<string, unknown>
+  } catch {
+    return null
+  }
 }
 
 function requiredText(value: string, field: string): string {
@@ -50,6 +64,11 @@ function mapRequest(row: RequestRow): ProviderRequest {
     chunkIndex: row.chunk_index === null || row.chunk_index === undefined ? null : Number(row.chunk_index),
     errorCode: row.error_code === null || row.error_code === undefined ? null : String(row.error_code),
     errorMessage: row.error_message === null || row.error_message === undefined ? null : String(row.error_message),
+    debitIdempotencyKey:
+      row.debit_idempotency_key === null || row.debit_idempotency_key === undefined
+        ? null
+        : String(row.debit_idempotency_key),
+    metadata: parseMetadata(row.metadata),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   }
@@ -91,18 +110,23 @@ export function createProviderRequestStore(input: { db: () => Promise<SqlDriver>
       const now = new Date().toISOString()
       const id = randomUUID()
       const db = await input.db()
+      const subjectId = requiredText(entry.subjectId, 'subjectId')
+      const debit = await readDebit(db, subjectId)
+      const metadata = debit ? JSON.stringify(debitRequestMetadata(debit)) : null
       await db.run(
         `INSERT INTO genvora_provider_requests (
-          id, subject_id, provider, model_id, request_id, gateway_request_id, status, chunk_index, error_code, error_message, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, 'accepted', ?, NULL, NULL, ?, ?)`,
+          id, subject_id, provider, model_id, request_id, gateway_request_id, status, chunk_index, error_code, error_message, debit_idempotency_key, metadata, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'accepted', ?, NULL, NULL, ?, ?, ?, ?)`,
         [
           id,
-          requiredText(entry.subjectId, 'subjectId'),
+          subjectId,
           providerName(entry.provider),
           requiredText(entry.modelId, 'modelId'),
           requiredText(entry.requestId, 'requestId'),
           optionalText(entry.gatewayRequestId),
           chunkIndex(entry.chunkIndex),
+          debit?.idempotencyKey ?? null,
+          metadata,
           now,
           now,
         ],

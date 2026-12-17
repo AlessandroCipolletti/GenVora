@@ -3,6 +3,7 @@ import { getFeature } from '../../registry/index.js'
 import { callMediaTransform, type GenVoraPorts } from '../../server/ports.js'
 import type { GenVoraStorage } from '../../storage/session.js'
 import { usesBriaAlphaMattingFlow } from '../../registry/features/bria-video-matting-shared.js'
+import { refundRecordedDebit } from '../billing.js'
 import {
   effectiveVideoRules,
   imageToLipSyncChunkMaxSeconds,
@@ -51,7 +52,7 @@ export async function runPrepJob(deps: PrepDeps, job: GenVoraJob): Promise<void>
   } catch (error) {
     const current = await deps.ports.submissions.get(subjectId)
     if (!TERMINAL.has(current.status.trim().toLowerCase())) {
-      await markPrepFailed(deps.ports, subjectId, context.accountId)
+      await markPrepFailed(deps.ports, subjectId, context.accountId, deps.openStorage)
     }
     if (job.name === GENVORA_JOB.prepConcatVideo) throw error
   }
@@ -212,12 +213,32 @@ export async function runConcat(deps: PrepDeps, subjectId: string): Promise<void
   if (urls.length !== split.totalChunks) return
   const contentType = usesBriaAlphaMattingFlow(context.featureId) ? 'video/webm' : 'video/mp4'
   const joined = await callMediaTransform(deps.ports.media, 'concatVideo', { subjectId, urls })
-  await deps.ports.ingest.onProviderOutput({
-    subjectId,
-    kind: 'url',
-    url: joined.url,
-    contentType,
-  })
+  try {
+    await deps.ports.ingest.onProviderOutput({
+      subjectId,
+      kind: 'url',
+      url: joined.url,
+      contentType,
+    })
+  } catch {
+    await refundRecordedDebit({
+      subjectId,
+      accountId: context.accountId,
+      reason: 'INGEST_FAILED',
+      billing: deps.ports.billing,
+      debits: {
+        findDebit: (id) => store.debits.get(id),
+        markDebitRefunded: (id) => store.debits.markRefunded(id),
+      },
+    })
+    const latest = await deps.ports.submissions.get(subjectId)
+    if (!TERMINAL.has(latest.status.trim().toLowerCase())) {
+      await deps.ports.submissions.markStatus(subjectId, 'failed', [
+        { code: 'INGEST_FAILED', message: 'INGEST_FAILED' },
+      ])
+    }
+    return
+  }
   await store.generationLogs.createSucceededForSubject(subjectId)
   await deps.ports.submissions.markStatus(subjectId, 'succeeded')
 }

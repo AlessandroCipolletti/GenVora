@@ -151,20 +151,37 @@ export type BillingDebitInput = {
   metadata?: Record<string, unknown>
 }
 
+export const INSUFFICIENT_CREDITS = 'INSUFFICIENT_CREDITS'
+
+/**
+ * A debit that did not spend credits.
+ * `pending` keeps the subject pending so the host can retry.
+ * Otherwise the subject is failed with `INSUFFICIENT_CREDITS`.
+ */
+export type BillingInsufficient = {
+  code: typeof INSUFFICIENT_CREDITS
+  pending: boolean
+}
+
 export type BillingDebitResult = {
   debited: boolean
+  /** Ledger result from the host. The success log uses the stored credit amount, not a later recompute. */
   snapshot?: unknown
+  insufficient?: BillingInsufficient
 }
 
 export type BillingRefundInput = {
   accountId: string
   idempotencyKey: string
   reason: string
+  /** Whole credits to reverse. Present when GenVora stored the debit. */
+  credits?: number
 }
 
 /**
  * Host credit debit and refund. Stored on the GenVora instance.
- * GenVora does not call payvora. Step 10 wires these methods.
+ * GenVora does not sell plans or store a balance.
+ * A host with Payvora passes `createPayvoraBillingPort` from `genvora/payvora`.
  */
 export interface BillingPort {
   tryDebitWithAutoTopUp(input: BillingDebitInput): MaybePromise<BillingDebitResult>

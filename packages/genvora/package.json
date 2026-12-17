@@ -76,6 +76,12 @@
       "import": "./dist/mcp/index.js",
       "require": "./dist/mcp/index.js",
       "default": "./dist/mcp/index.js"
+    },
+    "./payvora": {
+      "types": "./dist/payvora/index.d.ts",
+      "import": "./dist/payvora/index.js",
+      "require": "./dist/payvora/index.js",
+      "default": "./dist/payvora/index.js"
     }
   },
   "scripts": {

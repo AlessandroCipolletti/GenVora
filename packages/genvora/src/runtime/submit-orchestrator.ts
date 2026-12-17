@@ -6,9 +6,10 @@ import type { FalClient } from '../providers/fal/fal.service.js'
 import { FalKeyMissingError } from '../providers/fal/fal.service.js'
 import type { BillingPort, MediaPort, SubmissionContext, SubmissionContextPort, SubmissionError } from '../server/ports.js'
 import type { ProviderRequest, RecordAcceptedInput } from '../storage/types.js'
+import { chargeSubmission, refundRecordedDebit, type DebitLookup } from './billing.js'
 import { adaptProviderPayload } from './payload-adapters/registry.js'
 import { decidePrep, type PrepKind } from './prep/decide.js'
-import { PREP_FAILED, isPrepFailed, refundPrep } from './prep/fail.js'
+import { PREP_FAILED, isPrepFailed } from './prep/fail.js'
 import { mergeStoredInput, stringField, stringList } from './prep/input.js'
 import { resolveProviderImageId } from './reference-images/local-reference-image.js'
 import { falWebhookUrl, redactSecrets, WebhookUrlMissingError } from './webhooks.js'
@@ -58,6 +59,7 @@ export type ProcessSubmissionInput = {
   videoMediaId?: string
   audioMediaId?: string
   recordAccepted: (entry: RecordAcceptedInput) => Promise<ProviderRequest>
+  debits: DebitLookup
   rememberChunkRequest?: (requestId: string, chunkIndex: number) => Promise<void>
   enqueue: (job: GenVoraJob) => Promise<{ id: string; queueName: string }>
   log?: (event: string, fields: Record<string, string>) => void
@@ -68,7 +70,8 @@ export type ProcessSubmissionInput = {
  * Fit, split, normalize, and chunk enqueue genvora.prep.* and set status preparing.
  * They do not call Fal and do not run ffmpeg. The prep handler does the MediaPort transform.
  * A prepared chunk submit sends that chunk to Fal. ElevenLabs routes enqueue their own jobs.
- * This step does not debit. Prep failure refunds with genvora:debit:{subjectId}.
+ * A positive cost debits through BillingPort before enqueue. A stored debit is not charged again.
+ * Provider and prep failure refund that debit once.
  */
 export async function processSubmission(input: ProcessSubmissionInput): Promise<ProcessSubmissionResult> {
   const subjectId = input.subjectId
@@ -90,31 +93,49 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     return fail(input, context, INPUT_INVALID, 'Stored generation input is invalid')
   }
   let submissionInput = mergeStoredInput(context.input, parsed.data as Record<string, unknown>)
+  const apiKey = callApiKey(context.input)
+  try {
+    const enriched = await enrichElevenLabsBillingInput({
+      featureId: feature.featureId,
+      media: input.media,
+      subjectId,
+      input: submissionInput,
+    })
+    submissionInput = enriched
+    await input.submissions.replaceInput(subjectId, enriched)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
+    return fail(input, context, 'ENRICH_FAILED', message)
+  }
+
+  const charge = await chargeSubmission({
+    subjectId,
+    accountId: context.accountId,
+    featureId: feature.featureId,
+    input: submissionInput,
+    billing: input.billing,
+    debits: input.debits,
+  })
+  if (!charge.ok) {
+    if (charge.pending) return { outcome: 'failed', code: charge.code, subjectId }
+    return fail(input, context, charge.code, charge.code)
+  }
+  const refundOnFailure = charge.credits > 0
 
   if (feature.executionRoute !== 'fal_prepare_and_submit') {
     const jobName = PLACEHOLDER_JOB[feature.executionRoute]
     if (!jobName) {
-      return fail(input, context, 'UNKNOWN_ROUTE', `No placeholder job for ${feature.executionRoute}`)
+      return fail(input, context, 'UNKNOWN_ROUTE', `No placeholder job for ${feature.executionRoute}`, refundOnFailure)
     }
-    const apiKey = callApiKey(context.input)
-    if (feature.executionRoute.startsWith('elevenlabs_') || feature.executionRoute.startsWith('pipeline_')) {
-      try {
-        const enriched = await enrichElevenLabsBillingInput({
-          featureId: feature.featureId,
-          media: input.media,
-          subjectId,
-          input: submissionInput,
-        })
-        await input.submissions.replaceInput(subjectId, enriched)
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
-        return fail(input, context, 'ENRICH_FAILED', message)
-      }
+    try {
+      await input.enqueue({
+        name: jobName,
+        data: apiKey ? { subjectId, apiKey } : { subjectId },
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'ENQUEUE_FAILED'
+      return fail(input, context, 'ENQUEUE_FAILED', message, refundOnFailure)
     }
-    await input.enqueue({
-      name: jobName,
-      data: apiKey ? { subjectId, apiKey } : { subjectId },
-    })
     await input.submissions.markStatus(subjectId, 'queued')
     log(input, 'generation.placeholderEnqueued', { subjectId, featureId: feature.featureId, jobName })
     return { outcome: 'enqueued', jobName, subjectId }
@@ -127,6 +148,7 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
       context,
       'FRAMES_REQUIRED',
       'Extract Actor generation must complete frame extraction before provider submission',
+      refundOnFailure,
     )
   }
 
@@ -143,7 +165,7 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
         await input.enqueue({ name: prep.jobName, data: { subjectId } })
       } catch (error) {
         const message = error instanceof Error ? error.message : PREP_FAILED
-        return fail(input, context, PREP_FAILED, message, true)
+        return fail(input, context, PREP_FAILED, message, refundOnFailure)
       }
       log(input, 'generation.prepQueued', {
         subjectId,
@@ -229,13 +251,13 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     }
   } catch (error) {
     if (isPrepFailed(error)) {
-      return fail(input, context, PREP_FAILED, error instanceof Error ? error.message : PREP_FAILED, true)
+      return fail(input, context, PREP_FAILED, error instanceof Error ? error.message : PREP_FAILED, refundOnFailure)
     }
     if (error instanceof FalKeyMissingError || error instanceof WebhookUrlMissingError) {
-      return fail(input, context, error.code, error.code)
+      return fail(input, context, error.code, error.code, refundOnFailure)
     }
     const message = error instanceof Error ? error.message : 'SUBMIT_FAILED'
-    return fail(input, context, 'SUBMIT_FAILED', message)
+    return fail(input, context, 'SUBMIT_FAILED', message, refundOnFailure)
   }
 }
 
@@ -248,7 +270,15 @@ async function fail(
 ): Promise<ProcessSubmissionResult> {
   const errors: SubmissionError[] = [{ code, message: redactSecrets(message, input.webhookSecret) }]
   await input.submissions.markStatus(input.subjectId, 'failed', errors)
-  if (refund) await refundPrep(input.billing, context.accountId, input.subjectId)
+  if (refund) {
+    await refundRecordedDebit({
+      subjectId: input.subjectId,
+      accountId: context.accountId,
+      reason: code,
+      billing: input.billing,
+      debits: input.debits,
+    })
+  }
   log(input, 'generation.submissionFailed', { subjectId: input.subjectId, code })
   return { outcome: 'failed', code, subjectId: input.subjectId }
 }

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { PACKAGE_VERSION as httpVersion } from 'genvora/http'
 import { PACKAGE_VERSION as manifestVersion } from 'genvora/manifest'
 import { PACKAGE_VERSION as mcpVersion } from 'genvora/mcp'
+import { PACKAGE_VERSION as payvoraVersion } from 'genvora/payvora'
 import { PACKAGE_VERSION as registryVersion } from 'genvora/registry'
 import { GenVoraConfigError, NOT_IMPLEMENTED, PACKAGE_VERSION, createGenVora } from 'genvora/server'
 import { PACKAGE_VERSION as testingVersion } from 'genvora/testing'
@@ -26,6 +27,7 @@ test('package exports resolve and export the package version', () => {
     manifestVersion,
     workerVersion,
     mcpVersion,
+    payvoraVersion,
   ]) {
     assert.equal(version, PACKAGE_VERSION)
   }

@@ -71,6 +71,7 @@ test('video longer than maxDurationSeconds with splitting enqueues split and doe
     return original(...args)
   }
   try {
+    await genvora.migrate()
     const result = await genvora.submissions.process('subject-long', { openQueue: async () => queue })
     assert.equal(result.outcome, 'enqueued')
     if (result.outcome !== 'enqueued') return
@@ -141,6 +142,7 @@ test('image-to-lip-sync audio over the model max enqueues a chunk prep job', asy
     return original(...args)
   }
   try {
+    await genvora.migrate()
     const result = await genvora.submissions.process('subject-chunks', { openQueue: async () => queue })
     assert.equal(result.outcome, 'enqueued')
     if (result.outcome !== 'enqueued') return
@@ -185,6 +187,7 @@ test('lip-sync duration mismatch enqueues normalize and does not call Fal', asyn
     return original(...args)
   }
   try {
+    await genvora.migrate()
     const result = await genvora.submissions.process('subject-sync', { openQueue: async () => queue })
     assert.equal(result.outcome, 'enqueued')
     if (result.outcome !== 'enqueued') return
@@ -258,6 +261,53 @@ test('split prep calls MediaPort.splitVideo then enqueues one Fal submit per chu
     await genvora.close()
   }
   db.cleanup()
+})
+
+test('prep failure refunds the stored debit once and writes no success log', async () => {
+  const ports = createMemoryPorts()
+  const duration = KLING_MOTION_CONTROL_VIDEO_MAX_DURATION_SECONDS + 15
+  ports.media.probe = async () => ({ durationSeconds: duration })
+  ports.media.transform = {
+    splitVideo() {
+      throw new Error('transform failed')
+    },
+  }
+  const genvora = createTestGenVora({ ports, storage: { databaseUrl: 'sqlite::memory:' } })
+  const queue = fakeQueue('genvora')
+  ports.submissions.subjects.set('subject-paid', {
+    featureId: 'motion-control',
+    status: 'pending',
+    input: motionInput(duration),
+    accountId: 'acct-9',
+    userId: 'user-1',
+    workspaceId: 'ws-prep',
+  })
+  try {
+    await genvora.migrate()
+    const started = await genvora.submissions.process('subject-paid', { openQueue: async () => queue })
+    assert.equal(started.outcome, 'enqueued')
+    assert.equal(ports.billing.debits.length, 1)
+    const credits = ports.billing.debits[0]?.credits
+    assert.equal(Number.isInteger(credits), true)
+    assert.ok(credits && credits > 0)
+    await genvora.jobs.dispatch({ name: GENVORA_JOB.prepSplitVideo, data: { subjectId: 'subject-paid' } })
+    assert.equal(ports.submissions.subjects.get('subject-paid')?.status, 'failed')
+    assert.equal(ports.billing.refunds.length, 1)
+    assert.equal(ports.billing.refunds[0]?.credits, credits)
+    assert.equal(ports.billing.refunds[0]?.idempotencyKey, 'genvora:debit:subject-paid')
+    assert.equal(ports.billing.refunds[0]?.reason, 'PREP_FAILED')
+    assert.equal(ports.submissions.requestIds.length, 0)
+    assert.equal(genvora.fal.lastMockSubmission(), null)
+    const logs = await genvora.generationLogs.list({ workspaceId: 'ws-prep' })
+    assert.equal(logs.items.length, 0)
+
+    await genvora.jobs.dispatch({ name: GENVORA_JOB.prepSplitVideo, data: { subjectId: 'subject-paid' } })
+    await genvora.refundLaunchDebit('subject-paid', 'acct-9', 'PREP_FAILED')
+    assert.equal(ports.billing.refunds.length, 1)
+    assert.equal(ports.billing.debits.length, 1)
+  } finally {
+    await genvora.close()
+  }
 })
 
 test('prep failure marks PREP_FAILED, refunds, and does not call Fal', async () => {
