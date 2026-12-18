@@ -102,9 +102,10 @@ test('registry matches inventory move rows and omits stay rows', () => {
   const rows = inventoryRows()
   const move = rows.filter((row) => row.disposition === 'move').map((row) => row.id)
   const stay = rows.filter((row) => row.disposition === 'stay').map((row) => row.id)
+  const native = rows.filter((row) => row.disposition === 'native').map((row) => row.id)
   assert.equal(move.length, 78)
   assert.equal(stay.length, 35)
-  assert.equal(listFeatures().length, move.length)
+  assert.equal(listFeatures().length, move.length + native.length)
 
   for (const id of move) {
     const feature = getFeature(id)
@@ -142,6 +143,14 @@ test('registry matches inventory move rows and omits stay rows', () => {
     .filter((feature) => feature.providerKind === 'pipeline')
     .map((feature) => feature.featureId)
   assert.deepEqual(pipelines.sort(), ['change-voice', 'transcribe-video'])
+
+  for (const id of native) {
+    const feature = getFeature(id)
+    assert.ok(feature, id)
+    assert.equal(feature.featureId, id)
+    assert.equal(feature.nodeType, id)
+    assert.equal(feature.providerKind, 'fal-webhook')
+  }
 
   for (const id of stay) {
     assert.equal(getFeature(id), undefined, id)
@@ -194,7 +203,10 @@ test('getFeature returns moved features and omits stayed features', () => {
     'elevenlabs:sts',
     'mux',
   ])
-  assert.equal(listFeatures().length, 78)
+  const registered = inventoryRows().filter(
+    (row) => row.disposition === 'move' || row.disposition === 'native',
+  )
+  assert.equal(listFeatures().length, registered.length)
 
   const speechTypes = publicTypeSnapshot(speech)
   assert.equal(typeof speech.getParamDefinitions, 'function')

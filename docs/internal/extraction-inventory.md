@@ -7,6 +7,7 @@ Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed
 - registry-move: 78
 - registry-stay: 35
 - registry-move-later: 0
+- registry-native: 2
 
 ## How a feature is classified
 
@@ -17,6 +18,8 @@ Move when the runtime calls Fal (`submitWithWebhook` or a Fal model id) or Eleve
 Stay when the runtime is local FFmpeg, a local text tool, a direct Gemini, OpenAI, or Anthropic call, Remotion, or Twelve Labs / Video Intelligence.
 
 Default is move. A host FFmpeg step that feeds Fal or ElevenLabs is a pipeline step on the move row, not a reason to defer the feature. Step 08 ports the transcribe-video pipeline (extract audio, then ElevenLabs Scribe). Step 09 ports extract-actor frame prep before Fal, plus provider-fit, video split, image-to-lip-sync chunking, and HeyGen lip-sync duration match. This inventory has no move-later registry keys.
+
+`native` rows are Fal or ElevenLabs models added in this repository after the port. They are not keys in the host `GENERATION_FEATURES` map. Their source path is a file under `packages/genvora/`.
 
 `executionRoute` is the first branch in `processGenerationSubmission`:
 
@@ -62,6 +65,8 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `kling-4-0-flash` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/kling-4-0-flash.ts` | `libs/shared/src/generation/features/kling-4-0-flash.test.ts` | - |
 | `kling-4-0-video-edit` | move | fal | video | fit | fal-fall-through | `libs/shared/src/generation/features/kling-4-0-video-edit.ts` | `libs/shared/src/generation/features/kling-4-0-pricing.test.ts` | Provider-fit when the source video exceeds byte or longest-side limits. |
 | `kling-4-0-reference-to-video` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/kling-4-0.ts` | `libs/shared/src/generation/features/kling-4-0-reference-media.test.ts` | Same feature module as kling-4-0. Reference clips are validated, not split or fit. |
+| `kling-4-5` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/kling-4-5.ts` | `packages/genvora/src/registry/features/kling-4-5.test.ts` | Authored in GenVora. Endpoints kling/v4.5-preview/text-to-video and image-to-video. 480p is draft mode. |
+| `kling-4-5-draft` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/kling-4-5-draft.ts` | `packages/genvora/src/registry/features/kling-4-5.test.ts` | Finishes a 480p draft at 1080p via kling/v4.5-preview/draft-to-video within 14 days. |
 | `grok-imagine-video-1-5` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/grok-imagine-video-1-5.ts` | `libs/shared/src/generation/features/grok-imagine-video-1-5.test.ts` | - |
 | `seedance-1-5` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/seedance-1-5.ts` | `libs/shared/src/generation/features/fal-model-batch.test.ts` | - |
 | `reve-2-1` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/reve-2-1.ts` | `libs/shared/src/generation/features/fal-model-batch.test.ts` | - |

@@ -90,10 +90,19 @@ const seen = new Map()
 for (const row of featureRows) {
   if (seen.has(row.featureId)) fail(`Feature ${row.featureId} is listed more than once`)
   seen.set(row.featureId, row)
-  if (!['move', 'stay', 'move-later'].includes(row.disposition)) {
+  if (!['move', 'stay', 'move-later', 'native'].includes(row.disposition)) {
     fail(`${row.featureId} has disposition ${row.disposition}`)
   }
-  if (row.disposition === 'move' || row.disposition === 'move-later') {
+  if (row.disposition === 'native') {
+    if (!row.source.startsWith('packages/genvora/')) {
+      fail(`${row.featureId} native source must live under packages/genvora/`)
+    }
+    const nativeSource = path.join(repoRoot, row.source)
+    if (!existsSync(nativeSource) || !statSync(nativeSource).isFile()) {
+      fail(`Native source missing: ${row.source}`)
+    }
+  }
+  if (row.disposition === 'move' || row.disposition === 'move-later' || row.disposition === 'native') {
     if (!['fal', 'elevenlabs'].includes(row.provider)) {
       fail(`${row.featureId} provider must be fal or elevenlabs`)
     }
@@ -170,12 +179,12 @@ for (const featureId of seen.keys()) {
 
 const declared = {}
 for (const line of inventory.split('\n')) {
-  const match = line.match(/^- registry-(move-later|move|stay): (\d+)$/)
+  const match = line.match(/^- registry-(move-later|move|stay|native): (\d+)$/)
   if (match) declared[match[1]] = Number(match[2])
 }
-const actual = { move: 0, stay: 0, 'move-later': 0 }
+const actual = { move: 0, stay: 0, 'move-later': 0, native: 0 }
 for (const row of featureRows) actual[row.disposition] += 1
-for (const key of ['move', 'stay', 'move-later']) {
+for (const key of ['move', 'stay', 'move-later', 'native']) {
   if (declared[key] !== actual[key]) {
     fail(`Declared registry-${key} ${declared[key] ?? 'missing'} but table has ${actual[key]}`)
   }
@@ -335,6 +344,7 @@ if (existsSync(sourceRoot)) {
         if (!seen.has(featureId)) fail(`GENERATION_FEATURES key ${featureId} is missing from the inventory`)
       }
       for (const featureId of seen.keys()) {
+        if (seen.get(featureId).disposition === 'native') continue
         if (!unique.has(featureId)) fail(`Inventory feature ${featureId} is not a GENERATION_FEATURES key`)
       }
     }
@@ -389,6 +399,13 @@ for (const featureId of ['gemini-4-argon', 'cut-video', 'cut-audio', 'mute-video
   if (registryIdSet.has(featureId)) fail(`Stayed feature ${featureId} is exported from the registry`)
 }
 for (const row of featureRows) {
+  if (row.disposition !== 'native') continue
+  const registryKey = `'${row.featureId}':`
+  if (!registryBlock || !registryBlock[1].includes(registryKey)) {
+    fail(`Native feature ${row.featureId} is missing from the GenVora registry`)
+  }
+}
+for (const row of featureRows) {
   if (row.disposition !== 'stay') continue
   const base = path.basename(row.source, '.ts')
   if (featureIndex.includes(`./${base}.js`)) {
@@ -402,5 +419,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `extraction inventory: move ${actual.move}, stay ${actual.stay}, move-later ${actual['move-later']}`,
+  `extraction inventory: move ${actual.move}, stay ${actual.stay}, move-later ${actual['move-later']}, native ${actual.native}`,
 )
