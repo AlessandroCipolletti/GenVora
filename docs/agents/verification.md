@@ -16,7 +16,7 @@ Unit tests mock Redis. `pnpm test` and `pnpm run verify` do not need a Redis ser
 
 `pnpm run recipes` runs `scripts/recipes.mjs` with a temp sqlite file or `sqlite::memory:`, `FAL_MOCK_MODE=true`, and `SKIP_TUNNELS=1`. Nothing calls Fal or ElevenLabs. No recipe starts ngrok or reads `NGROK_AUTHTOKEN`.
 
-1. `doctor-smoke` — `genvora doctor --json` on a temp database. If ffmpeg is missing, the recipe passes `--ffmpeg-fixture=skipped` and the ffmpeg check is `skipped`, not `ok`.
+1. `doctor-smoke` — `genvora doctor --json` on a temp database. The public command always probes ffmpeg. If the binary is missing, the recipe calls `doctorCli` with `ffmpegFixture: 'skipped'` and the ffmpeg check is `skipped`, not `ok`.
 2. `fal-image-mock` — process one image feature, POST the mock webhook, and require one ingest plus one generation log.
 3. `elevenlabs-tts-mock` — character-count debit metadata and one audio ingest.
 4. `fal-split-mock` — two chunk webhooks, ingest once.

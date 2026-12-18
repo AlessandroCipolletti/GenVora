@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createGenVoraHandler } from 'genvora/http'
 import { createPayvoraBillingPort } from 'genvora/payvora'
 import { createMemoryPorts, createTestGenVora } from 'genvora/testing'
@@ -102,14 +102,32 @@ async function doctorSmoke() {
   const dir = mkdtempSync(path.join(tmpdir(), 'genvora-recipe-'))
   const databaseUrl = `sqlite:${path.join(dir, 'genvora.sqlite')}`
   const missing = ffmpegMissing()
-  const args = ['doctor', '--json']
-  if (missing) args.push('--ffmpeg-fixture=skipped')
-  const result = spawnSync(process.execPath, [bin, ...args], {
-    cwd: root,
-    env: recipeEnv(databaseUrl),
-    encoding: 'utf8',
-    timeout: 20000,
-  })
+  const env = recipeEnv(databaseUrl)
+  let result
+  if (missing) {
+    const doctorUrl = pathToFileURL(path.join(root, 'packages/genvora/dist/cli/doctor.js')).href
+    const { doctorCli } = await import(doctorUrl)
+    let stdout = ''
+    const write = process.stdout.write.bind(process.stdout)
+    process.stdout.write = (chunk) => {
+      stdout += String(chunk)
+      return true
+    }
+    let status = 1
+    try {
+      status = await doctorCli({ json: true, env, ffmpegFixture: 'skipped' })
+    } finally {
+      process.stdout.write = write
+    }
+    result = { status, stdout, stderr: '' }
+  } else {
+    result = spawnSync(process.execPath, [bin, 'doctor', '--json'], {
+      cwd: root,
+      env,
+      encoding: 'utf8',
+      timeout: 20000,
+    })
+  }
   try {
     if (result.status !== 0) fail(recipe, result.stderr || result.stdout || 'doctor exited non-zero')
     const report = JSON.parse(result.stdout)

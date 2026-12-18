@@ -63,6 +63,7 @@ test('genvora --help exits 0', () => {
   assert.equal(result.status, 0)
   assert.match(result.stdout ?? '', /doctor/)
   assert.match(result.stdout ?? '', /worker/)
+  assert.doesNotMatch(result.stdout ?? '', /ffmpeg-fixture/)
 })
 
 test('data commands are implemented', () => {

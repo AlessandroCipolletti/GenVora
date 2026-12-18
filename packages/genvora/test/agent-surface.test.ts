@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { doctorCli } from '../dist/cli/doctor.js'
 import { MCP_TOOL_NAMES } from 'genvora/mcp'
 
 const packageRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -81,7 +82,7 @@ test('init --apply refuses to overwrite unless --force', () => {
   }
 })
 
-test('doctor --json against the example sqlite reports database, ffmpeg, and mock Fal', () => {
+test('doctor --json against the example sqlite reports database, ffmpeg, and mock Fal', async () => {
   const env = exampleEnv({ FAL_KEY: '' })
   const migrate = spawnSync(process.execPath, [bin, 'migrate', '--database-url', 'sqlite:./data/genvora.sqlite'], {
     cwd: example,
@@ -115,14 +116,25 @@ test('doctor --json against the example sqlite reports database, ffmpeg, and moc
   assert.equal(report.checks.elevenLabs.keyConfigured, true)
   if (report.checks.ffmpeg.ok) assert.equal(report.checks.ffmpeg.code, undefined)
   else assert.equal(report.checks.ffmpeg.code, 'FFMPEG_UNAVAILABLE')
-  const fixture = spawnSync(process.execPath, [bin, 'doctor', '--json', '--ffmpeg-fixture=skipped'], {
-    cwd: example,
-    encoding: 'utf8',
-    env,
-    timeout: 20000,
+  const help = spawnSync(process.execPath, [bin, '--help'], { encoding: 'utf8' })
+  assert.doesNotMatch(help.stdout ?? '', /ffmpeg-fixture/)
+  const fixtureEnv = exampleEnv({
+    GENVORA_DATABASE_URL: `sqlite:${path.join(example, 'data/genvora.sqlite')}`,
   })
-  assert.equal(fixture.status, 0, fixture.stderr)
-  const skipped = JSON.parse(fixture.stdout ?? '') as {
+  let captured = ''
+  const write = process.stdout.write.bind(process.stdout)
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    captured += chunk.toString()
+    return true
+  }) as typeof process.stdout.write
+  let fixtureStatus = 1
+  try {
+    fixtureStatus = await doctorCli({ json: true, env: fixtureEnv, ffmpegFixture: 'skipped' })
+  } finally {
+    process.stdout.write = write
+  }
+  assert.equal(fixtureStatus, 0)
+  const skipped = JSON.parse(captured) as {
     checks: { ffmpeg: { ok: boolean; code?: string } }
   }
   assert.equal(skipped.checks.ffmpeg.ok, false)

@@ -13,7 +13,7 @@ The command does not migrate, does not start ngrok, and does not call Fal, Eleve
 | `ok` | Every required check passed |
 | `checks.database` | `{ ok, code? }`. `DATABASE_URL_MISSING` when the URL is empty. Open failures use the storage code or `DATABASE_UNAVAILABLE` |
 | `checks.redis` | `{ ok, code? }`. Missing or unreachable Redis is `REDIS_UNAVAILABLE` |
-| `checks.ffmpeg` | `{ ok: true }`, `{ ok: false, code: "FFMPEG_UNAVAILABLE" }`, or `{ ok: false, code: "skipped" }` when `--ffmpeg-fixture=skipped` is set. That flag does not probe the binary. |
+| `checks.ffmpeg` | `{ ok: true }` or `{ ok: false, code: "FFMPEG_UNAVAILABLE" }`. The public command always probes the binary. |
 | `checks.webhookBaseUrl.state` | `public`, `reused`, `skipped`, or `missing` |
 | `checks.webhookBaseUrl.url` | Present for `public` and `reused` |
 | `checks.fal.mockMode` | True when `FAL_MOCK_MODE=true` |
