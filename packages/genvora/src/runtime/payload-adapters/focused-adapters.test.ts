@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import type { GenerationFeatureConfig } from '../../registry/types.js'
 import { Flux2ProProviderPayloadAdapter } from './flux-2-pro.adapter.js'
 import { Flux31VideoProviderPayloadAdapter } from './flux-3-1-video.adapter.js'
+import { Flux31ImageProviderPayloadAdapter } from './flux-3-1-image.adapter.js'
 import { GeminiOmniFlashProviderPayloadAdapter } from './gemini-omni-flash.adapter.js'
 import { GrokImagineVideo15ProviderPayloadAdapter } from './grok-imagine-video-1-5.adapter.js'
 import { GrokVideoProviderPayloadAdapter } from './grok-video.adapter.js'
@@ -287,6 +288,30 @@ test('flux 3.1 video adapter keeps reference urls and a start image', () => {
   assert.equal(image.payload.first_frame_url, undefined)
   assert.equal(image.payload.duration, 5)
   assert.equal(adapter.canHandle(context('flux-2-pro', 'fal-ai/flux-2-pro', {})), false)
+})
+
+test('flux 3.1 image adapter keeps edit urls and drops them for text', () => {
+  const adapter = new Flux31ImageProviderPayloadAdapter()
+  const edit = adapter.adapt(
+    context('flux-3-1-image', 'blackforestlabs/flux-3.1/fast/edit-image', {
+      prompt: 'Keep',
+      image_urls: ['https://cdn.example/a.png'],
+      referenceImageAssetIds: ['asset'],
+      bounding_boxes: [{ description: 'a fox', box: { x_min: 0, y_min: 0, x_max: 1, y_max: 1 } }],
+    }),
+  )
+  assert.deepEqual(edit.payload.image_urls, ['https://cdn.example/a.png'])
+  assert.equal(edit.payload.referenceImageAssetIds, undefined)
+  assert.equal(edit.meta?.mode, 'edit-image')
+
+  const text = adapter.adapt(
+    context('flux-3-1-image', 'blackforestlabs/flux-3.1/text-to-image', {
+      prompt: 'A fox',
+      image_urls: ['https://cdn.example/a.png'],
+    }),
+  )
+  assert.equal(text.payload.image_urls, undefined)
+  assert.equal(adapter.canHandle(context('flux-3-1-video', 'blackforestlabs/flux-3.1/text-to-video', {})), false)
 })
 
 test('happywan prime adapter maps an end frame and a prime extend source', () => {
