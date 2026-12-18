@@ -24,7 +24,8 @@ import { createGenVora, type GenVoraPorts, type ProviderOutput } from 'genvora/s
  *     "redis": { "ok": false, "code": "REDIS_UNAVAILABLE" },
  *     "ffmpeg": { "ok": false, "code": "FFMPEG_UNAVAILABLE" },
  *     "webhookBaseUrl": { "state": "skipped" },
- *     "fal": { "mockMode": true, "keyConfigured": false }
+ *     "fal": { "mockMode": true, "keyConfigured": false },
+ *     "elevenLabs": { "keyConfigured": false }
  *   }
  * }
  *

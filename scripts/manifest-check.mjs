@@ -26,7 +26,8 @@ const REQUIRED_LLMS_LINKS = [
   'skills/genvora/SKILL.md',
 ]
 
-const REQUIRED_SERVICES = ['database', 'redis', 'ffmpeg', 'fal', 'elevenlabs']
+const REQUIRED_SERVICES = ['database', 'redis', 'ffmpeg']
+const OPTIONAL_PROVIDERS = ['fal', 'elevenlabs']
 
 function canon(value) {
   if (Array.isArray(value)) return `[${value.map((item) => canon(item)).join(',')}]`
@@ -94,6 +95,15 @@ if (canon(integrationRoot.imports) !== canon(ENTRY_POINTS.map((name) => `genvora
 if (integrationRoot.commands?.help_exit !== 0) fail('integration commands.help_exit must be 0.')
 if (canon(Object.keys(integrationRoot.required_services ?? {})) !== canon(REQUIRED_SERVICES)) {
   fail(`integration required_services must be ${REQUIRED_SERVICES.join(', ')}.`)
+}
+if (canon(Object.keys(integrationRoot.optional_providers ?? {})) !== canon(OPTIONAL_PROVIDERS)) {
+  fail(`integration optional_providers must be ${OPTIONAL_PROVIDERS.join(', ')}.`)
+}
+if (integrationRoot.optional_providers?.fal?.env !== 'FAL_KEY') {
+  fail('integration optional_providers.fal.env must be FAL_KEY.')
+}
+if (integrationRoot.optional_providers?.elevenlabs?.env !== 'ELEVENLABS_API_KEY') {
+  fail('integration optional_providers.elevenlabs.env must be ELEVENLABS_API_KEY.')
 }
 if (canon(integrationRoot.recipes) !== canon(['examples/node-sqlite'])) {
   fail('integration recipes must list examples/node-sqlite.')

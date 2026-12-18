@@ -8,7 +8,7 @@ import type { GenVoraPorts } from './ports.js'
  */
 
 /**
- * Platform Fal key (`FAL_KEY`).
+ * Platform Fal key (`FAL_KEY`). Optional. The parent may omit it.
  * Missing FAL_KEY is not an error at construct time, so a registry-only consumer can construct without keys.
  * doctor (step 11) reports missing keys. Fal submit (step 06) is when a missing Fal key fails.
  */
@@ -18,6 +18,10 @@ export type FalSettings = {
   mockMode: boolean
 }
 
+/**
+ * Platform ElevenLabs key (`ELEVENLABS_API_KEY`). Optional. The parent may omit it.
+ * A missing key fails the ElevenLabs job, not construction. A per-call key overrides it.
+ */
 export type ElevenLabsSettings = {
   apiKey?: string
   dialogueModelId?: string

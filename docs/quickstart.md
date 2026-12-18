@@ -22,7 +22,7 @@ Use the Redis the host already runs. The queue name is `genvora`.
 
 `ffmpeg` must be on `PATH` for the worker. GenVora does not download it.
 
-Set `FAL_KEY` and `ELEVENLABS_API_KEY` when those providers will run. `FAL_MOCK_MODE=true` skips live Fal and skips ngrok.
+`FAL_KEY` and `ELEVENLABS_API_KEY` are optional. Set a key only for a provider this host will call. Omit either one. An explicit `createGenVora({ fal: { apiKey }, elevenLabs: { apiKey } })` value wins over the environment. Construction does not read the environment on import. A missing key fails only the call that needs that provider. `FAL_MOCK_MODE=true` skips live Fal and skips ngrok.
 
 ## 2. Migrate, handler, worker, doctor
 

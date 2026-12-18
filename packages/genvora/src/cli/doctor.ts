@@ -19,6 +19,7 @@ export type DoctorReport = {
     ffmpeg: DoctorFlag
     webhookBaseUrl: { state: WebhookBaseUrlState; url?: string }
     fal: { mockMode: boolean; keyConfigured: boolean }
+    elevenLabs: { keyConfigured: boolean }
   }
 }
 
@@ -37,23 +38,40 @@ export async function runDoctor(
     ffmpegFromFixture(options?.ffmpegFixture),
     describeWebhookBaseUrl({ env }),
   ])
-  const fal = {
-    mockMode: config.fal.mockMode,
-    keyConfigured: Boolean(config.fal.apiKey && config.fal.apiKey.trim().length > 0),
-  }
-  const webhookOk =
-    webhookBaseUrl.state === 'public' || webhookBaseUrl.state === 'reused' || webhookBaseUrl.state === 'skipped'
-  const ok = database.ok && redis.ok && ffmpeg.ok && webhookOk && (fal.mockMode || fal.keyConfigured)
-  return {
-    ok,
-    checks: {
-      database,
-      redis,
-      ffmpeg,
-      webhookBaseUrl: webhookBaseUrl.url ? { state: webhookBaseUrl.state, url: webhookBaseUrl.url } : { state: webhookBaseUrl.state },
-      fal,
+  const checks: DoctorReport['checks'] = {
+    database,
+    redis,
+    ffmpeg,
+    webhookBaseUrl: webhookBaseUrl.url
+      ? { state: webhookBaseUrl.state, url: webhookBaseUrl.url }
+      : { state: webhookBaseUrl.state },
+    fal: {
+      mockMode: config.fal.mockMode,
+      keyConfigured: configured(config.fal.apiKey),
+    },
+    elevenLabs: {
+      keyConfigured: configured(config.elevenLabs.apiKey),
     },
   }
+  return { ok: doctorIsHealthy(checks), checks }
+}
+
+/**
+ * Database, Redis, and ffmpeg are required.
+ * A missing Fal key, a missing ElevenLabs key, and a missing webhook URL do not fail the report
+ * unless the parent is running live Fal (a Fal key is set and mock mode is off). In that case the webhook
+ * state must be public, reused, or skipped.
+ */
+export function doctorIsHealthy(checks: DoctorReport['checks']): boolean {
+  if (!checks.database.ok || !checks.redis.ok || !checks.ffmpeg.ok) return false
+  const liveFal = checks.fal.keyConfigured && !checks.fal.mockMode
+  if (!liveFal) return true
+  const state = checks.webhookBaseUrl.state
+  return state === 'public' || state === 'reused' || state === 'skipped'
+}
+
+function configured(value: string | undefined): boolean {
+  return Boolean(value && value.trim().length > 0)
 }
 
 export async function doctorCli(options?: {
@@ -80,13 +98,19 @@ export async function doctorCli(options?: {
 function textReport(report: DoctorReport): string {
   const webhook = report.checks.webhookBaseUrl
   const webhookLine = webhook.url ? `webhook base url: ${webhook.state} ${webhook.url}` : `webhook base url: ${webhook.state}`
-  const falLine = report.checks.fal.mockMode ? 'fal: mock' : report.checks.fal.keyConfigured ? 'fal: key configured' : 'fal: key missing'
+  const falLine = report.checks.fal.mockMode
+    ? 'fal: mock'
+    : report.checks.fal.keyConfigured
+      ? 'fal: key configured'
+      : 'fal: key missing'
+  const elevenLine = report.checks.elevenLabs.keyConfigured ? 'elevenlabs: key configured' : 'elevenlabs: key missing'
   return [
     flagLine('database', report.checks.database),
     flagLine('redis', report.checks.redis),
     flagLine('ffmpeg', report.checks.ffmpeg),
     webhookLine,
     falLine,
+    elevenLine,
     '',
   ].join('\n')
 }

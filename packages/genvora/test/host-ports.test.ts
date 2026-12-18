@@ -49,6 +49,7 @@ test('createGenVora returns the step 02 registry and does not call ports', async
   assert.equal(config.queue.name, 'genvora')
   assert.equal(config.fal.apiKey, undefined)
   assert.equal(config.fal.mockMode, false)
+  assert.equal(config.elevenLabs.apiKey, undefined)
   assert.equal(genvora.ports, ports)
   assert.equal(typeof media.resolveUrl, 'function')
   assert.equal(typeof billing.tryDebitWithAutoTopUp, 'function')

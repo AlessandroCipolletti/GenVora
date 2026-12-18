@@ -104,6 +104,7 @@ test('doctor --json against the example sqlite reports database, ffmpeg, and moc
       ffmpeg: { ok: boolean; code?: string }
       webhookBaseUrl: { state: string }
       fal: { mockMode: boolean; keyConfigured: boolean }
+      elevenLabs: { keyConfigured: boolean }
     }
   }
   assert.equal(report.checks.database.ok, true)
@@ -111,6 +112,7 @@ test('doctor --json against the example sqlite reports database, ffmpeg, and moc
   assert.equal(report.checks.webhookBaseUrl.state, 'skipped')
   assert.equal(report.checks.fal.mockMode, true)
   assert.equal(report.checks.fal.keyConfigured, false)
+  assert.equal(report.checks.elevenLabs.keyConfigured, true)
   if (report.checks.ffmpeg.ok) assert.equal(report.checks.ffmpeg.code, undefined)
   else assert.equal(report.checks.ffmpeg.code, 'FFMPEG_UNAVAILABLE')
   const fixture = spawnSync(process.execPath, [bin, 'doctor', '--json', '--ffmpeg-fixture=skipped'], {
@@ -159,11 +161,13 @@ test('doctor JSON omits secrets present on the config', () => {
   const report = JSON.parse(result.stdout ?? '') as {
     checks: {
       fal: { mockMode: boolean; keyConfigured: boolean }
+      elevenLabs: { keyConfigured: boolean }
       webhookBaseUrl: { state: string; url?: string }
     }
   }
   assert.equal(report.checks.fal.mockMode, true)
   assert.equal(report.checks.fal.keyConfigured, true)
+  assert.equal(report.checks.elevenLabs.keyConfigured, true)
   assert.equal(report.checks.webhookBaseUrl.state, 'public')
   assert.equal(report.checks.webhookBaseUrl.url, 'https://hooks.example.test/callback')
   const combined = `${result.stdout ?? ''}${result.stderr ?? ''}`

@@ -64,6 +64,7 @@ export const handler = createGenVoraHandler({ genvora })
 
 const ENV_EXAMPLE = `# Copy into the host project's env file. GenVora does not load this file.
 # The full catalog is .env.example in the GenVora repository.
+# FAL_KEY and ELEVENLABS_API_KEY are optional. Omit a key this host will not use.
 GENVORA_DATABASE_URL=postgres://genvora:genvora@127.0.0.1:5432/genvora
 REDIS_URL=redis://127.0.0.1:6379
 FAL_KEY=

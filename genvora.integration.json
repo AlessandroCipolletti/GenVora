@@ -18,7 +18,9 @@
   "required_services": {
     "database": { "env": "GENVORA_DATABASE_URL", "kinds": ["sqlite", "postgres", "mysql"] },
     "redis": { "env": "REDIS_URL", "queue": "genvora" },
-    "ffmpeg": { "bin": "ffmpeg" },
+    "ffmpeg": { "bin": "ffmpeg" }
+  },
+  "optional_providers": {
     "fal": { "env": "FAL_KEY" },
     "elevenlabs": { "env": "ELEVENLABS_API_KEY" }
   },

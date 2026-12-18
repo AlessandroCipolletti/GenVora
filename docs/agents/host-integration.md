@@ -2,6 +2,8 @@
 
 `createGenVora` stores config and the four ports. It does not migrate, connect to Redis, start a tunnel, or call a provider. The host calls `migrate()` and `submissions.process(subjectId)`. `submitProviderRequest` is that same method. `buildProviderRequest` from `genvora/registry` only builds a payload.
 
+`FAL_KEY` and `ELEVENLABS_API_KEY` are optional. The parent may omit either key. Pass `fal.apiKey` or `elevenLabs.apiKey` on `createGenVora`, or set the environment variable on the parent process. The explicit option wins. Importing the package does not read the environment. Doctor reports each key as configured or missing and stays healthy when a key is absent. A live Fal submit with no key returns `FAL_KEY_MISSING`. An ElevenLabs job with no platform key and no per-call key returns `ELEVENLABS_API_KEY_MISSING` and refunds.
+
 `accountId` and `userId` come from the host session. Do not read them from the browser body.
 
 ```ts

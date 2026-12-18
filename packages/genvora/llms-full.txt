@@ -25,8 +25,8 @@ Node >= 22.13. pnpm add genvora. Optional peers: pg, mysql2, payvora, and @model
 | GENVORA_DATABASE_URL | sqlite file, sqlite::memory:, postgres, or mysql. Host database. |
 | REDIS_URL | Same Redis the host already runs. Queue name genvora. |
 | ffmpeg | On PATH for the worker. Not downloaded. |
-| FAL_KEY | Fal. Empty is allowed when FAL_MOCK_MODE=true. |
-| ELEVENLABS_API_KEY | ElevenLabs platform key. A per-call key overrides it and is not stored. |
+| FAL_KEY | Optional. Omit it when this host does not call Fal. A live submit without it returns FAL_KEY_MISSING. FAL_MOCK_MODE=true does not need it. |
+| ELEVENLABS_API_KEY | Optional. Omit it when this host does not call ElevenLabs. A job without this key and without a per-call key returns ELEVENLABS_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. |
 | FAL_MOCK_MODE | true skips the live Fal call and skips ngrok. |
 | WEBHOOK_BASE_URL | Public origin. Production sets this. Local tunnel URL when the parent already chose one. |
 | WEBHOOK_SECRET | Query token on the Fal webhook. Never log it. |
@@ -62,7 +62,7 @@ Uses REDIS_URL. Queue genvora. Logs the queue name only. Does not start ngrok. D
 ## CLI
 
 genvora init --dry-run --json exits 0 and lists files plus tables. init --apply writes genvora-handler.ts and genvora.env.example and refuses to overwrite unless --force.
-genvora doctor --json checks database, redis, ffmpeg, webhookBaseUrl, and fal. It never prints secrets.
+genvora doctor --json checks database, redis, ffmpeg, webhookBaseUrl, fal, and elevenLabs. `ok` follows database, redis, and ffmpeg. A missing Fal or ElevenLabs key does not fail `ok`. It never prints secrets. `FAL_KEY` and `ELEVENLABS_API_KEY` are optional. The parent may omit either one.
 genvora manifest --json prints capabilities.
 genvora features list --json prints featureId, providerKind, executionRoute, and costFunction. costFunction is costInCredits. Dollars are costInDollars on genvora/registry.
 
