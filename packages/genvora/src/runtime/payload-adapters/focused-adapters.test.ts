@@ -19,6 +19,7 @@ import { Kling40ProviderPayloadAdapter } from './kling-4-0.adapter.js'
 import { Kling45ProviderPayloadAdapter } from './kling-4-5.adapter.js'
 import { PixverseV7ProviderPayloadAdapter } from './pixverse-v7.adapter.js'
 import { HappyWanPrimeProviderPayloadAdapter } from './happy-wan-prime.adapter.js'
+import { HappyWanProviderPayloadAdapter } from './happy-wan.adapter.js'
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
 import { KlingO3VideoEditProviderPayloadAdapter } from './kling-o3-video-edit.adapter.js'
 import { MuseImage2ProviderPayloadAdapter } from './muse-image-2.adapter.js'
@@ -398,6 +399,37 @@ test('happywan prime adapter maps an end frame and a prime extend source', () =>
   assert.equal(edit.payload.duration, undefined)
   assert.equal(edit.payload.videoDurationSeconds, undefined)
   assert.equal(edit.meta?.mode, 'edit-video')
+})
+
+test('happywan adapter maps non-prime generate and edit without prime paths', () => {
+  const adapter = new HappyWanProviderPayloadAdapter()
+  const image = adapter.adapt(
+    context('happy-wan', 'alibaba/happy-wan/image-to-video', {
+      prompt: 'Hold',
+      image_url: 'https://cdn.example/start.png',
+      last_frame_url: 'https://cdn.example/end.png',
+      duration: 5,
+      resolution: '1080p',
+    }),
+  )
+  assert.equal(image.payload.start_image_url, 'https://cdn.example/start.png')
+  assert.equal(image.payload.end_image_url, 'https://cdn.example/end.png')
+  assert.equal(image.payload.hdr, undefined)
+
+  const edit = adapter.adapt(
+    context('happy-wan-edit', 'alibaba/happy-wan/edit-video', {
+      prompt: 'Clay',
+      video_url: 'https://cdn.example/source.mp4',
+      video_urls: ['https://cdn.example/extra.mp4'],
+      duration: 5,
+      videoDurationSeconds: 5,
+    }),
+  )
+  assert.equal(edit.payload.video_url, 'https://cdn.example/source.mp4')
+  assert.deepEqual(edit.payload.reference_video_urls, ['https://cdn.example/extra.mp4'])
+  assert.equal(edit.payload.duration, undefined)
+  assert.equal(adapter.canHandle(context('happy-wan-prime', 'alibaba/happy-wan/prime/text-to-video', {})), false)
+  assert.equal(adapter.canHandle(context('happy-wan-extend', 'alibaba/happy-wan/extend-video', {})), false)
 })
 
 test('kling 4.0 video edit adapter drops host asset ids', () => {

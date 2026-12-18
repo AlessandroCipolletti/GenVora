@@ -7,7 +7,7 @@ Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed
 - registry-move: 78
 - registry-stay: 35
 - registry-move-later: 0
-- registry-native: 11
+- registry-native: 13
 
 ## How a feature is classified
 
@@ -71,6 +71,8 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `happy-wan-prime` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan-prime.ts` | `packages/genvora/src/registry/features/happy-wan-prime.test.ts` | Authored in GenVora. Endpoints alibaba/happy-wan/prime/text-to-video, image-to-video, and reference-to-video. Quotes list price, not the temporary discount. |
 | `happy-wan-prime-extend` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan-prime-extend.ts` | `packages/genvora/src/registry/features/happy-wan-prime.test.ts` | Prime extend returns the new segment only and reaches 4K and 4K HDR. Source video is billed with the output. |
 | `happy-wan-prime-edit` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan-prime-edit.ts` | `packages/genvora/src/registry/features/happy-wan-prime.test.ts` | Prime edit follows the source length. Source and extra reference video are billed with the output. |
+| `happy-wan` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan.ts` | `packages/genvora/src/registry/features/happy-wan.test.ts` | Authored in GenVora. Endpoints alibaba/happy-wan/text-to-video, image-to-video, and reference-to-video. Up to 1080p. Reference video is billed at the output rate. |
+| `happy-wan-edit` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan-edit.ts` | `packages/genvora/src/registry/features/happy-wan.test.ts` | Non-Prime edit follows the source length. Output, source, and extra reference video share one per-second rate. |
 | `flux-3-1-video` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/flux-3-1-video.ts` | `packages/genvora/src/registry/features/flux-3-1-video.test.ts` | Authored in GenVora. Quality and fast text, image, and reference-to-video. Quotes list price, not the temporary discount. |
 | `flux-3-1-image` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/flux-3-1-image.ts` | `packages/genvora/src/registry/features/flux-3-1-image.test.ts` | Authored in GenVora. Quality and fast text-to-image and edit, with layout boxes and up to 10 references. |
 | `muse-image-2` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/muse-image-2.ts` | `packages/genvora/src/registry/features/muse-image-2.test.ts` | Authored in GenVora. Generate or edit with up to 10 reference images and exact output sizes. Each generated image is $0.01. |

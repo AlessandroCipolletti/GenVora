@@ -7,6 +7,7 @@ import { GrokImagineVideo15ProviderPayloadAdapter } from './grok-imagine-video-1
 import { GrokVideoProviderPayloadAdapter } from './grok-video.adapter.js'
 import { HappyHorseProviderPayloadAdapter } from './happy-horse.adapter.js'
 import { HappyWanExtendProviderPayloadAdapter } from './happy-wan-extend.adapter.js'
+import { HappyWanProviderPayloadAdapter } from './happy-wan.adapter.js'
 import { IdeogramV3ProviderPayloadAdapter } from './ideogram-v3.adapter.js'
 import { Kling26ProviderPayloadAdapter } from './kling-2-6.adapter.js'
 import { Kling30ProviderPayloadAdapter } from './kling-3-0.adapter.js'
@@ -55,6 +56,7 @@ const adapters: readonly ProviderPayloadAdapter[] = [
   new Kling45ProviderPayloadAdapter(),
   new PixverseV7ProviderPayloadAdapter(),
   new HappyWanPrimeProviderPayloadAdapter(),
+  new HappyWanProviderPayloadAdapter(),
   new Sora2ProviderPayloadAdapter(),
   new GrokVideoProviderPayloadAdapter(),
   new Seedance20ProviderPayloadAdapter(),
