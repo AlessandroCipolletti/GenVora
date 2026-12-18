@@ -253,7 +253,7 @@ test('createTestGenVora uses in-memory ports and Fal mock mode', () => {
   assert.equal(genvora.config.autoMigrate, false)
   assert.equal(genvora.config.queue.name, 'genvora')
   assert.equal(genvora.registry.getFeature('text-to-speech')?.featureId, 'text-to-speech')
-  assert.equal(genvora.registry.getFeature('translate-audio'), undefined)
+  assert.equal(genvora.registry.getFeature('text-split'), undefined)
   assert.equal(genvora.ports.billing, billing)
   assert.equal(genvora.ports.ingest, ingest)
   assert.equal(billing.debits.length, 0)

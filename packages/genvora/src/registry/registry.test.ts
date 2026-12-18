@@ -21,6 +21,7 @@ import {
   validateGenerationInput,
 } from './index.js'
 import { ANTHROPIC_CHAT_MODELS, anthropicMaxOutputTokens } from './direct/anthropic-models.js'
+import { resolveTranslateAudioBcp47 } from './direct/translate-audio.js'
 import {
   GEMINI_INLINE_SAFE_BYTES,
   GEMINI_MAX_AUDIOS,
@@ -54,6 +55,7 @@ const PLAN_ROUTES = new Set([
   'openai_transcription',
   'anthropic_messages',
   'gemini_generate_content',
+  'gemini_live_translate',
 ])
 const ELEVENLABS_OPERATIONS = new Set([
   'tts',
@@ -117,8 +119,8 @@ test('registry matches inventory move rows and omits stay rows', () => {
   const move = rows.filter((row) => row.disposition === 'move').map((row) => row.id)
   const stay = rows.filter((row) => row.disposition === 'stay').map((row) => row.id)
   const native = rows.filter((row) => row.disposition === 'native').map((row) => row.id)
-  assert.equal(move.length, 99)
-  assert.equal(stay.length, 14)
+  assert.equal(move.length, 100)
+  assert.equal(stay.length, 13)
   assert.equal(getFeature('gpt-5-4-mini')?.providerKind, 'openai')
   assert.equal(getFeature('gpt-5-4-mini')?.executionRoute, 'openai_chat')
   assert.equal(costInCredits('gpt-5-4-mini', { prompt: 'hello', reasoning: false }), 10)
@@ -223,7 +225,28 @@ test('registry matches inventory move rows and omits stay rows', () => {
     false,
   )
   assert.equal(validateGenerationInput('gemini-3-1-pro-multimodal', { prompt: 'x'.repeat(250_001) }).success, false)
-  for (const stayed of ['translate-audio', 'text-split']) {
+  assert.equal(costInCredits('translate-audio', { audioAssetId: 'clip' }), 3)
+  assert.equal(costInCredits('translate-audio', { audioAssetId: 'clip', audioDurationSeconds: 1 }), 12)
+  assert.equal(costInCredits('translate-audio', { audioAssetId: 'clip', audioDurationSeconds: 61 }), 24)
+  assert.equal(costInCredits('translate-audio', { audioAssetId: 'clip', audioDurationSeconds: 300 }), 60)
+  assert.equal(costInDollars('translate-audio', { audioAssetId: 'clip' }), 0)
+  assert.equal(costInDollars('translate-audio', { audioAssetId: 'clip', audioDurationSeconds: 60 }), 0.04)
+  assert.equal(costInDollars('translate-audio', { audioAssetId: 'clip', audioDurationSeconds: 300 }), 0.18)
+  assert.equal(getFeature('translate-audio')?.executionRoute, 'gemini_live_translate')
+  assert.equal(getFeature('translate-audio')?.getFalModelId({}), 'gemini-3.5-live-translate-preview')
+  assert.equal(validateGenerationInput('translate-audio', { audioAssetId: 'clip', audioDurationSeconds: 301 }).success, false)
+  assert.equal(validateGenerationInput('translate-audio', { audioAssetId: 'clip', targetLanguage: 'Not a language' }).success, false)
+  const translateDefaults = validateGenerationInput('translate-audio', { audioAssetId: 'clip' })
+  assert.equal(translateDefaults.success, true)
+  if (translateDefaults.success) {
+    const defaults = translateDefaults.data as { targetLanguage: string; echoTargetLanguage: boolean }
+    assert.equal(defaults.targetLanguage, 'English')
+    assert.equal(defaults.echoTargetLanguage, true)
+  }
+  assert.equal(resolveTranslateAudioBcp47('Chinese (Simplified)'), 'zh-Hans')
+  assert.equal(resolveTranslateAudioBcp47('Portuguese (Brazil)'), 'pt-BR')
+  assert.equal(validateGenerationInput('translate-audio', { audioAssetId: 'clip', audioDurationSeconds: 300 }).success, true)
+  for (const stayed of ['text-split']) {
     assert.equal(getFeature(stayed), undefined, stayed)
   }
   assert.equal(listFeatures().length, move.length + native.length)
@@ -282,7 +305,7 @@ test('registry matches inventory move rows and omits stay rows', () => {
     assert.ok(row, `${featureId} has no inventory row`)
     assert.notEqual(row?.disposition, 'stay', featureId)
   }
-  for (const stayed of ['translate-audio', 'cut-video', 'mute-video']) {
+  for (const stayed of ['text-split', 'cut-video', 'mute-video']) {
     assert.equal(Object.hasOwn(GENERATION_FEATURES, stayed), false, stayed)
     assert.equal(getFeature(stayed), undefined, stayed)
   }
@@ -304,7 +327,7 @@ test('getFeature returns moved features and omits stayed features', () => {
   if (!image || image.providerKind !== 'fal-webhook') assert.fail('nano-banana-pro')
   assert.equal(image.featureId, 'nano-banana-pro')
   assert.equal(image.executionRoute, 'fal_prepare_and_submit')
-  assert.equal(getFeature('translate-audio'), undefined)
+  assert.equal(getFeature('text-split'), undefined)
   const actor = getFeature('extract-actor')
   if (!actor || actor.providerKind !== 'fal-webhook') assert.fail('extract-actor')
   assert.equal(actor.getFalModelId({} as never), 'fal-ai/nano-banana-2/edit')
@@ -339,13 +362,13 @@ test('getFeature returns moved features and omits stayed features', () => {
 })
 
 test('validateGenerationInput returns a typed error for an unknown feature', () => {
-  const parsed = validateGenerationInput('translate-audio', {})
+  const parsed = validateGenerationInput('text-split', {})
   assert.equal(parsed.success, false)
   if (parsed.success) return
   assert.ok(parsed.error instanceof UnknownFeatureError)
   assert.equal(parsed.error.name, 'UnknownFeatureError')
   assert.equal(parsed.error.code, 'UNKNOWN_FEATURE')
-  assert.equal(parsed.error.featureId, 'translate-audio')
+  assert.equal(parsed.error.featureId, 'text-split')
 
   const invalid = validateGenerationInput('text-to-speech', {})
   assert.equal(invalid.success, false)
@@ -539,9 +562,9 @@ test('buildProviderRequest is pure and names the provider model', () => {
 
 test('unknown feature costs and requests throw UnknownFeatureError', () => {
   for (const call of [
-    () => costInCredits('translate-audio', {}),
-    () => costInDollars('translate-audio', {}),
-    () => buildProviderRequest('translate-audio', {}),
+    () => costInCredits('text-split', {}),
+    () => costInDollars('text-split', {}),
+    () => buildProviderRequest('text-split', {}),
   ]) {
     assert.throws(call, (error: unknown) => {
       assert.ok(error instanceof UnknownFeatureError)
@@ -549,6 +572,53 @@ test('unknown feature costs and requests throw UnknownFeatureError', () => {
       assert.equal(error.code, 'UNKNOWN_FEATURE')
       return true
     })
+  }
+})
+
+test('master plan direct providers are registered', () => {
+  const registered = [
+    ['gpt-6-astra', 'openai'],
+    ['gpt-6-1-sol', 'openai'],
+    ['gpt-6-luna', 'openai'],
+    ['gpt-5-5', 'openai'],
+    ['gpt-5-4-mini', 'openai'],
+    ['gpt-5-6-sol', 'openai'],
+    ['gpt-5-6-terra', 'openai'],
+    ['gpt-5-6-luna', 'openai'],
+    ['text-summary', 'openai'],
+    ['text-translate', 'openai'],
+    ['transcribe-captions', 'openai'],
+    ['claude-fable-5-1', 'anthropic'],
+    ['claude-opus-5-5', 'anthropic'],
+    ['claude-sonnet-5-5', 'anthropic'],
+    ['claude-haiku-5-5', 'anthropic'],
+    ['claude-haiku-4-5', 'anthropic'],
+    ['claude-sonnet-4-6', 'anthropic'],
+    ['claude-opus-4-8', 'anthropic'],
+    ['claude-fable-5', 'anthropic'],
+    ['gemini-4-argon', 'gemini'],
+    ['gemini-3-1-pro-multimodal', 'gemini'],
+    ['translate-audio', 'gemini'],
+  ] as const
+  for (const [id, provider] of registered) {
+    assert.equal(getFeature(id)?.providerKind, provider, id)
+  }
+  for (const stayed of [
+    'cut-video',
+    'cut-audio',
+    'mute-video',
+    'change-audio-speed',
+    'change-video-speed',
+    'extract-frame',
+    'extract-audio',
+    'audio-concatenation',
+    'video-editing-concatenation',
+    'text-split',
+    'text-concatenation',
+    'describe-video-scenes',
+    'plan-video-scenes',
+  ]) {
+    assert.equal(getFeature(stayed), undefined, stayed)
   }
 })
 

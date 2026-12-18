@@ -32,6 +32,7 @@ const PLACEHOLDER_JOB: Record<string, string> = {
   openai_transcription: GENVORA_JOB.openaiTranscribe,
   anthropic_messages: GENVORA_JOB.anthropicMessages,
   gemini_generate_content: GENVORA_JOB.geminiGenerate,
+  gemini_live_translate: GENVORA_JOB.geminiLiveTranslate,
 }
 
 export type ProcessSubmissionResult =
@@ -116,6 +117,10 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
   } catch (error) {
     const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
     return fail(input, context, 'ENRICH_FAILED', message)
+  }
+
+  if (feature.featureId === 'translate-audio' && !feature.generationInputSchema.safeParse(submissionInput).success) {
+    return fail(input, context, INPUT_INVALID, 'Stored generation input is invalid')
   }
 
   const charge = await chargeSubmission({

@@ -18,7 +18,7 @@ const FEATURE_TESTS = {
   worker: ['packages/genvora/test/worker-queue.test.ts'],
   'payvora-billing': ['packages/genvora/test/payvora-billing.test.ts', 'packages/genvora/test/billing.test.ts'],
   'anthropic-generation': ['packages/genvora/test/anthropic-messages.test.ts'],
-  'gemini-generation': ['packages/genvora/test/gemini-generate.test.ts'],
+  'gemini-generation': ['packages/genvora/test/gemini-generate.test.ts', 'packages/genvora/test/gemini-live-translate.test.ts'],
 }
 
 const REQUIRED_LLMS_LINKS = [

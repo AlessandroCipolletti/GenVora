@@ -11,14 +11,18 @@ import {
 import { getFeature } from '../../registry/index.js'
 import type { ProviderJobContext } from '../module.js'
 import { waitForGeminiFile, type GeminiContentPart, type GeminiGenerateClient } from './client.js'
+import { registerGeminiLiveJob } from './live-job.js'
+import type { GeminiLiveTranslateClient } from './live.js'
 
 const TERMINAL = new Set(['succeeded', 'failed', 'canceled', 'cancelled', 'skipped', 'error', 'failure'])
 
 export function registerGeminiJobs(
   ctx: ProviderJobContext,
   clientFor: (apiKey: string) => GeminiGenerateClient,
+  liveFor: (apiKey: string) => GeminiLiveTranslateClient,
 ): void {
   ctx.handlers.set(GENVORA_JOB.geminiGenerate, (job) => runGeminiGenerate(ctx, job, clientFor))
+  registerGeminiLiveJob(ctx, liveFor)
 }
 
 async function runGeminiGenerate(

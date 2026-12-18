@@ -103,6 +103,7 @@ import { TEXT_SUMMARY_FEATURE, TEXT_TRANSLATE_FEATURE } from './direct/text-oper
 import { TRANSCRIBE_CAPTIONS_FEATURE } from './direct/transcribe-captions.js'
 import { ANTHROPIC_CHAT_FEATURES } from './direct/anthropic-models.js'
 import { GEMINI_MULTIMODAL_FEATURES } from './direct/gemini-models.js'
+import { TRANSLATE_AUDIO_FEATURE } from './direct/translate-audio.js'
 
 /**
  * Moved generation features only. Keys are the same feature ids as the host.
@@ -221,6 +222,7 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'claude-fable-5': ANTHROPIC_CHAT_FEATURES['claude-fable-5'] as unknown as GenerationFeatureConfig,
   'gemini-3-1-pro-multimodal': GEMINI_MULTIMODAL_FEATURES['gemini-3-1-pro-multimodal'] as unknown as GenerationFeatureConfig,
   'gemini-4-argon': GEMINI_MULTIMODAL_FEATURES['gemini-4-argon'] as unknown as GenerationFeatureConfig,
+  'translate-audio': TRANSLATE_AUDIO_FEATURE,
 }
 
 export function getFeature(

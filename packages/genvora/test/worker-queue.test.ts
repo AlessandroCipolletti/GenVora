@@ -62,6 +62,7 @@ test('job names are the genvora prefixed constants', () => {
   assert.equal(GENVORA_JOB.openaiTranscribe, 'genvora.openai.transcribe')
   assert.equal(GENVORA_JOB.anthropicMessages, 'genvora.anthropic.messages')
   assert.equal(GENVORA_JOB.geminiGenerate, 'genvora.gemini.generate')
+  assert.equal(GENVORA_JOB.geminiLiveTranslate, 'genvora.gemini.live-translate')
   for (const name of Object.values(GENVORA_JOB)) {
     assert.match(name, /^genvora\.(fal|prep|elevenlabs|openai|anthropic|gemini)\./)
     assert.notEqual(name, FILEVORA_PROCESSING_QUEUE)

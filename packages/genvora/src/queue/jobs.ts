@@ -23,6 +23,7 @@ export const GENVORA_JOB = {
   openaiTranscribe: 'genvora.openai.transcribe',
   anthropicMessages: 'genvora.anthropic.messages',
   geminiGenerate: 'genvora.gemini.generate',
+  geminiLiveTranslate: 'genvora.gemini.live-translate',
 } as const
 
 export type GenVoraJobName = (typeof GENVORA_JOB)[keyof typeof GENVORA_JOB]

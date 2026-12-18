@@ -436,6 +436,7 @@ export type ExecutionRoute =
   | 'openai_transcription'
   | 'anthropic_messages'
   | 'gemini_generate_content'
+  | 'gemini_live_translate'
 
 export type PipelineStep =
   | { kind: 'extract-audio' }
@@ -486,7 +487,7 @@ type AnthropicProvider = {
 
 type GeminiProvider = {
   providerKind: 'gemini'
-  executionRoute: 'gemini_generate_content'
+  executionRoute: 'gemini_generate_content' | 'gemini_live_translate'
 }
 
 export type GenerationFeatureConfig<

@@ -171,7 +171,7 @@ test('unknown feature fails the subject and writes no provider request', async (
   const ports = createMemoryPorts()
   const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
   ports.submissions.subjects.set('subject-unknown', {
-    featureId: 'translate-audio',
+    featureId: 'text-split',
     status: 'pending',
     input: {},
     accountId: 'acct-1',

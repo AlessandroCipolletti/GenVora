@@ -138,7 +138,6 @@ const requiredStay = [
   'cut-audio',
   'describe-video-scenes',
   'plan-video-scenes',
-  'translate-audio',
 ]
 
 for (const featureId of requiredStay) {
@@ -401,7 +400,7 @@ for (const featureId of registryIds) {
   if (!row) fail(`Registry featureId ${featureId} has no inventory row`)
   else if (row.disposition === 'stay') fail(`Stayed feature ${featureId} is exported from the registry`)
 }
-for (const featureId of ['translate-audio', 'cut-video', 'cut-audio', 'mute-video']) {
+for (const featureId of ['text-split', 'cut-video', 'cut-audio', 'mute-video']) {
   if (registryIdSet.has(featureId)) fail(`Stayed feature ${featureId} is exported from the registry`)
 }
 for (const row of featureRows) {

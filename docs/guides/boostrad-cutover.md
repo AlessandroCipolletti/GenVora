@@ -76,8 +76,8 @@ Do not delete `apps/backend/src/generation/generation.service.ts`. It is the Nes
 
 Keep these. They are not GenVora:
 
-- LLM handlers that are not registered yet. OpenAI chat, summary, translate, and caption transcription are on `genvora/openai`. Anthropic chat is on `genvora/anthropic`. `gemini-4-argon` and `gemini-3-1-pro-multimodal` are on `genvora/gemini`. Keep Gemini Live translate (`translate-audio` and the Live session in `gemini.service.ts`) in the host.
-- `translate-audio`, `text-concatenation`, `text-split`
+- LLM handlers that are not registered yet. OpenAI chat, summary, translate, and caption transcription are on `genvora/openai`. Anthropic chat is on `genvora/anthropic`. `gemini-4-argon`, `gemini-3-1-pro-multimodal`, and `translate-audio` are on `genvora/gemini`. Leave the host handlers in place until the parent calls GenVora. Do not delete them in this repository.
+- `text-concatenation`, `text-split`
 - Local FFmpeg tools: cut, mute, concat, extract-frame, extract-audio, change-audio-speed, change-video-speed
 - Remotion, Twelve Labs, Video Intelligence (`describe-video-scenes`, `plan-video-scenes`)
 - Voice catalog and workspace key crypto: `apps/backend/src/voices/voices.service.ts`, `elevenlabs-platform-voices-sync`, `apps/backend/src/workspaces/elevenlabs-api-key-crypto.service.ts`

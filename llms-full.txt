@@ -16,7 +16,8 @@ GenVora does not store assets. The ingest port receives a provider URL or text. 
 - Providers are optional modules. Registered OpenAI chat started with `gpt-5-4-mini`. adr/0008-provider-modules.md.
 - The rest of the OpenAI chat catalog, plus summary, translate, and caption transcription, is on `genvora/openai`. adr/0009-openai-catalog.md.
 - The Anthropic chat catalog is on `genvora/anthropic`. adr/0010-anthropic-catalog.md.
-- `gemini-3-1-pro-multimodal` and `gemini-4-argon` are on `genvora/gemini`. Gemini Live translate stays in the host. adr/0011-gemini-multimodal.md.
+- `gemini-3-1-pro-multimodal` and `gemini-4-argon` are on `genvora/gemini`. adr/0011-gemini-multimodal.md.
+- `translate-audio` is on `genvora/gemini`. FFmpeg edits, local text tools, and Video Intelligence stay in the host. adr/0012-gemini-live-translate.md.
 
 ## Install
 

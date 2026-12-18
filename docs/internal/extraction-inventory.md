@@ -4,8 +4,8 @@ This is the step 01 map for later ports. It does not copy TypeScript.
 
 Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed once. Surfaces that are not registry keys are in the source-file tables.
 
-- registry-move: 99
-- registry-stay: 14
+- registry-move: 100
+- registry-stay: 13
 - registry-move-later: 0
 - registry-native: 13
 
@@ -15,7 +15,7 @@ Open `libs/shared/src/generation/registry.ts` and `processGenerationSubmission` 
 
 Move when the runtime calls Fal (`submitWithWebhook` or a Fal model id) or ElevenLabs (`ELEVENLABS_API_KEY` or `api.elevenlabs.io/v1`).
 
-Stay when the runtime is local FFmpeg, a local text tool, Gemini Live translate, a direct Gemini, Anthropic, or OpenAI call that is not registered here, Remotion, or Twelve Labs / Video Intelligence. A registered OpenAI chat, summary, translate, or caption model is move with provider `openai`. A registered Anthropic chat model is move with provider `anthropic`. A registered Gemini multimodal model is move with provider `gemini`. `gemini-omni-flash` stays a Fal feature.
+Stay when the runtime is local FFmpeg, a local text tool, a direct Gemini, Anthropic, or OpenAI call that is not registered here, Remotion, or Twelve Labs / Video Intelligence. A registered OpenAI chat, summary, translate, or caption model is move with provider `openai`. A registered Anthropic chat model is move with provider `anthropic`. A registered Gemini multimodal or Live translate model is move with provider `gemini`. `gemini-omni-flash` stays a Fal feature.
 
 Default is move. A host FFmpeg step that feeds Fal or ElevenLabs is a pipeline step on the move row, not a reason to defer the feature. Step 08 ports the transcribe-video pipeline (extract audio, then ElevenLabs Scribe). Step 09 ports extract-actor frame prep before Fal, plus provider-fit, video split, image-to-lip-sync chunking, and HeyGen lip-sync duration match. This inventory has no move-later registry keys.
 
@@ -126,7 +126,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `claude-fable-5` | move | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-fable-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic chat. GenVora enqueues `genvora.anthropic.messages`. Quote is 50 credits, doubled when reasoning is on. |
 | `text-to-speech` | move | elevenlabs | audio | none | named-job:text-to-speech:generate | `libs/shared/src/generation/features/text-to-speech.ts` | `libs/shared/src/generation/features/text-to-speech-pricing.test.ts` | Submission rejects and names text-to-speech:generate. Launch enqueues that job, which calls ElevenLabs /v1/text-to-speech. When speed is not 1, the job then enqueues audio:apply-playback-speed. Step 08 uses MediaPort applyAudioSpeed for that step. |
 | `speech-to-speech` | move | elevenlabs | audio | none | named-job:speech-to-speech:generate | `libs/shared/src/generation/features/speech-to-speech.ts` | - | Submission rejects and names speech-to-speech:generate. Launch enqueues that job, which calls ElevenLabs /v1/speech-to-speech. When speed is not 1, the job then enqueues audio:apply-playback-speed. Step 08 uses MediaPort applyAudioSpeed for that step. |
-| `translate-audio` | stay | gemini | audio | none | named-job:gemini:translate-audio | `libs/shared/src/generation/features/translate-audio.ts` | `libs/shared/src/generation/features/translate-audio.test.ts` | Direct Gemini live translate. Submission rejects and names this job. |
+| `translate-audio` | move | gemini | audio | none | named-job:gemini:translate-audio | `libs/shared/src/generation/features/translate-audio.ts` | `libs/shared/src/generation/features/translate-audio.test.ts` | Direct Gemini Live translate. GenVora enqueues `genvora.gemini.live-translate`. Credits are 12 per minute, minimum 3. Source audio is capped at 300 seconds. |
 | `change-voice` | move | elevenlabs | video | none | named-job:change-voice:generate | `libs/shared/src/generation/features/change-voice.ts` | - | Submission rejects and names change-voice:generate. Pipeline: extract audio, ElevenLabs speech-to-speech, mux the result onto the video. Step 08 ports that handler. The mux is not split, fit, or chunk. |
 | `text-summary` | move | openai | text | none | named-job:text-summary:generate | `libs/shared/src/generation/features/text-summary.ts` | - | Direct OpenAI. GenVora enqueues `genvora.openai.chat` with the summary preset on `gpt-5.4-mini`. Flat 10 credits. Token USD is audit on the log and does not change the debit. |
 | `text-translate` | move | openai | text | none | named-job:text-translate:generate | `libs/shared/src/generation/features/text-translate.ts` | - | Direct OpenAI. GenVora enqueues `genvora.openai.chat` with the translate preset on `gpt-5.4-mini`. Target language is an input. Flat 10 credits. |
@@ -192,7 +192,7 @@ Feature modules for registry keys are in the table above. Registry move sources 
 | move | 02 | `libs/shared/src/generation/features/kling-4-0-pricing.ts` | packages/genvora/src/registry/features/kling-4-0-pricing.ts | Shared pricing helpers. |
 | move | 02 | `libs/shared/src/generation/features/kling-4-0-reference-media.ts` | packages/genvora/src/registry/features/kling-4-0-reference-media.ts | Reference-clip rules. |
 | move | 02 | `libs/shared/src/generation/features/bria-video-matting-shared.ts` | packages/genvora/src/registry/features/bria-video-matting-shared.ts | Split and fit rules for both Bria video features. |
-| move | 02 | `libs/shared/src/generation/features/elevenlabs-scribe-shared.ts` | packages/genvora/src/registry/features/elevenlabs-scribe-shared.ts | Also imported by translate-audio, which stays. Leave a host copy until that import is split. |
+| move | 02 | `libs/shared/src/generation/features/elevenlabs-scribe-shared.ts` | packages/genvora/src/registry/features/elevenlabs-scribe-shared.ts | The host translate-audio file still imports this until that handler is retired. Leave the host copy. |
 | move | 02 | `libs/shared/src/generation/features/scene-type-definitions.ts` | packages/genvora/src/registry/features/scene-type-definitions.ts | Needed by describe-scene and classify-scene. Also imported by describe-video-scenes, which stays. Leave a host copy until that import is split. |
 | move | 02 | `libs/shared/src/generation/sceneTypeDefinitions.test.ts` | packages/genvora/src/registry/sceneTypeDefinitions.test.ts | Test for the scene-type helper. |
 | stay | - | `libs/shared/src/generation/features/openai-llm-common.ts` | - | OpenAI LLM nodes stay. |
@@ -302,7 +302,7 @@ Feature modules for registry keys are in the table above. Registry move sources 
 | stay | - | `apps/backend/src/generation/openai-llm.service.ts` | - | Direct OpenAI LLM client. |
 | stay | - | `apps/backend/src/generation/anthropic-llm.service.ts` | - | Host Anthropic client. GenVora posts from genvora/anthropic. |
 | stay | - | `apps/backend/src/jobs/handlers/gemini-multimodal-generate.handler.ts` | - | gemini:multimodal-generate. |
-| stay | - | `apps/backend/src/jobs/handlers/gemini-translate-audio.handler.ts` | - | gemini:translate-audio. |
+| stay | - | `apps/backend/src/jobs/handlers/gemini-translate-audio.handler.ts` | - | Host job remains until the parent calls GenVora. The registry feature runs on genvora.gemini.live-translate. |
 | stay | - | `apps/backend/src/jobs/handlers/openai-llm-generate.handler.ts` | - | openai-llm-generate. |
 | stay | - | `apps/backend/src/jobs/handlers/anthropic-llm-generate.handler.ts` | - | anthropic-llm-generate. |
 | stay | - | `apps/backend/src/jobs/handlers/text-summary-generate.handler.ts` | - | text-summary:generate. |
