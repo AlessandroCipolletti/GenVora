@@ -12,23 +12,23 @@ This repository is already named GenVora. Use this list when you add product beh
 
 ## 2. Manifest
 
-- [x] `docs/agents/capabilities.json` matches `packages/genvora/capabilities.json` (`pnpm manifest:check`). Only `core` is present, and it is not tested. The checker encodes that contract. Update `scripts/manifest-check.mjs` when a later step adds a feature.
-- [ ] Add `docs/agents/host-integration.md` and grow `llms.txt` as the SDK grows.
+- [x] `docs/agents/capabilities.json` matches `packages/genvora/capabilities.json` (`pnpm manifest:check`). Tested features include `core`, registry, Fal, ElevenLabs, logs, worker, Payvora billing, and the OpenAI, Anthropic, and Gemini generation features. The checker encodes that contract. Update `scripts/manifest-check.mjs` when a later step adds a feature.
+- [x] `docs/agents/host-integration.md` and `llms.txt` describe the host install. Grow them when the public surface grows.
 
 ## 3. Tooling
 
 - [x] `pnpm run ci` — static gate, no tests.
-- [x] `pnpm run verify` runs `ci`, the package tests, the release-script tests, and the recipes stub.
-- [ ] Add generation tests to `pnpm run verify` when that behavior exists.
+- [x] `pnpm run verify` runs `ci`, the package tests, the release-script tests, and the recipes.
+- [x] Generation tests run inside `pnpm run verify`.
 - [x] `.husky/pre-commit` → `pnpm run ci`.
 - [x] `.github/workflows/ci.yml` → `pnpm run ci` on `main` / PR.
 - [x] `.github/workflows/monthly.yml` → `pnpm run verify`.
 
 ## 4. Code
 
-- [ ] Replace the stub exports under `packages/genvora/src/` with real generation behavior.
-- [ ] Extend `packages/genvora/test/*.test.ts`.
-- [ ] Replace `scripts/recipes.mjs` with real recipes.
+- [x] `packages/genvora/src/` serves Fal, ElevenLabs, and the direct provider jobs. It is not a stub.
+- [x] `packages/genvora/test/*.test.ts` covers those jobs.
+- [x] `scripts/recipes.mjs` runs the advertised mock recipes.
 
 ## 5. GitHub
 

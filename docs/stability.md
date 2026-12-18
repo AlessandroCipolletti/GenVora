@@ -1,6 +1,6 @@
 # Stability
 
-Public surface for 1.x, once a 1.x version exists. The package version is still `0.0.0`. Until 1.0, fields can change. The names below are the contract agents should code against.
+Public surface for 1.x, once a 1.x version exists. The package version is `0.0.1-rc.0`. Until 1.0, fields can change. The names below are the contract agents should code against.
 
 ## Exports
 

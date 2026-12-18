@@ -2,7 +2,7 @@
 
 Navigation index for coding agents. This file is not a capability claim. Capabilities and tests win over prose. Trust [docs/agents/capabilities.json](docs/agents/capabilities.json) and the allowlisted tests. Do not mark a feature tested unless that file says `tested`.
 
-GenVora is a headless SDK for Fal.ai and ElevenLabs generation. There is no GenVora account and no hosted control plane. It does not store assets. It does not open a second Redis. The queue name is `genvora`.
+GenVora is a headless SDK for Fal.ai, ElevenLabs, and direct OpenAI, Anthropic, and Gemini generation. The package version is `0.0.1-rc.0`. There is no GenVora account and no hosted control plane. It does not store assets. It does not open a second Redis. The queue name is `genvora`. `genvora mcp` looks up the manifest, doctor, and features. It does not submit a generation. The optional peer is `@modelcontextprotocol/server`.
 
 Contributors run `pnpm run verify` before claiming a release. That command is the pre-release check: ci, package tests, release-script tests, and recipes. `pnpm release` is maintainer-only.
 

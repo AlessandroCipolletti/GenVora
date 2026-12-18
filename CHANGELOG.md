@@ -2,7 +2,16 @@
 
 ## Unreleased
 
-- GenVora library skeleton. Package name genvora. No generation behavior yet.
+- Fal and ElevenLabs keys are optional. OpenAI, Anthropic, and Gemini load as separate provider modules, including Live `translate-audio`.
+- Extraction inventory passes on a clean clone. The sibling source cross-check runs only when that checkout is present.
+- The Payvora billing adapter forwards debit metadata, including `billableCharacterCount`.
+- `genvora doctor` always probes ffmpeg. Recipes skip that probe through `doctorCli` when the binary is missing.
+
+## 0.0.1-rc.0 - 2026-12-17
+
+- First release candidate. Fal and ElevenLabs generation, generation logs, the worker, and optional Payvora billing. This is not a skeleton.
+- `genvora manifest` prints the capability manifest. `genvora features list` prints `featureId`, `providerKind`, `executionRoute`, and `costFunction`.
+- `genvora mcp` serves `manifest_lookup`, `doctor`, and `feature_lookup`. It does not submit a generation. The optional peer is `@modelcontextprotocol/server`. A missing peer exits `MCP_PEER_MISSING`.
 
 ## 0.0.0 - 2026-03-20
 
