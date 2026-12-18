@@ -24,7 +24,7 @@ export class MinimaxH3MaxProviderPayloadAdapter implements ProviderPayloadAdapte
       context.feature.featureId === 'minimax-h3' ||
       context.feature.featureId === 'minimax-h3-max' ||
       context.feature.featureId === 'minimax-h3-max-turbo' ||
-      context.modelId.includes('minimax/h3')
+      (context.modelId.includes('minimax/h3') && !context.modelId.includes('/recast'))
     )
   }
 

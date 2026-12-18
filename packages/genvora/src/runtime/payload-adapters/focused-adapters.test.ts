@@ -22,6 +22,7 @@ import { HappyWanPrimeProviderPayloadAdapter } from './happy-wan-prime.adapter.j
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
 import { KlingO3VideoEditProviderPayloadAdapter } from './kling-o3-video-edit.adapter.js'
 import { MuseImage2ProviderPayloadAdapter } from './muse-image-2.adapter.js'
+import { RecastProviderPayloadAdapter } from './recast.adapter.js'
 import { PassthroughProviderPayloadAdapter } from './passthrough.adapter.js'
 import { QwenImage2ProviderPayloadAdapter } from './qwen-image-2.adapter.js'
 import { RecraftV41ProProviderPayloadAdapter } from './recraft-v41-pro.adapter.js'
@@ -329,6 +330,26 @@ test('muse image 2 adapter keeps edit urls and an exact size', () => {
   assert.equal(edit.payload.referenceImageAssetIds, undefined)
   assert.deepEqual(edit.payload.image_size, { width: 2560, height: 1792 })
   assert.equal(adapter.canHandle(context('muse-video-2', 'meta/muse-video-2/text-to-video', {})), false)
+})
+
+test('recast adapter names reference photos and drops billing fields', () => {
+  const adapter = new RecastProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('recast-pro', 'fal-ai/recast-pro', {
+      prompt: '  ',
+      video_url: 'https://cdn.example/clip.mp4',
+      image_urls: ['https://cdn.example/a.png'],
+      videoDurationSeconds: 10,
+      shotCount: 2,
+      resolution: '720p',
+    }),
+  )
+  assert.equal(result.payload.video_url, 'https://cdn.example/clip.mp4')
+  assert.deepEqual(result.payload.reference_image_urls, ['https://cdn.example/a.png'])
+  assert.equal(result.payload.prompt, undefined)
+  assert.equal(result.payload.videoDurationSeconds, undefined)
+  assert.equal(result.payload.shotCount, undefined)
+  assert.equal(adapter.canHandle(context('minimax-h3-max', 'minimax/h3-max/text-to-video', {})), false)
 })
 
 test('happywan prime adapter maps an end frame and a prime extend source', () => {

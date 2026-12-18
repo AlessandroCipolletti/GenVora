@@ -7,7 +7,7 @@ Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed
 - registry-move: 78
 - registry-stay: 35
 - registry-move-later: 0
-- registry-native: 8
+- registry-native: 10
 
 ## How a feature is classified
 
@@ -73,6 +73,8 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `flux-3-1-video` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/flux-3-1-video.ts` | `packages/genvora/src/registry/features/flux-3-1-video.test.ts` | Authored in GenVora. Quality and fast text, image, and reference-to-video. Quotes list price, not the temporary discount. |
 | `flux-3-1-image` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/flux-3-1-image.ts` | `packages/genvora/src/registry/features/flux-3-1-image.test.ts` | Authored in GenVora. Quality and fast text-to-image and edit, with layout boxes and up to 10 references. |
 | `muse-image-2` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/muse-image-2.ts` | `packages/genvora/src/registry/features/muse-image-2.test.ts` | Authored in GenVora. Generate or edit with up to 10 reference images and exact output sizes. Each generated image is $0.01. |
+| `recast-pro` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/recast-pro.ts` | `packages/genvora/src/registry/features/recast.test.ts` | Authored in GenVora. Replaces one or two people from up to 10 photos. Source video is 5 to 45 seconds. |
+| `h3-max-recast` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/h3-max-recast.ts` | `packages/genvora/src/registry/features/recast.test.ts` | Authored in GenVora. Replaces people from up to 4 photos. Bills output seconds plus input-video tokens. |
 | `grok-imagine-video-1-5` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/grok-imagine-video-1-5.ts` | `libs/shared/src/generation/features/grok-imagine-video-1-5.test.ts` | - |
 | `seedance-1-5` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/seedance-1-5.ts` | `libs/shared/src/generation/features/fal-model-batch.test.ts` | - |
 | `reve-2-1` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/reve-2-1.ts` | `libs/shared/src/generation/features/fal-model-batch.test.ts` | - |

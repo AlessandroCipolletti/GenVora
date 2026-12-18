@@ -39,6 +39,15 @@ test('MiniMax adapter renames reference urls and allows an end frame alone', () 
   assert.equal(endOnly.payload.image_url, undefined)
   assert.equal(endOnly.payload.end_image_url, 'https://cdn.example/end.png')
   assert.equal(endOnly.payload.aspect_ratio, undefined)
+  assert.equal(
+    adapter.canHandle({
+      feature: { featureId: 'h3-max-recast' } as GenerationFeatureConfig,
+      modelId: 'minimax/h3-max/recast',
+      input: {},
+      payload: {},
+    }),
+    false,
+  )
 })
 
 test('Reve adapter uses image_url for edit and image_urls for remix', () => {

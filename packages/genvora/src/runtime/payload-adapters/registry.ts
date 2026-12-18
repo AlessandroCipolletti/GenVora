@@ -18,6 +18,7 @@ import { HappyWanPrimeProviderPayloadAdapter } from './happy-wan-prime.adapter.j
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
 import { KlingO3VideoEditProviderPayloadAdapter } from './kling-o3-video-edit.adapter.js'
 import { MinimaxH3MaxProviderPayloadAdapter } from './minimax-h3-max.adapter.js'
+import { RecastProviderPayloadAdapter } from './recast.adapter.js'
 import { MuseImage2ProviderPayloadAdapter } from './muse-image-2.adapter.js'
 import { MuseVideo2ProviderPayloadAdapter } from './muse-video-2.adapter.js'
 import { MuseVideo2ExtendProviderPayloadAdapter } from './muse-video-2-extend.adapter.js'
@@ -70,6 +71,7 @@ const adapters: readonly ProviderPayloadAdapter[] = [
   new KlingO3VideoEditProviderPayloadAdapter(),
   new Kling40VideoEditProviderPayloadAdapter(),
   new GeminiOmniFlashProviderPayloadAdapter(),
+  new RecastProviderPayloadAdapter(),
   new MinimaxH3MaxProviderPayloadAdapter(),
   passthrough,
 ]

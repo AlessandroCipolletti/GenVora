@@ -34,6 +34,8 @@ import { HAPPY_WAN_PRIME_EXTEND_FEATURE } from './features/happy-wan-prime-exten
 import { FLUX_31_VIDEO_FEATURE } from './features/flux-3-1-video.js'
 import { FLUX_31_IMAGE_FEATURE } from './features/flux-3-1-image.js'
 import { MUSE_IMAGE_2_FEATURE } from './features/muse-image-2.js'
+import { RECAST_PRO_FEATURE } from './features/recast-pro.js'
+import { H3_MAX_RECAST_FEATURE } from './features/h3-max-recast.js'
 import { GROK_IMAGINE_VIDEO_15_FEATURE } from './features/grok-imagine-video-1-5.js'
 import { SEEDANCE_15_FEATURE } from './features/seedance-1-5.js'
 import { REVE_21_FEATURE } from './features/reve-2-1.js'
@@ -126,6 +128,8 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'flux-3-1-video': FLUX_31_VIDEO_FEATURE as unknown as GenerationFeatureConfig,
   'flux-3-1-image': FLUX_31_IMAGE_FEATURE as unknown as GenerationFeatureConfig,
   'muse-image-2': MUSE_IMAGE_2_FEATURE as unknown as GenerationFeatureConfig,
+  'recast-pro': RECAST_PRO_FEATURE as unknown as GenerationFeatureConfig,
+  'h3-max-recast': H3_MAX_RECAST_FEATURE as unknown as GenerationFeatureConfig,
   'grok-imagine-video-1-5': GROK_IMAGINE_VIDEO_15_FEATURE as unknown as GenerationFeatureConfig,
   'seedance-1-5': SEEDANCE_15_FEATURE as unknown as GenerationFeatureConfig,
   'reve-2-1': REVE_21_FEATURE as unknown as GenerationFeatureConfig,
