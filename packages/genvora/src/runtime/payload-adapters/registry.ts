@@ -30,6 +30,7 @@ import { Reve21ProviderPayloadAdapter } from './reve-2-1.adapter.js'
 import { Seedance15ProviderPayloadAdapter } from './seedance-1-5.adapter.js'
 import { Seedance20ProviderPayloadAdapter } from './seedance-2-0.adapter.js'
 import { Seedance25ProviderPayloadAdapter } from './seedance-2-5.adapter.js'
+import { Seedance26ProviderPayloadAdapter } from './seedance-2-6.adapter.js'
 import { Seedream45ProviderPayloadAdapter } from './seedream-4-5.adapter.js'
 import { Seedream5LiteProviderPayloadAdapter } from './seedream-5-lite.adapter.js'
 import { Seedream5ProProviderPayloadAdapter } from './seedream-5-pro.adapter.js'
@@ -61,6 +62,7 @@ const adapters: readonly ProviderPayloadAdapter[] = [
   new GrokVideoProviderPayloadAdapter(),
   new Seedance20ProviderPayloadAdapter(),
   new Seedance25ProviderPayloadAdapter(),
+  new Seedance26ProviderPayloadAdapter(),
   new MuseImage2ProviderPayloadAdapter(),
   new MuseVideo2ProviderPayloadAdapter(),
   new MuseVideo2ExtendProviderPayloadAdapter(),

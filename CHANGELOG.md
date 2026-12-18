@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Seedance 2.6 is a Fal video feature. Text, start-frame, and reference inputs select different endpoints. Credits follow Fal's token rates, including reference-video seconds.
 - Fal and ElevenLabs keys are optional. OpenAI, Anthropic, and Gemini load as separate provider modules, including Live `translate-audio`.
 - Extraction inventory passes on a clean clone. The sibling source cross-check runs only when that checkout is present.
 - The Payvora billing adapter forwards debit metadata, including `billableCharacterCount`.

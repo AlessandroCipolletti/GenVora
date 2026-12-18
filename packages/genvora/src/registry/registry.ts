@@ -50,6 +50,7 @@ import { SEEDANCE_20_FEATURE } from './features/seedance-2-0.js'
 import { SEEDANCE_20_MINI_FEATURE } from './features/seedance-2-0-mini.js'
 import { SEEDANCE_25_FEATURE } from './features/seedance-2-5.js'
 import { SEEDANCE_25_FLASH_FEATURE } from './features/seedance-2-5-flash.js'
+import { SEEDANCE_26_FEATURE } from './features/seedance-2-6.js'
 import { MUSE_VIDEO_2_FEATURE } from './features/muse-video-2.js'
 import { MUSE_VIDEO_2_EXTEND_FEATURE } from './features/muse-video-2-extend.js'
 import { HAPPY_HORSE_FEATURE } from './features/happy-horse.js'
@@ -162,6 +163,7 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'seedance-2-0-mini': SEEDANCE_20_MINI_FEATURE as unknown as GenerationFeatureConfig,
   'seedance-2-5': SEEDANCE_25_FEATURE as unknown as GenerationFeatureConfig,
   'seedance-2-5-flash': SEEDANCE_25_FLASH_FEATURE as unknown as GenerationFeatureConfig,
+  'seedance-2-6': SEEDANCE_26_FEATURE as unknown as GenerationFeatureConfig,
   'muse-video-2': MUSE_VIDEO_2_FEATURE as unknown as GenerationFeatureConfig,
   'muse-video-2-extend': MUSE_VIDEO_2_EXTEND_FEATURE as unknown as GenerationFeatureConfig,
   'happy-horse': HAPPY_HORSE_FEATURE as unknown as GenerationFeatureConfig,

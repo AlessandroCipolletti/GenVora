@@ -29,6 +29,7 @@ import { QwenImage2ProviderPayloadAdapter } from './qwen-image-2.adapter.js'
 import { RecraftV41ProProviderPayloadAdapter } from './recraft-v41-pro.adapter.js'
 import { Seedance20ProviderPayloadAdapter } from './seedance-2-0.adapter.js'
 import { Seedance25ProviderPayloadAdapter } from './seedance-2-5.adapter.js'
+import { Seedance26ProviderPayloadAdapter } from './seedance-2-6.adapter.js'
 import { Seedream45ProviderPayloadAdapter } from './seedream-4-5.adapter.js'
 import { Seedream5LiteProviderPayloadAdapter } from './seedream-5-lite.adapter.js'
 import { Seedream5ProProviderPayloadAdapter } from './seedream-5-pro.adapter.js'
@@ -510,6 +511,25 @@ test('seedance 2.0 adapter renames the end frame', () => {
   assert.equal(result.payload.last_frame_url, undefined)
   assert.equal(result.payload.first_frame_url, undefined)
   assert.equal(result.payload.image_url, 'https://cdn.example/start.png')
+})
+
+test('seedance 2.6 adapter renames the end frame and drops billing fields', () => {
+  const adapter = new Seedance26ProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('seedance-2-6', 'bytedance/seedance-2.6/image-to-video', {
+      prompt: 'Move',
+      image_url: 'https://cdn.example/start.png',
+      last_frame_url: 'https://cdn.example/end.png',
+      first_frame_url: 'https://cdn.example/start.png',
+      referenceVideoTotalDurationSeconds: 8,
+    }),
+  )
+  assert.equal(result.payload.end_image_url, 'https://cdn.example/end.png')
+  assert.equal(result.payload.last_frame_url, undefined)
+  assert.equal(result.payload.first_frame_url, undefined)
+  assert.equal(result.payload.image_url, 'https://cdn.example/start.png')
+  assert.equal(result.payload.referenceVideoTotalDurationSeconds, undefined)
+  assert.equal(adapter.canHandle(context('other', 'fal-ai/other', {})), false)
 })
 
 test('seedance 2.5 adapter renames the end frame', () => {

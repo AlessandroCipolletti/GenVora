@@ -7,7 +7,7 @@ Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed
 - registry-move: 100
 - registry-stay: 13
 - registry-move-later: 0
-- registry-native: 13
+- registry-native: 14
 
 ## How a feature is classified
 
@@ -89,6 +89,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `seedance-2-0-mini` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/seedance-2-0-mini.ts` | `libs/shared/src/generation/features/seedance-2-0-mini.test.ts` | - |
 | `seedance-2-5` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/seedance-2-5.ts` | `libs/shared/src/generation/features/seedance-2-5.test.ts` | - |
 | `seedance-2-5-flash` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/seedance-2-5-flash.ts` | `libs/shared/src/generation/features/seedance-2-5-flash.test.ts` | - |
+| `seedance-2-6` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/seedance-2-6.ts` | `packages/genvora/src/registry/features/seedance-2-6.test.ts` | Authored in GenVora. Endpoints bytedance/seedance-2.6/text-to-video, image-to-video, and reference-to-video. Quotes Fal token rates. A reference video bills input plus output seconds at the lower token rate. |
 | `muse-video-2` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/muse-video-2.ts` | `libs/shared/src/generation/features/muse-video-2.test.ts` | Fal text, image, reference, and video routes. Reference clip length is validated, not split or fit. |
 | `muse-video-2-extend` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/muse-video-2-extend.ts` | `libs/shared/src/generation/features/muse-video-2-extend.test.ts` | Fal continue-video. Source clip must be at least 4 seconds. The provider uses at most the last 30 seconds and bills that source time. Output is the new clip only. Not split or fit. |
 | `happy-horse` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/happy-horse.ts` | `libs/shared/src/generation/features/happy-horse.test.ts` | - |
