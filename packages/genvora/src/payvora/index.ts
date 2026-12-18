@@ -14,6 +14,7 @@ export type PayvoraCreditsClient = {
     amount: number
     reason: string
     idempotencyKey: string
+    metadata?: Record<string, unknown>
   }): Promise<unknown>
   refund(input: {
     accountId: string
@@ -54,6 +55,7 @@ export function createPayvoraBillingPort(options: PayvoraBillingPortOptions): Bi
           amount,
           reason: DEBIT_REASON,
           idempotencyKey: input.idempotencyKey,
+          ...(input.metadata ? { metadata: input.metadata } : {}),
         })
         return { debited: true, snapshot }
       } catch (error) {

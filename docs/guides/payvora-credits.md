@@ -10,7 +10,7 @@ Auto top-up runs only when that Payvora account already has it enabled. GenVora 
 
 ## Idempotency key
 
-The debit key is `genvora:debit:{subjectId}`. Payvora stores it on the credit ledger. Replaying `submissions.process` for that subject reads `genvora_debits` and does not debit again. The same key is `originalDebitKey` on refund. The refund ledger row uses `refund:genvora:debit:{subjectId}`, so a second failure does not move credits again and does not delete the debit row.
+The debit key is `genvora:debit:{subjectId}`. Payvora stores it on the credit ledger. The adapter forwards debit `metadata`, including `billableCharacterCount` for text to speech, on that same call. Replaying `submissions.process` for that subject reads `genvora_debits` and does not debit again. The same key is `originalDebitKey` on refund. The refund ledger row uses `refund:genvora:debit:{subjectId}`, so a second failure does not move credits again and does not delete the debit row.
 
 ## Success log and refund
 

@@ -8,6 +8,7 @@ type DebitCall = {
   amount: number
   reason: string
   idempotencyKey: string
+  metadata?: Record<string, unknown>
 }
 
 type RefundCall = {
@@ -36,6 +37,7 @@ test('adapter debits and refunds through a payvora.credits stub', async () => {
     accountId: 'ws-1',
     credits: 10,
     idempotencyKey: 'genvora:debit:subject-1',
+    metadata: { featureId: 'text-to-speech', subjectId: 'subject-1', billableCharacterCount: 5 },
   })
   assert.equal(debited.debited, true)
   assert.equal(debits.length, 1)
@@ -43,6 +45,7 @@ test('adapter debits and refunds through a payvora.credits stub', async () => {
   assert.equal(debits[0]?.amount, 10)
   assert.equal(debits[0]?.reason, 'genvora')
   assert.equal(debits[0]?.idempotencyKey, 'genvora:debit:subject-1')
+  assert.equal(debits[0]?.metadata?.billableCharacterCount, 5)
   assert.equal((debited.snapshot as { kind?: string }).kind, 'debit')
 
   await port.refund({
