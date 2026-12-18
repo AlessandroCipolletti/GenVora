@@ -2,16 +2,46 @@
 
 `createGenVora` stores config and the four ports. It does not migrate, connect to Redis, start a tunnel, or call a provider. The host calls `migrate()` and `submissions.process(subjectId)`. `submitProviderRequest` is that same method. `buildProviderRequest` from `genvora/registry` only builds a payload.
 
-`FAL_KEY` and `ELEVENLABS_API_KEY` are optional. The parent may omit either key. Pass `fal.apiKey` or `elevenLabs.apiKey` on `createGenVora`, or set the environment variable on the parent process. The explicit option wins. Importing the package does not read the environment. Doctor reports each key as configured or missing and stays healthy when a key is absent. A live Fal submit with no key returns `FAL_KEY_MISSING`. An ElevenLabs job with no platform key and no per-call key returns `ELEVENLABS_API_KEY_MISSING` and refunds.
+`createGenVora({ providers })` loads only the modules in that list. An omitted or empty list is valid and registers no features. `genvora/server` does not import a provider. Import the entries this host uses.
+
+`FAL_KEY`, `ELEVENLABS_API_KEY`, and `OPENAI_API_KEY` are optional. The parent may omit any key. Pass `fal.apiKey`, `elevenLabs.apiKey`, or `openai.apiKey` on `createGenVora`, or set the environment variable on the parent process. The explicit option wins. Importing the package does not read the environment. Doctor reports a key only for a registered provider and stays healthy when a key is absent. A live Fal submit with no key returns `FAL_KEY_MISSING`. An ElevenLabs job with no platform key and no per-call key returns `ELEVENLABS_API_KEY_MISSING` and refunds. An OpenAI chat job with no platform key and no per-call key returns `OPENAI_API_KEY_MISSING` and refunds. Submitting a feature whose module was not registered returns `UNKNOWN_FEATURE` and does not debit.
+
+Fal only:
+
+```ts
+import { createGenVora } from 'genvora/server'
+import { falProvider } from 'genvora/fal'
+
+const genvora = createGenVora({
+  storage: { databaseUrl: process.env.GENVORA_DATABASE_URL },
+  providers: [falProvider],
+  ports,
+})
+```
+
+Every shipped provider, including `gpt-5-4-mini`:
+
+```ts
+import { createGenVora } from 'genvora/server'
+import { allProviders } from 'genvora/all'
+
+const genvora = createGenVora({
+  storage: { databaseUrl: process.env.GENVORA_DATABASE_URL },
+  providers: allProviders,
+  ports,
+})
+```
 
 `accountId` and `userId` come from the host session. Do not read them from the browser body.
 
 ```ts
-import { createGenVora } from 'genvora/server'
+import { allProviders } from 'genvora/all'
 import { createGenVoraHandler } from 'genvora/http'
+import { createGenVora } from 'genvora/server'
 
 const genvora = createGenVora({
   storage: { databaseUrl: process.env.GENVORA_DATABASE_URL },
+  providers: allProviders,
   ports: {
     media: {
       resolveUrl: ({ subjectId, mediaId, purpose }) => hostMediaUrl(subjectId, mediaId, purpose),

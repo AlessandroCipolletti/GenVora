@@ -13,7 +13,11 @@
     "genvora/manifest",
     "genvora/worker",
     "genvora/mcp",
-    "genvora/payvora"
+    "genvora/payvora",
+    "genvora/fal",
+    "genvora/elevenlabs",
+    "genvora/openai",
+    "genvora/all"
   ],
   "required_services": {
     "database": { "env": "GENVORA_DATABASE_URL", "kinds": ["sqlite", "postgres", "mysql"] },
@@ -22,7 +26,8 @@
   },
   "optional_providers": {
     "fal": { "env": "FAL_KEY" },
-    "elevenlabs": { "env": "ELEVENLABS_API_KEY" }
+    "elevenlabs": { "env": "ELEVENLABS_API_KEY" },
+    "openai": { "env": "OPENAI_API_KEY" }
   },
   "optional_peers": ["pg", "mysql2", "payvora", "@modelcontextprotocol/server"],
   "recipes": ["examples/node-sqlite"],

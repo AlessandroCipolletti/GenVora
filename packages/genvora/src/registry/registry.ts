@@ -89,6 +89,7 @@ import { MUSIC_ISOLATION_FEATURE } from './features/music-isolation.js'
 import { AI_MUSIC_FEATURE } from './features/ai-music.js'
 import { SOUND_EFFECTS_FEATURE } from './features/sound-effects.js'
 import { TRANSCRIBE_VIDEO_FEATURE } from './features/transcribe-video.js'
+import { GPT_5_4_MINI_FEATURE } from './direct/openai-models.js'
 
 /**
  * Moved generation features only. Keys are the same feature ids as the host.
@@ -186,6 +187,7 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'ai-music': AI_MUSIC_FEATURE as unknown as GenerationFeatureConfig,
   'sound-effects': SOUND_EFFECTS_FEATURE as unknown as GenerationFeatureConfig,
   'transcribe-video': TRANSCRIBE_VIDEO_FEATURE as unknown as GenerationFeatureConfig,
+  'gpt-5-4-mini': GPT_5_4_MINI_FEATURE as unknown as GenerationFeatureConfig,
 }
 
 export function getFeature(

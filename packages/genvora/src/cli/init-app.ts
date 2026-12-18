@@ -15,6 +15,7 @@ export type InitPlan = {
 }
 
 const HANDLER_STUB = `import { createGenVora } from 'genvora/server'
+import { falProvider } from 'genvora/fal'
 import { createGenVoraHandler } from 'genvora/http'
 
 /**
@@ -58,18 +59,19 @@ const ports = {
   },
 }
 
-const genvora = createGenVora({ ports })
+const genvora = createGenVora({ ports, providers: [falProvider] })
 export const handler = createGenVoraHandler({ genvora })
 `
 
 const ENV_EXAMPLE = `# Copy into the host project's env file. GenVora does not load this file.
 # The full catalog is .env.example in the GenVora repository.
-# FAL_KEY and ELEVENLABS_API_KEY are optional. Omit a key this host will not use.
+# FAL_KEY, ELEVENLABS_API_KEY, and OPENAI_API_KEY are optional. Omit a key this host will not use.
 GENVORA_DATABASE_URL=postgres://genvora:genvora@127.0.0.1:5432/genvora
 REDIS_URL=redis://127.0.0.1:6379
 FAL_KEY=
 FAL_MOCK_MODE=true
 ELEVENLABS_API_KEY=
+OPENAI_API_KEY=
 ELEVENLABS_DIALOGUE_MODEL_ID=
 WEBHOOK_BASE_URL=
 WEBHOOK_SECRET=

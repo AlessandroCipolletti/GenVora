@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createGenVoraHandler } from 'genvora/http'
+import { falProvider } from 'genvora/fal'
 import { INSUFFICIENT_CREDITS, createGenVora } from 'genvora/server'
 import { createMemoryPorts, createTestGenVora } from 'genvora/testing'
 import type { BillingDebitInput, BillingPort } from 'genvora/types'
@@ -110,6 +111,7 @@ test('provider error refunds once and writes no success log', async () => {
       storage: { databaseUrl: 'sqlite::memory:' },
       fal: { mockMode: false },
       webhooks: { baseUrl: 'https://genvora.test/genvora', secret: TOKEN },
+      providers: [falProvider],
       ports: {
         media: ports.media,
         submissions: ports.submissions,

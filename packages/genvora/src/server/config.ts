@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DEFAULT_QUEUE_NAME } from '../queue/names.js'
+import type { ProviderModule } from '../providers/module.js'
 import type { GenVoraPorts } from './ports.js'
 
 /**
@@ -25,6 +26,14 @@ export type FalSettings = {
 export type ElevenLabsSettings = {
   apiKey?: string
   dialogueModelId?: string
+}
+
+/**
+ * Platform OpenAI key (`OPENAI_API_KEY`). Optional. The parent may omit it.
+ * A missing key fails the OpenAI job, not construction. A per-call key overrides it.
+ */
+export type OpenAiSettings = {
+  apiKey?: string
 }
 
 export type WebhookSettings = {
@@ -64,6 +73,12 @@ export type GenVoraConfigInput = {
   storage?: { databaseUrl?: string }
   fal?: { apiKey?: string; mockMode?: boolean }
   elevenLabs?: { apiKey?: string; dialogueModelId?: string }
+  openai?: { apiKey?: string }
+  /**
+   * Provider modules this instance loads. Omitted or empty is valid.
+   * The instance lists and runs only these modules. `genvora/all` passes every provider.
+   */
+  providers?: readonly ProviderModule[]
   webhooks?: { baseUrl?: string; secret?: string; legacyFalPath?: boolean }
   queue?: { redisUrl?: string; name?: string }
   /**
@@ -84,6 +99,7 @@ export type ResolvedGenVoraConfig = {
   storage: { databaseUrl: string }
   fal: FalSettings
   elevenLabs: ElevenLabsSettings
+  openai: OpenAiSettings
   webhooks: WebhookSettings
   queue: QueueSettings
   autoMigrate: boolean
@@ -94,6 +110,7 @@ export type GenVoraEnvConfig = {
   storage?: { databaseUrl: string }
   fal: { apiKey?: string; mockMode: boolean }
   elevenLabs: { apiKey?: string; dialogueModelId?: string }
+  openai: { apiKey?: string }
   webhooks: { baseUrl?: string; secret?: string }
   queue: { redisUrl?: string }
   ngrok: NgrokSettings
@@ -135,6 +152,9 @@ const resolvedSchema = z.object({
   elevenLabs: z.object({
     apiKey: z.string().optional(),
     dialogueModelId: z.string().optional(),
+  }),
+  openai: z.object({
+    apiKey: z.string().optional(),
   }),
   webhooks: z.object({
     baseUrl: z.string().optional(),
@@ -220,6 +240,9 @@ export function configFromEnv(env?: NodeJS.ProcessEnv): GenVoraEnvConfig {
       apiKey: presentString(source.ELEVENLABS_API_KEY),
       dialogueModelId: presentString(source.ELEVENLABS_DIALOGUE_MODEL_ID),
     },
+    openai: {
+      apiKey: presentString(source.OPENAI_API_KEY),
+    },
     webhooks: {
       baseUrl: presentString(source.WEBHOOK_BASE_URL),
       secret: presentString(source.WEBHOOK_SECRET),
@@ -286,6 +309,9 @@ export function resolveGenVoraConfig(
       apiKey: pick(source.elevenLabs?.apiKey, fromEnv.elevenLabs.apiKey),
       dialogueModelId: pick(source.elevenLabs?.dialogueModelId, fromEnv.elevenLabs.dialogueModelId),
     },
+    openai: {
+      apiKey: pick(source.openai?.apiKey, fromEnv.openai.apiKey),
+    },
     webhooks: {
       baseUrl: pick(source.webhooks?.baseUrl, fromEnv.webhooks.baseUrl),
       secret: pick(source.webhooks?.secret, fromEnv.webhooks.secret),
@@ -321,6 +347,7 @@ export function resolveGenVoraConfig(
       storage: parsed.data.storage,
       fal: parsed.data.fal,
       elevenLabs: parsed.data.elevenLabs,
+      openai: parsed.data.openai,
       webhooks: parsed.data.webhooks,
       queue: parsed.data.queue,
       autoMigrate: parsed.data.autoMigrate,

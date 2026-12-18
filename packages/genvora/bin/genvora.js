@@ -12,7 +12,7 @@ Headless TypeScript SDK for Fal.ai and ElevenLabs generation. No GenVora account
 
 Commands:
   init --dry-run | --apply   Plan or write a handler stub and env example
-  doctor                     Check database, Redis, ffmpeg, webhook URL, and Fal
+  doctor                     Check database, Redis, ffmpeg, webhook URL, and provider keys
   migrate                    Create genvora_* tables
   migrate status             Print schema version without applying it
   manifest                   Print the capability manifest
@@ -21,7 +21,7 @@ Commands:
   mcp                        Diagnostic tools only. Does not submit a generation
 
 init --dry-run prints planned files and tables and exits 0. --apply refuses to overwrite unless --force.
-doctor does not print NGROK_AUTHTOKEN, FAL_KEY, ELEVENLABS_API_KEY, WEBHOOK_SECRET, or a database password.
+doctor does not print NGROK_AUTHTOKEN, FAL_KEY, ELEVENLABS_API_KEY, OPENAI_API_KEY, WEBHOOK_SECRET, or a database password.
 doctor does not start a tunnel.
 migrate without GENVORA_DATABASE_URL or --database-url exits 1 and prints DATABASE_URL_MISSING.
 worker connects to REDIS_URL and processes queue genvora. It does not start a tunnel.

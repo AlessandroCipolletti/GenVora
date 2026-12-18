@@ -13,6 +13,7 @@ GenVora does not store assets. The ingest port receives a provider URL or text. 
 - Payvora is optional. GenVora does not talk to Stripe. adr/0005-payvora-optional.md.
 - One Redis, queue genvora, separate from Filevora's queue. adr/0006-shared-redis-distinct-queues.md.
 - Agent docs and the CLI are the integration contract. adr/0007-agent-docs-contract.md.
+- Providers are optional modules. Registered OpenAI chat is `gpt-5-4-mini`. adr/0008-provider-modules.md.
 
 ## Install
 
@@ -27,6 +28,7 @@ Node >= 22.13. pnpm add genvora. Optional peers: pg, mysql2, payvora, and @model
 | ffmpeg | On PATH for the worker. Not downloaded. |
 | FAL_KEY | Optional. Omit it when this host does not call Fal. A live submit without it returns FAL_KEY_MISSING. FAL_MOCK_MODE=true does not need it. |
 | ELEVENLABS_API_KEY | Optional. Omit it when this host does not call ElevenLabs. A job without this key and without a per-call key returns ELEVENLABS_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. |
+| OPENAI_API_KEY | Optional. Omit it when this host does not call OpenAI. A chat job without this key and without a per-call key returns OPENAI_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. |
 | FAL_MOCK_MODE | true skips the live Fal call and skips ngrok. |
 | WEBHOOK_BASE_URL | Public origin. Production sets this. Local tunnel URL when the parent already chose one. |
 | WEBHOOK_SECRET | Query token on the Fal webhook. Never log it. |
@@ -40,7 +42,7 @@ Doctor reports webhook base URL as public (WEBHOOK_BASE_URL), reused (matching t
 
 ## Ports
 
-createGenVora({ storage, fal, elevenLabs, webhooks, queue, ports }). autoMigrate defaults to false and does not run SQL. Construction does not connect to Redis, start a tunnel, or call a provider.
+createGenVora({ storage, fal, elevenLabs, openai, webhooks, queue, ports, providers }). `providers` is the list from `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, or `genvora/all`. An omitted or empty list registers no features. autoMigrate defaults to false and does not run SQL. Construction does not connect to Redis, start a tunnel, or call a provider.
 
 - media: resolveUrl, openRead, probe, putTemp, optional transform and readText.
 - submissions: get, markStatus, appendProviderRequestId, replaceInput. accountId and userId come from the host session.
@@ -62,7 +64,7 @@ Uses REDIS_URL. Queue genvora. Logs the queue name only. Does not start ngrok. D
 ## CLI
 
 genvora init --dry-run --json exits 0 and lists files plus tables. init --apply writes genvora-handler.ts and genvora.env.example and refuses to overwrite unless --force.
-genvora doctor --json checks database, redis, ffmpeg, webhookBaseUrl, fal, and elevenLabs. `ok` follows database, redis, and ffmpeg. A missing Fal or ElevenLabs key does not fail `ok`. It never prints secrets. `FAL_KEY` and `ELEVENLABS_API_KEY` are optional. The parent may omit either one.
+genvora doctor --json checks database, redis, ffmpeg, webhookBaseUrl, fal, elevenLabs, and openai. `ok` follows database, redis, and ffmpeg. A missing provider key does not fail `ok`. It never prints secrets. `FAL_KEY`, `ELEVENLABS_API_KEY`, and `OPENAI_API_KEY` are optional. The parent may omit any of them. `createGenVora({ providers })` loads only those modules. `genvora/all` loads every shipped provider.
 genvora manifest --json prints capabilities.
 genvora features list --json prints featureId, providerKind, executionRoute, and costFunction. costFunction is costInCredits. Dollars are costInDollars on genvora/registry.
 
@@ -73,7 +75,7 @@ genvora mcp exposes manifest_lookup, doctor, and feature_lookup. It does not sub
 
 ## Error codes
 
-See docs/reference/errors.md. Common codes: INVALID_CONFIG, UNKNOWN_FEATURE, INPUT_INVALID, INSUFFICIENT_CREDITS, WEBHOOK_TOKEN_INVALID, WEBHOOK_URL_MISSING, FAL_KEY_MISSING, ELEVENLABS_API_KEY_MISSING, PROVIDER_FAILED, INGEST_FAILED, PREP_FAILED, FFMPEG_UNAVAILABLE, REDIS_UNAVAILABLE, FORBIDDEN_QUEUE, UNKNOWN_JOB, SHARP_UNAVAILABLE, DATABASE_URL_MISSING, MCP_PEER_MISSING, REFUSE_OVERWRITE. ERR_NGROK_6030 means a second tunnel claimed the same domain. Stop the extra agent.
+See docs/reference/errors.md. Common codes: INVALID_CONFIG, UNKNOWN_FEATURE, INPUT_INVALID, INSUFFICIENT_CREDITS, WEBHOOK_TOKEN_INVALID, WEBHOOK_URL_MISSING, FAL_KEY_MISSING, ELEVENLABS_API_KEY_MISSING, OPENAI_API_KEY_MISSING, PROVIDER_FAILED, INGEST_FAILED, PREP_FAILED, FFMPEG_UNAVAILABLE, REDIS_UNAVAILABLE, FORBIDDEN_QUEUE, UNKNOWN_JOB, SHARP_UNAVAILABLE, DATABASE_URL_MISSING, MCP_PEER_MISSING, REFUSE_OVERWRITE. ERR_NGROK_6030 means a second tunnel claimed the same domain. Stop the extra agent.
 
 ## Stop
 

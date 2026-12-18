@@ -10,7 +10,7 @@
     "checks": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["database", "redis", "ffmpeg", "webhookBaseUrl", "fal", "elevenLabs"],
+      "required": ["database", "redis", "ffmpeg", "webhookBaseUrl", "fal", "elevenLabs", "openai"],
       "properties": {
         "database": { "$ref": "#/$defs/flag" },
         "redis": { "$ref": "#/$defs/flag" },
@@ -34,6 +34,14 @@
           }
         },
         "elevenLabs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["keyConfigured"],
+          "properties": {
+            "keyConfigured": { "type": "boolean" }
+          }
+        },
+        "openai": {
           "type": "object",
           "additionalProperties": false,
           "required": ["keyConfigured"],

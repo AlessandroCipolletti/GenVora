@@ -1,4 +1,4 @@
-import { listFeatures } from '../registry/registry.js'
+import { allProviders } from '../all/index.js'
 
 export type FeatureRow = {
   featureId: string
@@ -9,7 +9,7 @@ export type FeatureRow = {
 }
 
 export function listFeatureRows(): FeatureRow[] {
-  return listFeatures()
+  return allProviders.flatMap((provider) => provider.features.map((entry) => entry.feature))
     .map((feature) => ({
       featureId: feature.featureId,
       providerKind: feature.providerKind,

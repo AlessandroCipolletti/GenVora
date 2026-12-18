@@ -58,8 +58,9 @@ test('job names are the genvora prefixed constants', () => {
   assert.equal(GENVORA_JOB.prepFitVideo, 'genvora.prep.fit-video')
   assert.equal(GENVORA_JOB.prepSplitVideo, 'genvora.prep.split-video')
   assert.equal(GENVORA_JOB.elevenlabsTts, 'genvora.elevenlabs.tts')
+  assert.equal(GENVORA_JOB.openaiChat, 'genvora.openai.chat')
   for (const name of Object.values(GENVORA_JOB)) {
-    assert.match(name, /^genvora\.(fal|prep|elevenlabs)\./)
+    assert.match(name, /^genvora\.(fal|prep|elevenlabs|openai)\./)
     assert.notEqual(name, FILEVORA_PROCESSING_QUEUE)
   }
 })

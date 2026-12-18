@@ -10,7 +10,7 @@ Import paths are the package `exports`. Construction and import do not migrate, 
 | --- | --- |
 | `config` | Resolved config. `ngrok.authToken` is stored and must not be logged. |
 | `ports` | The four host ports. |
-| `registry` | `getFeature`, `listFeatures`, `costInCredits`, `costInDollars`, `validateGenerationInput`, `buildProviderRequest`, `resolveFeatureFromRouter`, `resolveFeatureInputRestrictions`. |
+| `registry` | Features from `providers` only. `getFeature`, `listFeatures`, `costInCredits`, `costInDollars`, `validateGenerationInput`, `buildProviderRequest`, `resolveFeatureFromRouter`, `resolveFeatureInputRestrictions`. |
 | `migrate()` | Creates `genvora_*` tables. |
 | `migrateStatus()` | Reports version and pending migrations. |
 | `generationLogs` | `createSucceeded`, `createSucceededForSubject`, `list`. |
@@ -20,7 +20,7 @@ Import paths are the package `exports`. Construction and import do not migrate, 
 | `submitProviderRequest(subjectId, options?)` | The same function as `submissions.process`. Older notes use this name. There is no second submit function. |
 | `jobs.enqueue` | Adds a job. Does not run ffmpeg. |
 | `jobs.dispatch` | Runs a handler in-process. Unknown names are `UNKNOWN_JOB`. |
-| `jobs.runWorker` | Processes queue `genvora` until abort or SIGTERM. |
+| `jobs.runWorker` | Processes queue `genvora` until abort or SIGTERM. `providers` registers that list only. |
 | `webhooks.falUrl(subjectId)` | Public Fal callback URL. |
 | `refundLaunchDebit` | Refunds the stored debit once. |
 | `fal.mockMode` | Mirrors `FAL_MOCK_MODE`. |
@@ -62,6 +62,10 @@ Router defaults, also exported as constants:
 ## genvora/manifest
 
 `readManifest()` reads `capabilities.json`.
+
+## genvora/fal, genvora/elevenlabs, genvora/openai, genvora/all
+
+`falProvider`, `elevenLabsProvider`, and `openaiProvider` each export one `ProviderModule`. `genvora/openai` registers `gpt-5-4-mini`. `allProviders` from `genvora/all` is the only entry that imports every provider. A sibling provider entry does not import the others.
 
 ## genvora/worker
 

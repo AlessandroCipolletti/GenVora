@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
+import { falProvider } from 'genvora/fal'
 import { createGenVora } from 'genvora/server'
 import { getFeature } from 'genvora/registry'
 import { createMemoryPorts, createTestGenVora } from 'genvora/testing'
@@ -354,6 +355,7 @@ test('NODE_ENV=test does not enable mock and a missing Fal key fails before fetc
       storage: { databaseUrl: db.url },
       fal: { mockMode: false },
       webhooks: { baseUrl: 'https://genvora.test/genvora', secret: 'webhook-token' },
+      providers: [falProvider],
       ports: livePorts,
     },
     {},
@@ -395,6 +397,7 @@ test('mock mode submits without a public URL and logs omit the Fal key', async (
     {
       storage: { databaseUrl: db.url },
       fal: { mockMode: true, apiKey: FAL_KEY },
+      providers: [falProvider],
       ports,
     },
     {},

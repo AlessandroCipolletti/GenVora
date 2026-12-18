@@ -410,7 +410,7 @@ export interface GenerationFeatureFields<
 
 
 
-export type ProviderKind = 'fal-webhook' | 'elevenlabs' | 'pipeline'
+export type ProviderKind = 'fal-webhook' | 'elevenlabs' | 'pipeline' | 'openai'
 
 export type ElevenLabsOperation =
   | 'tts'
@@ -432,6 +432,7 @@ export type ExecutionRoute =
   | 'elevenlabs_sound_effects'
   | 'pipeline_change_voice'
   | 'pipeline_transcribe_video'
+  | 'openai_chat'
 
 export type PipelineStep =
   | { kind: 'extract-audio' }
@@ -470,6 +471,11 @@ type PipelineProvider = {
   steps: readonly PipelineStep[]
 }
 
+type OpenAiProvider = {
+  providerKind: 'openai'
+  executionRoute: 'openai_chat'
+}
+
 export type GenerationFeatureConfig<
   TGenerationInput extends z.ZodTypeAny = z.ZodTypeAny,
   TFeatureId extends string = string,
@@ -478,6 +484,7 @@ export type GenerationFeatureConfig<
   | (GenerationFeatureFields<TGenerationInput, TFeatureId> &
       ElevenLabsProvider<TGenerationInput>)
   | (GenerationFeatureFields<TGenerationInput, TFeatureId> & PipelineProvider)
+  | (GenerationFeatureFields<TGenerationInput, TFeatureId> & OpenAiProvider)
 
 /** A single price scenario for display in the price breakdown. */
 export interface PriceScenario {

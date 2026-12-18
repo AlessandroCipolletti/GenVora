@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DESCRIPTION =
   'Headless TypeScript SDK for Fal.ai and ElevenLabs generation. Registry, webhooks, and logs. No GenVora account.'
 
-const ENTRY_POINTS = ['server', 'http', 'registry', 'types', 'testing', 'manifest', 'worker', 'mcp', 'payvora']
+const ENTRY_POINTS = ['server', 'http', 'registry', 'types', 'testing', 'manifest', 'worker', 'mcp', 'payvora', 'fal', 'elevenlabs', 'openai', 'all']
 
 const FEATURE_TESTS = {
   core: ['packages/genvora/test/smoke.test.ts'],
@@ -27,7 +27,7 @@ const REQUIRED_LLMS_LINKS = [
 ]
 
 const REQUIRED_SERVICES = ['database', 'redis', 'ffmpeg']
-const OPTIONAL_PROVIDERS = ['fal', 'elevenlabs']
+const OPTIONAL_PROVIDERS = ['fal', 'elevenlabs', 'openai']
 
 function canon(value) {
   if (Array.isArray(value)) return `[${value.map((item) => canon(item)).join(',')}]`
@@ -104,6 +104,9 @@ if (integrationRoot.optional_providers?.fal?.env !== 'FAL_KEY') {
 }
 if (integrationRoot.optional_providers?.elevenlabs?.env !== 'ELEVENLABS_API_KEY') {
   fail('integration optional_providers.elevenlabs.env must be ELEVENLABS_API_KEY.')
+}
+if (integrationRoot.optional_providers?.openai?.env !== 'OPENAI_API_KEY') {
+  fail('integration optional_providers.openai.env must be OPENAI_API_KEY.')
 }
 if (canon(integrationRoot.recipes) !== canon(['examples/node-sqlite'])) {
   fail('integration recipes must list examples/node-sqlite.')

@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { falProvider } from 'genvora/fal'
 import { createGenVoraHandler } from 'genvora/http'
 import { createGenVora, type GenVoraPorts, type ProviderOutput } from 'genvora/server'
 
@@ -25,7 +26,8 @@ import { createGenVora, type GenVoraPorts, type ProviderOutput } from 'genvora/s
  *     "ffmpeg": { "ok": false, "code": "FFMPEG_UNAVAILABLE" },
  *     "webhookBaseUrl": { "state": "skipped" },
  *     "fal": { "mockMode": true, "keyConfigured": false },
- *     "elevenLabs": { "keyConfigured": false }
+ *     "elevenLabs": { "keyConfigured": false },
+ *     "openai": { "keyConfigured": false }
  *   }
  * }
  *
@@ -99,6 +101,7 @@ export const genvora = createGenVora(
   {
     storage: { databaseUrl },
     fal: { mockMode: true },
+    providers: [falProvider],
     ports,
   },
   exampleEnv,

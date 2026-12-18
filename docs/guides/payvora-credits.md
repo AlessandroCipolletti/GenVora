@@ -21,9 +21,10 @@ On ingest success, `genvora_generation_logs.credits_cost` is the stored debit, n
 ## Example
 
 ```ts
-import { createPayvora } from 'payvora/server'
-import { createGenVora } from 'genvora/server'
+import { allProviders } from 'genvora/all'
 import { createPayvoraBillingPort } from 'genvora/payvora'
+import { createGenVora } from 'genvora/server'
+import { createPayvora } from 'payvora/server'
 
 const payvora = createPayvora({ /* host storage and Stripe config */ })
 const billing = createPayvoraBillingPort({
@@ -32,6 +33,7 @@ const billing = createPayvoraBillingPort({
 })
 
 const genvora = createGenVora({
+  providers: allProviders,
   ports: { media, submissions, billing, ingest },
 })
 

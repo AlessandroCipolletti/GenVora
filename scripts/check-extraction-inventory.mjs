@@ -103,8 +103,8 @@ for (const row of featureRows) {
     }
   }
   if (row.disposition === 'move' || row.disposition === 'move-later' || row.disposition === 'native') {
-    if (!['fal', 'elevenlabs'].includes(row.provider)) {
-      fail(`${row.featureId} provider must be fal or elevenlabs`)
+    if (!['fal', 'elevenlabs', 'openai'].includes(row.provider)) {
+      fail(`${row.featureId} provider must be fal, elevenlabs, or openai`)
     }
     if (!['image', 'video', 'audio', 'text'].includes(row.output)) {
       fail(`${row.featureId} output must be image, video, audio, or text`)
@@ -131,7 +131,6 @@ const requiredStay = [
   'gpt-6-1-sol',
   'gpt-6-luna',
   'gpt-5-5',
-  'gpt-5-4-mini',
   'gpt-5-6-sol',
   'gpt-5-6-terra',
   'gpt-5-6-luna',
@@ -172,7 +171,12 @@ for (const featureId of seen.keys()) {
   if (featureId.startsWith('claude-') && seen.get(featureId).disposition !== 'stay') {
     fail(`${featureId} is a Claude LLM node and must stay`)
   }
-  if (featureId.startsWith('gpt-') && featureId !== 'gpt-image-2' && seen.get(featureId).disposition !== 'stay') {
+  if (
+    featureId.startsWith('gpt-') &&
+    featureId !== 'gpt-image-2' &&
+    featureId !== 'gpt-5-4-mini' &&
+    seen.get(featureId).disposition !== 'stay'
+  ) {
     fail(`${featureId} is a GPT LLM node and must stay`)
   }
 }

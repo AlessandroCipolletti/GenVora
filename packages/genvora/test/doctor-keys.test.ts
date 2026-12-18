@@ -6,6 +6,8 @@ import test from 'node:test'
 import { doctorIsHealthy, runDoctor, type DoctorReport } from '../dist/cli/doctor.js'
 import { GENVORA_JOB } from '../src/queue/jobs.ts'
 import type { GenVoraQueueClient } from '../src/queue/enqueue.ts'
+import { elevenLabsProvider } from 'genvora/elevenlabs'
+import { falProvider } from 'genvora/fal'
 import { createGenVora } from 'genvora/server'
 import { createMemoryPorts } from 'genvora/testing'
 
@@ -91,8 +93,12 @@ test('doctor JSON reports missing keys and does not print them', async () => {
     },
     { ffmpegFixture: 'skipped' },
   )
+  assert.ok(report.checks.fal)
+  assert.ok(report.checks.elevenLabs)
+  assert.ok(report.checks.openai)
   assert.equal(report.checks.fal.keyConfigured, false)
   assert.equal(report.checks.elevenLabs.keyConfigured, false)
+  assert.equal(report.checks.openai.keyConfigured, false)
   assert.equal(report.ok, false)
   const printed = JSON.stringify(report)
   assert.equal(printed.includes(fal), false)
@@ -104,6 +110,8 @@ test('doctor JSON reports missing keys and does not print them', async () => {
     ELEVENLABS_API_KEY: eleven,
     FAL_MOCK_MODE: 'true',
   })
+  assert.ok(withKeys.checks.fal)
+  assert.ok(withKeys.checks.elevenLabs)
   assert.equal(withKeys.checks.fal.keyConfigured, true)
   assert.equal(withKeys.checks.elevenLabs.keyConfigured, true)
   assert.equal(JSON.stringify(withKeys).includes(fal), false)
@@ -118,6 +126,7 @@ test('a Fal submit without a key returns FAL_KEY_MISSING', async () => {
       storage: { databaseUrl: `sqlite:${path.join(dir, 'genvora.sqlite')}` },
       fal: { mockMode: false },
       webhooks: { baseUrl: 'https://genvora.test/genvora', secret: 'webhook-token' },
+      providers: [falProvider],
       ports,
     },
     {},
@@ -148,6 +157,7 @@ test('an ElevenLabs job without a key returns ELEVENLABS_API_KEY_MISSING and ref
       storage: { databaseUrl: 'sqlite::memory:' },
       elevenLabs: { apiKey: '' },
       queue: { redisUrl: 'redis://127.0.0.1:6379' },
+      providers: [elevenLabsProvider],
       ports,
     },
     {},

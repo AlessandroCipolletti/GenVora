@@ -2,6 +2,7 @@ import { Worker } from 'bullmq'
 import { runGenVoraJob } from '../queue/dispatch.js'
 import { GenVoraQueueError } from '../queue/errors.js'
 import { toWorkerFailure } from '../queue/failure.js'
+import type { ProviderJobContext, ProviderModule } from '../providers/module.js'
 import type { GenVoraJobContext, GenVoraJobData, GenVoraJobHandler } from '../queue/jobs.js'
 import { DEFAULT_QUEUE_NAME, assertQueueName } from '../queue/names.js'
 import { pingRedis, workerListenLine } from '../queue/redis.js'
@@ -10,7 +11,10 @@ export type RunWorkerOptions = {
   redisUrl: string
   queueName?: string
   webhookBaseUrl?: string
-  handlers?: ReadonlyMap<string, GenVoraJobHandler>
+  handlers?: Map<string, GenVoraJobHandler>
+  /** Registers jobs for this list only. Requires `providerContext`. */
+  providers?: readonly ProviderModule[]
+  providerContext?: ProviderJobContext
   signal?: AbortSignal
   log?: (line: string) => void
 }
@@ -39,6 +43,14 @@ export async function runWorker(options: RunWorkerOptions): Promise<void> {
   log(workerListenLine(queueName))
 
   const handlers = options.handlers ?? new Map<string, GenVoraJobHandler>()
+  if (options.providers) {
+    if (!options.providerContext) {
+      throw new Error('PROVIDER_CONTEXT_MISSING')
+    }
+    handlers.clear()
+    const ctx = { ...options.providerContext, handlers }
+    for (const provider of options.providers) provider.registerJobs(ctx)
+  }
   const context: GenVoraJobContext = { webhookBaseUrl: options.webhookBaseUrl }
   const worker = new Worker<GenVoraJobData>(
     queueName,

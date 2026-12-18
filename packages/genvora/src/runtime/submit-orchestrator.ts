@@ -1,9 +1,7 @@
 import type { GenVoraJob } from '../queue/jobs.js'
 import { GENVORA_JOB } from '../queue/jobs.js'
-import { getFeature, resolveFeatureInputRestrictions, validateGenerationInput } from '../registry/index.js'
+import { resolveFeatureInputRestrictions } from '../registry/resolveInputRestrictions.js'
 import type { GenerationFeatureConfig, ImageInputRestrictions } from '../registry/types.js'
-import type { FalClient } from '../providers/fal/fal.service.js'
-import { FalKeyMissingError } from '../providers/fal/fal.service.js'
 import type { BillingPort, MediaPort, SubmissionContext, SubmissionContextPort, SubmissionError } from '../server/ports.js'
 import type { ProviderRequest, RecordAcceptedInput } from '../storage/types.js'
 import { chargeSubmission, refundRecordedDebit, type DebitLookup } from './billing.js'
@@ -30,6 +28,7 @@ const PLACEHOLDER_JOB: Record<string, string> = {
   elevenlabs_sound_effects: GENVORA_JOB.elevenlabsSoundEffects,
   pipeline_change_voice: GENVORA_JOB.elevenlabsChangeVoice,
   pipeline_transcribe_video: GENVORA_JOB.elevenlabsTranscribeVideo,
+  openai_chat: GENVORA_JOB.openaiChat,
 }
 
 export type ProcessSubmissionResult =
@@ -49,7 +48,15 @@ export type ProcessSubmissionInput = {
   submissions: SubmissionContextPort
   media: MediaPort
   billing: BillingPort
-  fal: FalClient
+  features: ReadonlyMap<string, GenerationFeatureConfig>
+  fal: {
+    submitWithWebhook(
+      modelId: string,
+      payload: Record<string, unknown>,
+      webhookUrl: string,
+      subjectId: string,
+    ): Promise<{ requestId: string; gatewayRequestId?: string }>
+  }
   mockMode: boolean
   webhookBaseUrl?: string
   webhookSecret?: string
@@ -83,12 +90,12 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     return { outcome: 'skipped', reason: 'not_pending', subjectId }
   }
 
-  const feature = getFeature(context.featureId)
+  const feature = input.features.get(context.featureId)
   if (!feature) {
     return fail(input, context, UNKNOWN_FEATURE, `Unknown feature: ${context.featureId}`)
   }
 
-  const parsed = validateGenerationInput(feature.featureId, context.input)
+  const parsed = feature.generationInputSchema.safeParse(context.input)
   if (!parsed.success) {
     return fail(input, context, INPUT_INVALID, 'Stored generation input is invalid')
   }
@@ -111,7 +118,7 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
   const charge = await chargeSubmission({
     subjectId,
     accountId: context.accountId,
-    featureId: feature.featureId,
+    feature,
     input: submissionInput,
     billing: input.billing,
     debits: input.debits,
@@ -253,12 +260,17 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     if (isPrepFailed(error)) {
       return fail(input, context, PREP_FAILED, error instanceof Error ? error.message : PREP_FAILED, refundOnFailure)
     }
-    if (error instanceof FalKeyMissingError || error instanceof WebhookUrlMissingError) {
-      return fail(input, context, error.code, error.code, refundOnFailure)
+    if (hasCode(error, 'FAL_KEY_MISSING') || error instanceof WebhookUrlMissingError) {
+      const code = error instanceof WebhookUrlMissingError ? error.code : 'FAL_KEY_MISSING'
+      return fail(input, context, code, code, refundOnFailure)
     }
     const message = error instanceof Error ? error.message : 'SUBMIT_FAILED'
     return fail(input, context, 'SUBMIT_FAILED', message, refundOnFailure)
   }
+}
+
+function hasCode(error: unknown, code: string): boolean {
+  return error !== null && typeof error === 'object' && 'code' in error && error.code === code
 }
 
 async function fail(

@@ -31,6 +31,7 @@ export type {
   GenVoraConfigInput,
   GenVoraEnvConfig,
   NgrokSettings,
+  OpenAiSettings,
   QueueSettings,
   ResolvedGenVoraConfig,
   WebhookSettings,

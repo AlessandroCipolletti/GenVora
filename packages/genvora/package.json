@@ -91,6 +91,30 @@
       "import": "./dist/payvora/index.js",
       "require": "./dist/payvora/index.js",
       "default": "./dist/payvora/index.js"
+    },
+    "./fal": {
+      "types": "./dist/fal/index.d.ts",
+      "import": "./dist/fal/index.js",
+      "require": "./dist/fal/index.js",
+      "default": "./dist/fal/index.js"
+    },
+    "./elevenlabs": {
+      "types": "./dist/elevenlabs/index.d.ts",
+      "import": "./dist/elevenlabs/index.js",
+      "require": "./dist/elevenlabs/index.js",
+      "default": "./dist/elevenlabs/index.js"
+    },
+    "./openai": {
+      "types": "./dist/openai/index.d.ts",
+      "import": "./dist/openai/index.js",
+      "require": "./dist/openai/index.js",
+      "default": "./dist/openai/index.js"
+    },
+    "./all": {
+      "types": "./dist/all/index.d.ts",
+      "import": "./dist/all/index.js",
+      "require": "./dist/all/index.js",
+      "default": "./dist/all/index.js"
     }
   },
   "scripts": {

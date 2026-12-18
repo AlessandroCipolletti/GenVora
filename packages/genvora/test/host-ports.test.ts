@@ -42,9 +42,10 @@ test('createGenVora returns the step 02 registry and does not call ports', async
   const media: MediaPort = genvora.ports.media
   const billing: BillingPort = genvora.ports.billing
 
-  assert.equal(genvora.registry.getFeature, getFeature)
-  assert.equal(genvora.registry.getFeature('nano-banana-pro')?.featureId, 'nano-banana-pro')
-  assert.equal(genvora.registry.getFeature('text-to-speech')?.featureId, 'text-to-speech')
+  assert.equal(getFeature('nano-banana-pro')?.featureId, 'nano-banana-pro')
+  assert.equal(genvora.registry.getFeature('nano-banana-pro'), undefined)
+  assert.equal(genvora.registry.getFeature('text-to-speech'), undefined)
+  assert.equal(genvora.registry.listFeatures().length, 0)
   assert.equal(config.autoMigrate, false)
   assert.equal(config.queue.name, 'genvora')
   assert.equal(config.fal.apiKey, undefined)

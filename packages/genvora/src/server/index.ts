@@ -14,6 +14,7 @@ export type {
   GenVoraConfigInput,
   GenVoraEnvConfig,
   NgrokSettings,
+  OpenAiSettings,
   QueueSettings,
   ResolvedGenVoraConfig,
   WebhookSettings,
@@ -35,6 +36,7 @@ export type {
   ProcessSubmissionResult,
   SubmissionProcessOptions,
 } from './create-genvora.js'
+export type { ProviderModule } from '../providers/module.js'
 export { GenVoraQueueError } from '../queue/errors.js'
 export type { GenVoraJob, GenVoraJobContext, GenVoraJobData, GenVoraJobHandler, GenVoraJobName } from '../queue/jobs.js'
 export { GenVoraStorageError } from '../storage/errors.js'
@@ -85,15 +87,3 @@ export type {
   SubmissionError,
   TempMedia,
 } from './ports.js'
-export {
-  ELEVENLABS_PLATFORM_ACCOUNT_LIMIT,
-  ELEVENLABS_SYSTEM_BUSY,
-  ELEVENLABS_WORKSPACE_ACCOUNT_LIMIT,
-  errorCodeFromElevenLabsFailure,
-} from '../providers/elevenlabs/elevenlabsErrorClassification.js'
-export type { ElevenLabsCredentialSource } from '../providers/elevenlabs/elevenlabsErrorClassification.js'
-export {
-  ELEVENLABS_HTTP_MAX_ATTEMPTS,
-  ELEVENLABS_HTTP_RETRY_DELAY_MS,
-  ElevenLabsHttpError,
-} from '../providers/elevenlabs/elevenlabsHttpRetry.js'

@@ -1,7 +1,7 @@
 import { ffmpegVersion } from '../queue/ffmpeg.js'
 import { pingRedis } from '../queue/redis.js'
 import { describeWebhookBaseUrl, type WebhookBaseUrlState } from '../runtime/tunnel.js'
-import { configFromEnv, currentEnv } from '../server/config.js'
+import { configFromEnv, currentEnv, type ResolvedGenVoraConfig } from '../server/config.js'
 import { openDriver, type SqlDriver } from '../storage/driver.js'
 import { GenVoraStorageError } from '../storage/errors.js'
 import { scrubSecrets } from './redact-output.js'
@@ -18,10 +18,15 @@ export type DoctorReport = {
     redis: DoctorFlag
     ffmpeg: DoctorFlag
     webhookBaseUrl: { state: WebhookBaseUrlState; url?: string }
-    fal: { mockMode: boolean; keyConfigured: boolean }
-    elevenLabs: { keyConfigured: boolean }
+    fal?: { mockMode: boolean; keyConfigured: boolean }
+    elevenLabs?: { keyConfigured: boolean }
+    openai?: { keyConfigured: boolean }
   }
 }
+
+export type DoctorProviderId = 'fal' | 'elevenlabs' | 'openai'
+
+const ALL_DOCTOR_PROVIDERS: readonly DoctorProviderId[] = ['fal', 'elevenlabs', 'openai']
 
 /**
  * Local setup report. Does not migrate, does not start ngrok, and does not call a provider.
@@ -29,9 +34,10 @@ export type DoctorReport = {
  */
 export async function runDoctor(
   env: NodeJS.ProcessEnv = currentEnv(),
-  options?: { ffmpegFixture?: string },
+  options?: { ffmpegFixture?: string; config?: ResolvedGenVoraConfig; providers?: readonly DoctorProviderId[] },
 ): Promise<DoctorReport> {
-  const config = configFromEnv(env)
+  const config = options?.config ?? configFromEnv(env)
+  const providers = options?.providers ?? ALL_DOCTOR_PROVIDERS
   const [database, redis, ffmpeg, webhookBaseUrl] = await Promise.all([
     checkDatabase(config.storage?.databaseUrl),
     checkRedis(config.queue.redisUrl),
@@ -45,15 +51,26 @@ export async function runDoctor(
     webhookBaseUrl: webhookBaseUrl.url
       ? { state: webhookBaseUrl.state, url: webhookBaseUrl.url }
       : { state: webhookBaseUrl.state },
-    fal: {
-      mockMode: config.fal.mockMode,
-      keyConfigured: configured(config.fal.apiKey),
-    },
-    elevenLabs: {
-      keyConfigured: configured(config.elevenLabs.apiKey),
-    },
+    ...providerChecks(config, providers),
   }
   return { ok: doctorIsHealthy(checks), checks }
+}
+
+export function providerChecks(
+  config: Pick<ResolvedGenVoraConfig, 'fal' | 'elevenLabs' | 'openai'>,
+  providers: readonly DoctorProviderId[],
+): Pick<DoctorReport['checks'], 'fal' | 'elevenLabs' | 'openai'> {
+  const checks: Pick<DoctorReport['checks'], 'fal' | 'elevenLabs' | 'openai'> = {}
+  if (providers.includes('fal')) {
+    checks.fal = { mockMode: config.fal.mockMode, keyConfigured: configured(config.fal.apiKey) }
+  }
+  if (providers.includes('elevenlabs')) {
+    checks.elevenLabs = { keyConfigured: configured(config.elevenLabs.apiKey) }
+  }
+  if (providers.includes('openai')) {
+    checks.openai = { keyConfigured: configured(config.openai.apiKey) }
+  }
+  return checks
 }
 
 /**
@@ -64,7 +81,8 @@ export async function runDoctor(
  */
 export function doctorIsHealthy(checks: DoctorReport['checks']): boolean {
   if (!checks.database.ok || !checks.redis.ok || !checks.ffmpeg.ok) return false
-  const liveFal = checks.fal.keyConfigured && !checks.fal.mockMode
+  const fal = checks.fal
+  const liveFal = Boolean(fal?.keyConfigured && !fal.mockMode)
   if (!liveFal) return true
   const state = checks.webhookBaseUrl.state
   return state === 'public' || state === 'reused' || state === 'skipped'
@@ -98,21 +116,24 @@ export async function doctorCli(options?: {
 function textReport(report: DoctorReport): string {
   const webhook = report.checks.webhookBaseUrl
   const webhookLine = webhook.url ? `webhook base url: ${webhook.state} ${webhook.url}` : `webhook base url: ${webhook.state}`
-  const falLine = report.checks.fal.mockMode
-    ? 'fal: mock'
-    : report.checks.fal.keyConfigured
-      ? 'fal: key configured'
-      : 'fal: key missing'
-  const elevenLine = report.checks.elevenLabs.keyConfigured ? 'elevenlabs: key configured' : 'elevenlabs: key missing'
-  return [
+  const lines = [
     flagLine('database', report.checks.database),
     flagLine('redis', report.checks.redis),
     flagLine('ffmpeg', report.checks.ffmpeg),
     webhookLine,
-    falLine,
-    elevenLine,
-    '',
-  ].join('\n')
+  ]
+  if (report.checks.fal) {
+    const fal = report.checks.fal
+    lines.push(fal.mockMode ? 'fal: mock' : fal.keyConfigured ? 'fal: key configured' : 'fal: key missing')
+  }
+  if (report.checks.elevenLabs) {
+    lines.push(report.checks.elevenLabs.keyConfigured ? 'elevenlabs: key configured' : 'elevenlabs: key missing')
+  }
+  if (report.checks.openai) {
+    lines.push(report.checks.openai.keyConfigured ? 'openai: key configured' : 'openai: key missing')
+  }
+  lines.push('')
+  return lines.join('\n')
 }
 
 function flagLine(name: string, flag: DoctorFlag): string {

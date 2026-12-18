@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream'
+import { allProviders } from '../all/index.js'
 import type { GenVoraConfigInput } from '../server/config.js'
 import { createGenVora, type GenVora } from '../server/create-genvora.js'
 import type {
@@ -173,6 +174,7 @@ export function createTestGenVora(input: TestGenVoraInput = {}): GenVora {
       queue: { redisUrl: 'redis://127.0.0.1:6379', name: 'genvora', ...input.queue },
       autoMigrate: input.autoMigrate ?? false,
       ngrok: input.ngrok,
+      providers: input.providers ?? allProviders,
       ports,
     },
     {},

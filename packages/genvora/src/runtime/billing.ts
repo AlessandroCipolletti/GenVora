@@ -1,5 +1,5 @@
 import { roundCredits, roundDollars } from '../registry/creditsMath.js'
-import { costInCredits, costInDollars } from '../registry/index.js'
+import type { GenerationFeatureConfig } from '../registry/types.js'
 import {
   INSUFFICIENT_CREDITS,
   type BillingPort,
@@ -30,18 +30,18 @@ export type DebitLookup = {
 export async function chargeSubmission(args: {
   subjectId: string
   accountId: string
-  featureId: string
+  feature: GenerationFeatureConfig
   input: Record<string, unknown>
   billing: BillingPort
   debits: DebitLookup
 }): Promise<ChargeResult> {
-  const credits = roundCredits(costInCredits(args.featureId, args.input))
+  const credits = roundCredits(args.feature.costInCredits(args.input as never))
   if (!(credits > 0)) return { ok: true, credits: 0 }
 
   const existing = await args.debits.findDebit(args.subjectId)
   if (existing) return { ok: true, credits: existing.credits }
 
-  const dollars = roundDollars(costInDollars(args.featureId, args.input))
+  const dollars = roundDollars(args.feature.costInDollars(args.input as never))
   const idempotencyKey = debitKey(args.subjectId)
   let result: BillingDebitResult
   try {
@@ -49,7 +49,7 @@ export async function chargeSubmission(args: {
       accountId: args.accountId,
       credits,
       idempotencyKey,
-      metadata: debitMetadata(args.featureId, args.subjectId, args.input),
+      metadata: debitMetadata(args.feature.featureId, args.subjectId, args.input),
     })
   } catch (error) {
     const pending = pendingInsufficient(error)

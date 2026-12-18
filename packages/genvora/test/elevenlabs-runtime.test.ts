@@ -8,10 +8,9 @@ import {
   ELEVENLABS_SYSTEM_BUSY,
   ELEVENLABS_WORKSPACE_ACCOUNT_LIMIT,
   ElevenLabsHttpError,
-  MEDIA_TRANSFORM_UNAVAILABLE,
-  PROMPT_REWRITE_UNAVAILABLE,
   errorCodeFromElevenLabsFailure,
-} from 'genvora/server'
+} from 'genvora/elevenlabs'
+import { MEDIA_TRANSFORM_UNAVAILABLE, PROMPT_REWRITE_UNAVAILABLE } from 'genvora/server'
 import { createMemoryPorts, createTestGenVora } from 'genvora/testing'
 import type { GenVora } from 'genvora/server'
 import type { MemoryIngestPort, MemoryMediaPort, MemorySubmissionPort } from '../src/testing/in-memory.ts'

@@ -6,14 +6,14 @@ description: Integrate genvora for Fal.ai and ElevenLabs generation in a host ap
 # GenVora integration
 
 1. Read `llms.txt` and `docs/agents/capabilities.json`. Do not mark a feature tested unless that file says `tested`. Capabilities and tests win over prose.
-2. Confirm the host can provide a database, `REDIS_URL`, and `ffmpeg` on `PATH`. `FAL_KEY` and `ELEVENLABS_API_KEY` are optional. Confirm a key only for a provider this host will call.
+2. Confirm the host can provide a database, `REDIS_URL`, and `ffmpeg` on `PATH`. `FAL_KEY`, `ELEVENLABS_API_KEY`, and `OPENAI_API_KEY` are optional. Confirm a key only for a provider this host will call. Pass that provider from `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, or `genvora/all`.
 3. Run `npx genvora init --dry-run --json`. Show the planned files and `genvora_*` tables before writing.
 4. `init --apply` writes a handler stub and env example. Refuse to overwrite unless `--force`.
 5. `npx genvora migrate`.
 6. Mount `createGenVoraHandler`, or call `handleFalWebhook` from a route the host already owns. Implement the four ports. Submit with `submissions.process` (`submitProviderRequest` is the same call). Tenant and account id come from the host session, not the browser body. Image, video, motion, and extend routers default to `nano-banana-3`, `seedance-2-5`, `kling-motion-v2-6-pro`, and `muse-video-2-extend`. `features list --json` includes `costFunction` (`costInCredits`).
 7. Start `npx genvora worker` as its own process. Do not run FFmpeg in the HTTP process.
 8. `npx genvora doctor --json` must report the required checks ok before the agent tells the user it is done.
-9. List the human steps still open: a Fal key only if this host calls Fal, an ElevenLabs key only if this host calls ElevenLabs, parent `WEBHOOK_BASE_URL` or `NGROK_AUTHTOKEN` plus `ENABLE_NGROK` when live Fal needs a public URL, and Payvora account mapping. Either provider key may be omitted. Do not tell the user to run a second ngrok command when the parent already has one.
+9. List the human steps still open: a Fal key only if this host calls Fal, an ElevenLabs key only if this host calls ElevenLabs, an OpenAI key only if this host calls OpenAI, parent `WEBHOOK_BASE_URL` or `NGROK_AUTHTOKEN` plus `ENABLE_NGROK` when live Fal needs a public URL, and Payvora account mapping. Any provider key may be omitted. Do not tell the user to run a second ngrok command when the parent already has one.
 
 ## What GenVora will not do
 

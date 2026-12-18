@@ -4,8 +4,8 @@ This is the step 01 map for later ports. It does not copy TypeScript.
 
 Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed once. Surfaces that are not registry keys are in the source-file tables.
 
-- registry-move: 78
-- registry-stay: 35
+- registry-move: 79
+- registry-stay: 34
 - registry-move-later: 0
 - registry-native: 13
 
@@ -15,7 +15,7 @@ Open `libs/shared/src/generation/registry.ts` and `processGenerationSubmission` 
 
 Move when the runtime calls Fal (`submitWithWebhook` or a Fal model id) or ElevenLabs (`ELEVENLABS_API_KEY` or `api.elevenlabs.io/v1`).
 
-Stay when the runtime is local FFmpeg, a local text tool, a direct Gemini, OpenAI, or Anthropic call, Remotion, or Twelve Labs / Video Intelligence.
+Stay when the runtime is local FFmpeg, a local text tool, a direct Gemini or Anthropic call, a direct OpenAI call that is not registered here, Remotion, or Twelve Labs / Video Intelligence. A registered OpenAI chat model is move with provider `openai`.
 
 Default is move. A host FFmpeg step that feeds Fal or ElevenLabs is a pipeline step on the move row, not a reason to defer the feature. Step 08 ports the transcribe-video pipeline (extract audio, then ElevenLabs Scribe). Step 09 ports extract-actor frame prep before Fal, plus provider-fit, video split, image-to-lip-sync chunking, and HeyGen lip-sync duration match. This inventory has no move-later registry keys.
 
@@ -112,7 +112,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `gpt-6-1-sol` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-6-1-sol.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
 | `gpt-6-luna` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-6-luna.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
 | `gpt-5-5` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-5.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
-| `gpt-5-4-mini` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-4-mini.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
+| `gpt-5-4-mini` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-4-mini.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Quote is 10 credits, doubled when reasoning is on. |
 | `gpt-5-6-sol` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-6-sol.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
 | `gpt-5-6-terra` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-6-terra.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
 | `gpt-5-6-luna` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-6-luna.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |

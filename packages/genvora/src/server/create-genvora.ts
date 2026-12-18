@@ -1,24 +1,15 @@
-import {
-  buildProviderRequest,
-  costInCredits,
-  costInDollars,
-  getFeature,
-  listFeatures,
-  resolveFeatureFromRouter,
-  resolveFeatureInputRestrictions,
-  validateGenerationInput,
-} from '../registry/index.js'
 import type { GenVoraQueueOpener } from '../queue/enqueue.js'
-import { GENVORA_JOB, type GenVoraJob, type GenVoraJobHandler } from '../queue/jobs.js'
+import type { GenVoraJob, GenVoraJobHandler } from '../queue/jobs.js'
 import type { FalClient } from '../providers/fal/fal.service.js'
-import { registerElevenLabsJobs } from '../runtime/jobs/register.js'
-import { runPrepJob } from '../runtime/prep/handlers.js'
+import type { ProviderJobContext, ProviderModule } from '../providers/module.js'
 import { refundRecordedDebit } from '../runtime/billing.js'
 import { logSubmissionEvent } from '../runtime/log.js'
+import type { DoctorReport } from '../cli/doctor.js'
 import type { ProcessSubmissionResult } from '../runtime/submit-orchestrator.js'
 import { falWebhookUrl } from '../runtime/webhooks.js'
 import type { GenVoraStorage } from '../storage/session.js'
-import { resolveGenVoraConfig, type GenVoraConfigInput, type ResolvedGenVoraConfig } from './config.js'
+import { currentEnv, resolveGenVoraConfig, type GenVoraConfigInput, type ResolvedGenVoraConfig } from './config.js'
+import { createInstanceRegistry, type InstanceRegistry } from './instance-registry.js'
 import type { GenVoraPorts } from './ports.js'
 
 /**
@@ -42,18 +33,7 @@ export type SubmissionProcessOptions = {
   log?: (event: string, fields: Record<string, string>) => void
 }
 
-const registry = {
-  getFeature,
-  listFeatures,
-  buildProviderRequest,
-  costInCredits,
-  costInDollars,
-  validateGenerationInput,
-  resolveFeatureFromRouter,
-  resolveFeatureInputRestrictions,
-}
-
-export type GenVoraRegistry = typeof registry
+export type GenVoraRegistry = InstanceRegistry
 
 export type ElevenLabsCallCredentials = {
   /** Overrides the platform key for this call. Not stored and not encrypted. */
@@ -84,8 +64,15 @@ export type GenVoraJobs = {
   enqueue(job: GenVoraJob, openQueue?: GenVoraQueueOpener): Promise<{ id: string; queueName: string }>
   /** Runs a registered handler, or fails with UNKNOWN_JOB. Does not need Redis. */
   dispatch(job: GenVoraJob): Promise<void>
-  /** Connects to Redis and processes the GenVora queue until SIGTERM or abort. */
-  runWorker(options?: { signal?: AbortSignal; log?: (line: string) => void }): Promise<void>
+  /**
+   * Connects to Redis and processes the GenVora queue until SIGTERM or abort.
+   * `providers` replaces the handler set with that list only.
+   */
+  runWorker(options?: {
+    signal?: AbortSignal
+    log?: (line: string) => void
+    providers?: readonly ProviderModule[]
+  }): Promise<void>
 }
 
 export type GenVora = {
@@ -128,6 +115,8 @@ export type GenVora = {
     lastMockSubmission(): ReturnType<FalClient['lastMockSubmission']>
   }
   close: GenVoraStorage['close']
+  /** Reports provider keys only for the modules passed to this instance. */
+  doctor(): Promise<DoctorReport>
 }
 
 /**
@@ -139,23 +128,30 @@ export type GenVora = {
 export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEnv): GenVora {
   const resolved = resolveGenVoraConfig(input, env)
   const config = resolved.config
+  const providers = input?.providers ?? []
+  const registry = createInstanceRegistry(providers.flatMap((provider) => [...provider.features]))
+  const featureMap = new Map(providers.flatMap((provider) => provider.features.map((entry) => [entry.id, entry.feature] as const)))
   const handlers = new Map<string, GenVoraJobHandler>()
   const workerAbort = new AbortController()
   let session: GenVoraStorage | undefined
   let opening: Promise<GenVoraStorage> | undefined
   let falClient: FalClient | undefined
+  let openFal: (() => Promise<FalClient>) | undefined
   let submissionLog = logSubmissionEvent
 
   async function falReady(): Promise<FalClient> {
-    if (!falClient) {
-      const mod = await import('../providers/fal/fal.service.js')
-      falClient = mod.createFalClient({
-        apiKey: config.fal.apiKey,
-        mockMode: config.fal.mockMode,
-        log: (event, fields) => submissionLog(event, fields),
-      })
-    }
+    if (!openFal) throw Object.assign(new Error('FAL_PROVIDER_MISSING'), { code: 'FAL_PROVIDER_MISSING' })
+    if (!falClient) falClient = await openFal()
     return falClient
+  }
+
+  function enqueueJob(job: GenVoraJob, openQueue?: GenVoraQueueOpener) {
+    return import('../queue/enqueue.js').then((queue) =>
+      queue.enqueueGenVoraJob(
+        { queueName: config.queue.name, redisUrl: config.queue.redisUrl, job },
+        openQueue ?? queue.openBullQueue,
+      ),
+    )
   }
 
   async function processSubject(
@@ -163,16 +159,20 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
     options?: SubmissionProcessOptions,
   ): Promise<ProcessSubmissionResult> {
     submissionLog = options?.log ?? logSubmissionEvent
-    const [{ processSubmission }, queue] = await Promise.all([
-      import('../runtime/submit-orchestrator.js'),
-      import('../queue/enqueue.js'),
-    ])
+    const { processSubmission } = await import('../runtime/submit-orchestrator.js')
+    const client = openFal ? await falReady() : undefined
     return processSubmission({
       subjectId,
       submissions: resolved.ports.submissions,
       media: resolved.ports.media,
       billing: resolved.ports.billing,
-      fal: await falReady(),
+      features: featureMap,
+      fal: {
+        submitWithWebhook: (modelId, payload, webhookUrl, id) => {
+          if (!client) return Promise.reject(Object.assign(new Error('FAL_PROVIDER_MISSING'), { code: 'FAL_PROVIDER_MISSING' }))
+          return client.submitWithWebhook(modelId, payload, webhookUrl, id)
+        },
+      },
       mockMode: config.fal.mockMode,
       webhookBaseUrl: config.webhooks.baseUrl,
       webhookSecret: config.webhooks.secret,
@@ -189,54 +189,9 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
       },
       rememberChunkRequest: (requestId, chunkIndex) =>
         storage().then((store) => store.splitState.assignRequestChunk(subjectId, requestId, chunkIndex).then(() => undefined)),
-      enqueue: (job) =>
-        queue.enqueueGenVoraJob(
-          { queueName: config.queue.name, redisUrl: config.queue.redisUrl, job },
-          options?.openQueue ?? queue.openBullQueue,
-        ),
+      enqueue: (job) => enqueueJob(job, options?.openQueue),
     })
   }
-
-  function prepDeps() {
-    return {
-      ports: resolved.ports,
-      openStorage: storage,
-      enqueue: (job: GenVoraJob) =>
-        import('../queue/enqueue.js').then((queue) =>
-          queue.enqueueGenVoraJob(
-            { queueName: config.queue.name, redisUrl: config.queue.redisUrl, job },
-            queue.openBullQueue,
-          ),
-        ),
-      log: (event: string, fields: Record<string, string>) => submissionLog(event, fields),
-    }
-  }
-
-  handlers.set(GENVORA_JOB.falSubmit, async (job) => {
-    await processSubject(job.data.subjectId, {
-      chunk: job.data.chunk,
-      prepared: job.data.prepared,
-      videoMediaId: job.data.videoMediaId,
-      audioMediaId: job.data.audioMediaId,
-    })
-  })
-  for (const name of [
-    GENVORA_JOB.prepFitVideo,
-    GENVORA_JOB.prepSplitVideo,
-    GENVORA_JOB.prepNormalize,
-    GENVORA_JOB.prepChunk,
-    GENVORA_JOB.prepConcatVideo,
-  ]) {
-    handlers.set(name, (job) => runPrepJob(prepDeps(), job))
-  }
-
-  registerElevenLabsJobs(handlers, {
-    platformKey: config.elevenLabs.apiKey,
-    dialogueModelId: config.elevenLabs.dialogueModelId,
-    ports: resolved.ports,
-    openStorage: storage,
-    log: (event, fields) => submissionLog(event, fields),
-  })
 
   function storage(): Promise<GenVoraStorage> {
     if (session) return Promise.resolve(session)
@@ -251,6 +206,20 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
     }
     return opening
   }
+
+  const jobContext: ProviderJobContext = {
+    handlers,
+    config,
+    ports: resolved.ports,
+    openStorage: storage,
+    log: (event, fields) => submissionLog(event, fields),
+    enqueue: (job) => enqueueJob(job),
+    processSubject,
+    bindFal(open) {
+      openFal = open as () => Promise<FalClient>
+    },
+  }
+  for (const provider of providers) provider.registerJobs(jobContext)
 
   return {
     registry,
@@ -274,6 +243,11 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
         )
       },
       runWorker(options) {
+        if (options?.providers) {
+          handlers.clear()
+          openFal = undefined
+          for (const provider of options.providers) provider.registerJobs(jobContext)
+        }
         const signal = options?.signal
           ? AbortSignal.any([workerAbort.signal, options.signal])
           : workerAbort.signal
@@ -357,6 +331,14 @@ export function createGenVora(input?: GenVoraConfigInput, env?: NodeJS.ProcessEn
       if (!session && !opening) return
       const store = await storage()
       await store.close()
+    },
+    doctor() {
+      return import('../cli/doctor.js').then((mod) =>
+        mod.runDoctor(env ?? currentEnv(), {
+          config,
+          providers: providers.map((provider) => provider.id),
+        }),
+      )
     },
   }
 }

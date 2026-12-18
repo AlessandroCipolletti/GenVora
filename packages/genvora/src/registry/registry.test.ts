@@ -40,6 +40,7 @@ const PLAN_ROUTES = new Set([
   'elevenlabs_sound_effects',
   'pipeline_change_voice',
   'pipeline_transcribe_video',
+  'openai_chat',
 ])
 const ELEVENLABS_OPERATIONS = new Set([
   'tts',
@@ -103,8 +104,18 @@ test('registry matches inventory move rows and omits stay rows', () => {
   const move = rows.filter((row) => row.disposition === 'move').map((row) => row.id)
   const stay = rows.filter((row) => row.disposition === 'stay').map((row) => row.id)
   const native = rows.filter((row) => row.disposition === 'native').map((row) => row.id)
-  assert.equal(move.length, 78)
-  assert.equal(stay.length, 35)
+  assert.equal(move.length, 79)
+  assert.equal(stay.length, 34)
+  assert.equal(getFeature('gpt-5-4-mini')?.providerKind, 'openai')
+  assert.equal(getFeature('gpt-5-4-mini')?.executionRoute, 'openai_chat')
+  assert.equal(costInCredits('gpt-5-4-mini', { prompt: 'hello', reasoning: false }), 10)
+  assert.equal(costInCredits('gpt-5-4-mini', { prompt: 'hello', reasoning: true }), 20)
+  assert.equal(costInCredits('gpt-5-4-mini', { prompt: 'hello', reasoningEffort: 'low' }), 20)
+  assert.equal(costInCredits('gpt-5-4-mini', { prompt: 'hello', reasoningEffort: 'none' }), 10)
+  assert.equal(costInDollars('gpt-5-4-mini', { prompt: 'hello', reasoning: true }), 0)
+  for (const stayed of ['gpt-5-5', 'gpt-6-astra', 'claude-fable-5', 'gemini-4-argon']) {
+    assert.equal(getFeature(stayed), undefined, stayed)
+  }
   assert.equal(listFeatures().length, move.length + native.length)
 
   for (const id of move) {
