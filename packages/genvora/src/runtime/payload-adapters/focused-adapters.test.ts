@@ -21,6 +21,7 @@ import { PixverseV7ProviderPayloadAdapter } from './pixverse-v7.adapter.js'
 import { HappyWanPrimeProviderPayloadAdapter } from './happy-wan-prime.adapter.js'
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
 import { KlingO3VideoEditProviderPayloadAdapter } from './kling-o3-video-edit.adapter.js'
+import { MuseImage2ProviderPayloadAdapter } from './muse-image-2.adapter.js'
 import { PassthroughProviderPayloadAdapter } from './passthrough.adapter.js'
 import { QwenImage2ProviderPayloadAdapter } from './qwen-image-2.adapter.js'
 import { RecraftV41ProProviderPayloadAdapter } from './recraft-v41-pro.adapter.js'
@@ -312,6 +313,22 @@ test('flux 3.1 image adapter keeps edit urls and drops them for text', () => {
   )
   assert.equal(text.payload.image_urls, undefined)
   assert.equal(adapter.canHandle(context('flux-3-1-video', 'blackforestlabs/flux-3.1/text-to-video', {})), false)
+})
+
+test('muse image 2 adapter keeps edit urls and an exact size', () => {
+  const adapter = new MuseImage2ProviderPayloadAdapter()
+  const edit = adapter.adapt(
+    context('muse-image-2', 'meta/muse-image-2/edit', {
+      prompt: 'Combine',
+      image_urls: ['https://cdn.example/a.png'],
+      referenceImageAssetIds: ['asset'],
+      image_size: { width: 2560, height: 1792 },
+    }),
+  )
+  assert.deepEqual(edit.payload.image_urls, ['https://cdn.example/a.png'])
+  assert.equal(edit.payload.referenceImageAssetIds, undefined)
+  assert.deepEqual(edit.payload.image_size, { width: 2560, height: 1792 })
+  assert.equal(adapter.canHandle(context('muse-video-2', 'meta/muse-video-2/text-to-video', {})), false)
 })
 
 test('happywan prime adapter maps an end frame and a prime extend source', () => {
