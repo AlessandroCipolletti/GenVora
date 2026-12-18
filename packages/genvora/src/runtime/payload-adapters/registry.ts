@@ -1,5 +1,6 @@
 import type { GenerationFeatureConfig } from '../../registry/types.js'
 import { Flux2ProProviderPayloadAdapter } from './flux-2-pro.adapter.js'
+import { Flux31VideoProviderPayloadAdapter } from './flux-3-1-video.adapter.js'
 import { GeminiOmniFlashProviderPayloadAdapter } from './gemini-omni-flash.adapter.js'
 import { GrokImagineVideo15ProviderPayloadAdapter } from './grok-imagine-video-1-5.adapter.js'
 import { GrokVideoProviderPayloadAdapter } from './grok-video.adapter.js'
@@ -38,6 +39,7 @@ const adapters: readonly ProviderPayloadAdapter[] = [
   new Seedream45ProviderPayloadAdapter(),
   new RecraftV41ProProviderPayloadAdapter(),
   new Flux2ProProviderPayloadAdapter(),
+  new Flux31VideoProviderPayloadAdapter(),
   new IdeogramV3ProviderPayloadAdapter(),
   new QwenImage2ProviderPayloadAdapter(),
   new Seedream5LiteProviderPayloadAdapter(),

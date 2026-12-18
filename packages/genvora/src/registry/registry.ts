@@ -31,6 +31,7 @@ import { KLING_45_DRAFT_FEATURE } from './features/kling-4-5-draft.js'
 import { PIXVERSE_V7_FEATURE } from './features/pixverse-v7.js'
 import { HAPPY_WAN_PRIME_FEATURE } from './features/happy-wan-prime.js'
 import { HAPPY_WAN_PRIME_EXTEND_FEATURE } from './features/happy-wan-prime-extend.js'
+import { FLUX_31_VIDEO_FEATURE } from './features/flux-3-1-video.js'
 import { GROK_IMAGINE_VIDEO_15_FEATURE } from './features/grok-imagine-video-1-5.js'
 import { SEEDANCE_15_FEATURE } from './features/seedance-1-5.js'
 import { REVE_21_FEATURE } from './features/reve-2-1.js'
@@ -120,6 +121,7 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'pixverse-v7': PIXVERSE_V7_FEATURE as unknown as GenerationFeatureConfig,
   'happy-wan-prime': HAPPY_WAN_PRIME_FEATURE as unknown as GenerationFeatureConfig,
   'happy-wan-prime-extend': HAPPY_WAN_PRIME_EXTEND_FEATURE as unknown as GenerationFeatureConfig,
+  'flux-3-1-video': FLUX_31_VIDEO_FEATURE as unknown as GenerationFeatureConfig,
   'grok-imagine-video-1-5': GROK_IMAGINE_VIDEO_15_FEATURE as unknown as GenerationFeatureConfig,
   'seedance-1-5': SEEDANCE_15_FEATURE as unknown as GenerationFeatureConfig,
   'reve-2-1': REVE_21_FEATURE as unknown as GenerationFeatureConfig,

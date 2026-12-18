@@ -5,6 +5,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import type { GenerationFeatureConfig } from '../../registry/types.js'
 import { Flux2ProProviderPayloadAdapter } from './flux-2-pro.adapter.js'
+import { Flux31VideoProviderPayloadAdapter } from './flux-3-1-video.adapter.js'
 import { GeminiOmniFlashProviderPayloadAdapter } from './gemini-omni-flash.adapter.js'
 import { GrokImagineVideo15ProviderPayloadAdapter } from './grok-imagine-video-1-5.adapter.js'
 import { GrokVideoProviderPayloadAdapter } from './grok-video.adapter.js'
@@ -255,6 +256,37 @@ test('pixverse v7 adapter names references and keeps the start image', () => {
   assert.equal(image.payload.image_url, 'https://cdn.example/start.png')
   assert.equal(image.payload.aspect_ratio, undefined)
   assert.equal(image.payload.prompt, undefined)
+})
+
+test('flux 3.1 video adapter keeps reference urls and a start image', () => {
+  const adapter = new Flux31VideoProviderPayloadAdapter()
+  const reference = adapter.adapt(
+    context('flux-3-1-video', 'blackforestlabs/flux-3.1/fast/reference-to-video', {
+      prompt: 'image 1',
+      image_urls: ['https://cdn.example/a.png'],
+      video_urls: ['https://cdn.example/b.mp4'],
+      audio_urls: ['https://cdn.example/c.wav'],
+      duration: 'auto',
+      firstFrameAssetId: 'asset',
+    }),
+  )
+  assert.deepEqual(reference.payload.image_urls, ['https://cdn.example/a.png'])
+  assert.deepEqual(reference.payload.video_urls, ['https://cdn.example/b.mp4'])
+  assert.deepEqual(reference.payload.audio_urls, ['https://cdn.example/c.wav'])
+  assert.equal(reference.payload.duration, 'auto')
+  assert.equal(reference.payload.firstFrameAssetId, undefined)
+
+  const image = adapter.adapt(
+    context('flux-3-1-video', 'blackforestlabs/flux-3.1/image-to-video', {
+      prompt: 'Hold',
+      first_frame_url: 'https://cdn.example/start.png',
+      duration: 5,
+    }),
+  )
+  assert.equal(image.payload.image_url, 'https://cdn.example/start.png')
+  assert.equal(image.payload.first_frame_url, undefined)
+  assert.equal(image.payload.duration, 5)
+  assert.equal(adapter.canHandle(context('flux-2-pro', 'fal-ai/flux-2-pro', {})), false)
 })
 
 test('happywan prime adapter maps an end frame and a prime extend source', () => {
