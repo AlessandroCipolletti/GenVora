@@ -22,7 +22,7 @@ Use the Redis the host already runs. The queue name is `genvora`.
 
 `ffmpeg` must be on `PATH` for the worker. GenVora does not download it.
 
-`FAL_KEY`, `ELEVENLABS_API_KEY`, `OPENAI_API_KEY`, and `ANTHROPIC_API_KEY` are optional. Set a key only for a provider this host will call. Omit any of them. An explicit `createGenVora({ fal: { apiKey }, elevenLabs: { apiKey }, openai: { apiKey }, anthropic: { apiKey } })` value wins over the environment. Pass `providers` from `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, `genvora/anthropic`, or `genvora/all`. Construction does not read the environment on import. A missing key fails only the call that needs that provider. `FAL_MOCK_MODE=true` skips live Fal and skips ngrok.
+`FAL_KEY`, `ELEVENLABS_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and `GEMINI_API_KEY` are optional. Set a key only for a provider this host will call. Omit any of them. An explicit `createGenVora({ fal: { apiKey }, elevenLabs: { apiKey }, openai: { apiKey }, anthropic: { apiKey }, gemini: { apiKey } })` value wins over the environment. Pass `providers` from `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, `genvora/anthropic`, `genvora/gemini`, or `genvora/all`. Construction does not read the environment on import. A missing key fails only the call that needs that provider. `FAL_MOCK_MODE=true` skips live Fal and skips ngrok.
 
 ## 2. Migrate, handler, worker, doctor
 

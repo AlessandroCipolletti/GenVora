@@ -19,4 +19,4 @@ Optional peers, installed only when the host uses them:
 
 SQLite uses `node:sqlite` when `better-sqlite3` is not installed. `ffmpeg` is a binary on `PATH`, not an npm dependency. Sharp ships with the package and runs on the worker for reference-image conversion.
 
-Imports: `genvora/server`, `genvora/http`, `genvora/registry`, `genvora/types`, `genvora/testing`, `genvora/manifest`, `genvora/worker`, `genvora/mcp`, `genvora/payvora`, `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, `genvora/anthropic`, `genvora/all`.
+Imports: `genvora/server`, `genvora/http`, `genvora/registry`, `genvora/types`, `genvora/testing`, `genvora/manifest`, `genvora/worker`, `genvora/mcp`, `genvora/payvora`, `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, `genvora/anthropic`, `genvora/gemini`, `genvora/all`.

@@ -63,9 +63,9 @@ Router defaults, also exported as constants:
 
 `readManifest()` reads `capabilities.json`.
 
-## genvora/fal, genvora/elevenlabs, genvora/openai, genvora/anthropic, genvora/all
+## genvora/fal, genvora/elevenlabs, genvora/openai, genvora/anthropic, genvora/gemini, genvora/all
 
-`falProvider`, `elevenLabsProvider`, `openaiProvider`, and `anthropicProvider` each export one `ProviderModule`. `genvora/openai` registers the OpenAI chat models, text summary, text translate, and caption transcription. `genvora/anthropic` registers the Claude chat models. `allProviders` from `genvora/all` is the only entry that imports every provider. A sibling provider entry does not import the others.
+`falProvider`, `elevenLabsProvider`, `openaiProvider`, `anthropicProvider`, and `geminiProvider` each export one `ProviderModule`. `genvora/openai` registers the OpenAI chat models, text summary, text translate, and caption transcription. `genvora/anthropic` registers the Claude chat models. `genvora/gemini` registers `gemini-3-1-pro-multimodal` and `gemini-4-argon`. `allProviders` from `genvora/all` is the only entry that imports every provider. A sibling provider entry does not import the others.
 
 ## genvora/worker
 

@@ -103,8 +103,8 @@ for (const row of featureRows) {
     }
   }
   if (row.disposition === 'move' || row.disposition === 'move-later' || row.disposition === 'native') {
-    if (!['fal', 'elevenlabs', 'openai', 'anthropic'].includes(row.provider)) {
-      fail(`${row.featureId} provider must be fal, elevenlabs, openai, or anthropic`)
+    if (!['fal', 'elevenlabs', 'openai', 'anthropic', 'gemini'].includes(row.provider)) {
+      fail(`${row.featureId} provider must be fal, elevenlabs, openai, anthropic, or gemini`)
     }
     if (!['image', 'video', 'audio', 'text'].includes(row.output)) {
       fail(`${row.featureId} output must be image, video, audio, or text`)
@@ -125,8 +125,6 @@ for (const row of featureRows) {
 }
 
 const requiredStay = [
-  'gemini-4-argon',
-  'gemini-3-1-pro-multimodal',
   'text-concatenation',
   'text-split',
   'audio-concatenation',
@@ -403,7 +401,7 @@ for (const featureId of registryIds) {
   if (!row) fail(`Registry featureId ${featureId} has no inventory row`)
   else if (row.disposition === 'stay') fail(`Stayed feature ${featureId} is exported from the registry`)
 }
-for (const featureId of ['gemini-4-argon', 'cut-video', 'cut-audio', 'mute-video']) {
+for (const featureId of ['translate-audio', 'cut-video', 'cut-audio', 'mute-video']) {
   if (registryIdSet.has(featureId)) fail(`Stayed feature ${featureId} is exported from the registry`)
 }
 for (const row of featureRows) {

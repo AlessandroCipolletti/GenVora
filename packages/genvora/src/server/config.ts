@@ -46,6 +46,14 @@ export type AnthropicSettings = {
   apiKey?: string
 }
 
+/**
+ * Platform Gemini key (`GEMINI_API_KEY`). Optional. The parent may omit it.
+ * A missing key fails the Gemini job, not construction. A per-call key overrides it.
+ */
+export type GeminiSettings = {
+  apiKey?: string
+}
+
 export type WebhookSettings = {
   baseUrl?: string
   secret?: string
@@ -85,6 +93,7 @@ export type GenVoraConfigInput = {
   elevenLabs?: { apiKey?: string; dialogueModelId?: string }
   openai?: { apiKey?: string; transcriptionModel?: string }
   anthropic?: { apiKey?: string }
+  gemini?: { apiKey?: string }
   /**
    * Provider modules this instance loads. Omitted or empty is valid.
    * The instance lists and runs only these modules. `genvora/all` passes every provider.
@@ -112,6 +121,7 @@ export type ResolvedGenVoraConfig = {
   elevenLabs: ElevenLabsSettings
   openai: OpenAiSettings
   anthropic: AnthropicSettings
+  gemini: GeminiSettings
   webhooks: WebhookSettings
   queue: QueueSettings
   autoMigrate: boolean
@@ -124,6 +134,7 @@ export type GenVoraEnvConfig = {
   elevenLabs: { apiKey?: string; dialogueModelId?: string }
   openai: { apiKey?: string; transcriptionModel?: string }
   anthropic: { apiKey?: string }
+  gemini: { apiKey?: string }
   webhooks: { baseUrl?: string; secret?: string }
   queue: { redisUrl?: string }
   ngrok: NgrokSettings
@@ -171,6 +182,9 @@ const resolvedSchema = z.object({
     transcriptionModel: z.string().optional(),
   }),
   anthropic: z.object({
+    apiKey: z.string().optional(),
+  }),
+  gemini: z.object({
     apiKey: z.string().optional(),
   }),
   webhooks: z.object({
@@ -264,6 +278,9 @@ export function configFromEnv(env?: NodeJS.ProcessEnv): GenVoraEnvConfig {
     anthropic: {
       apiKey: presentString(source.ANTHROPIC_API_KEY),
     },
+    gemini: {
+      apiKey: presentString(source.GEMINI_API_KEY),
+    },
     webhooks: {
       baseUrl: presentString(source.WEBHOOK_BASE_URL),
       secret: presentString(source.WEBHOOK_SECRET),
@@ -337,6 +354,9 @@ export function resolveGenVoraConfig(
     anthropic: {
       apiKey: pick(source.anthropic?.apiKey, fromEnv.anthropic.apiKey),
     },
+    gemini: {
+      apiKey: pick(source.gemini?.apiKey, fromEnv.gemini.apiKey),
+    },
     webhooks: {
       baseUrl: pick(source.webhooks?.baseUrl, fromEnv.webhooks.baseUrl),
       secret: pick(source.webhooks?.secret, fromEnv.webhooks.secret),
@@ -374,6 +394,7 @@ export function resolveGenVoraConfig(
       elevenLabs: parsed.data.elevenLabs,
       openai: parsed.data.openai,
       anthropic: parsed.data.anthropic,
+      gemini: parsed.data.gemini,
       webhooks: parsed.data.webhooks,
       queue: parsed.data.queue,
       autoMigrate: parsed.data.autoMigrate,

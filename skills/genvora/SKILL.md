@@ -6,7 +6,7 @@ description: Integrate genvora for Fal.ai and ElevenLabs generation in a host ap
 # GenVora integration
 
 1. Read `llms.txt` and `docs/agents/capabilities.json`. Do not mark a feature tested unless that file says `tested`. Capabilities and tests win over prose.
-2. Confirm the host can provide a database, `REDIS_URL`, and `ffmpeg` on `PATH`. `FAL_KEY`, `ELEVENLABS_API_KEY`, `OPENAI_API_KEY`, and `ANTHROPIC_API_KEY` are optional. Confirm a key only for a provider this host will call. Pass that provider from `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, `genvora/anthropic`, or `genvora/all`.
+2. Confirm the host can provide a database, `REDIS_URL`, and `ffmpeg` on `PATH`. `FAL_KEY`, `ELEVENLABS_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and `GEMINI_API_KEY` are optional. Confirm a key only for a provider this host will call. Pass that provider from `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, `genvora/anthropic`, `genvora/gemini`, or `genvora/all`.
 3. Run `npx genvora init --dry-run --json`. Show the planned files and `genvora_*` tables before writing.
 4. `init --apply` writes a handler stub and env example. Refuse to overwrite unless `--force`.
 5. `npx genvora migrate`.

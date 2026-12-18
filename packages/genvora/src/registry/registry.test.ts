@@ -21,6 +21,15 @@ import {
   validateGenerationInput,
 } from './index.js'
 import { ANTHROPIC_CHAT_MODELS, anthropicMaxOutputTokens } from './direct/anthropic-models.js'
+import {
+  GEMINI_INLINE_SAFE_BYTES,
+  GEMINI_MAX_AUDIOS,
+  GEMINI_MAX_FILE_BYTES,
+  GEMINI_MAX_REFERENCE_IMAGES,
+  GEMINI_MAX_VIDEOS,
+  GEMINI_PROMPT_MAX,
+  GEMINI_VIDEO_SAMPLING_FPS,
+} from './direct/gemini-models.js'
 import { GENERATION_FEATURES } from './registry.js'
 import type {
   GenerationFeatureConfig,
@@ -44,6 +53,7 @@ const PLAN_ROUTES = new Set([
   'openai_chat',
   'openai_transcription',
   'anthropic_messages',
+  'gemini_generate_content',
 ])
 const ELEVENLABS_OPERATIONS = new Set([
   'tts',
@@ -107,8 +117,8 @@ test('registry matches inventory move rows and omits stay rows', () => {
   const move = rows.filter((row) => row.disposition === 'move').map((row) => row.id)
   const stay = rows.filter((row) => row.disposition === 'stay').map((row) => row.id)
   const native = rows.filter((row) => row.disposition === 'native').map((row) => row.id)
-  assert.equal(move.length, 97)
-  assert.equal(stay.length, 16)
+  assert.equal(move.length, 99)
+  assert.equal(stay.length, 14)
   assert.equal(getFeature('gpt-5-4-mini')?.providerKind, 'openai')
   assert.equal(getFeature('gpt-5-4-mini')?.executionRoute, 'openai_chat')
   assert.equal(costInCredits('gpt-5-4-mini', { prompt: 'hello', reasoning: false }), 10)
@@ -173,7 +183,47 @@ test('registry matches inventory move rows and omits stay rows', () => {
     }).success,
     false,
   )
-  for (const stayed of ['gemini-4-argon', 'translate-audio', 'text-split']) {
+  assert.equal(costInCredits('gemini-3-1-pro-multimodal', { prompt: 'hello' }), 30)
+  assert.equal(costInCredits('gemini-3-1-pro-multimodal', { prompt: 'hello', videoAssetIds: ['vid'] }), 50)
+  assert.equal(costInDollars('gemini-3-1-pro-multimodal', { prompt: 'hello' }), 0.14)
+  assert.equal(costInDollars('gemini-3-1-pro-multimodal', { prompt: 'hello', videoAssetIds: ['vid'] }), 0.23)
+  assert.equal(costInCredits('gemini-4-argon', { prompt: 'hello' }), 20)
+  assert.equal(costInCredits('gemini-4-argon', { prompt: 'hello', videoAssetIds: ['vid'] }), 35)
+  assert.equal(costInDollars('gemini-4-argon', { prompt: 'hello' }), 0.2)
+  assert.equal(costInDollars('gemini-4-argon', { prompt: 'hello', videoAssetIds: ['vid'] }), 0.35)
+  assert.equal(getFeature('gemini-4-argon')?.getFalModelId({ prompt: 'hello' }), 'gemini-4-argon')
+  assert.equal(getFeature('gemini-3-1-pro-multimodal')?.getFalModelId({ prompt: 'hello' }), 'gemini-3.1-pro-preview')
+  assert.equal(getFeature('gemini-omni-flash')?.providerKind, 'fal-webhook')
+  assert.equal(GEMINI_PROMPT_MAX, 250_000)
+  assert.equal(GEMINI_MAX_REFERENCE_IMAGES, 6)
+  assert.equal(GEMINI_MAX_VIDEOS, 3)
+  assert.equal(GEMINI_MAX_AUDIOS, 3)
+  assert.equal(GEMINI_MAX_FILE_BYTES, 2 * 1024 * 1024 * 1024)
+  assert.equal(GEMINI_INLINE_SAFE_BYTES, 20 * 1024 * 1024)
+  assert.equal(GEMINI_VIDEO_SAMPLING_FPS, 6)
+  assert.equal(
+    validateGenerationInput('gemini-3-1-pro-multimodal', {
+      prompt: 'hello',
+      referenceImageAssetIds: Array.from({ length: 7 }, (_, index) => `img-${index}`),
+    }).success,
+    false,
+  )
+  assert.equal(
+    validateGenerationInput('gemini-4-argon', {
+      prompt: 'hello',
+      videoAssetIds: ['a', 'b', 'c', 'd'],
+    }).success,
+    false,
+  )
+  assert.equal(
+    validateGenerationInput('gemini-4-argon', {
+      prompt: 'hello',
+      audioAssetIds: ['a', 'b', 'c', 'd'],
+    }).success,
+    false,
+  )
+  assert.equal(validateGenerationInput('gemini-3-1-pro-multimodal', { prompt: 'x'.repeat(250_001) }).success, false)
+  for (const stayed of ['translate-audio', 'text-split']) {
     assert.equal(getFeature(stayed), undefined, stayed)
   }
   assert.equal(listFeatures().length, move.length + native.length)
@@ -232,7 +282,7 @@ test('registry matches inventory move rows and omits stay rows', () => {
     assert.ok(row, `${featureId} has no inventory row`)
     assert.notEqual(row?.disposition, 'stay', featureId)
   }
-  for (const stayed of ['gemini-4-argon', 'cut-video', 'mute-video']) {
+  for (const stayed of ['translate-audio', 'cut-video', 'mute-video']) {
     assert.equal(Object.hasOwn(GENERATION_FEATURES, stayed), false, stayed)
     assert.equal(getFeature(stayed), undefined, stayed)
   }
@@ -254,7 +304,7 @@ test('getFeature returns moved features and omits stayed features', () => {
   if (!image || image.providerKind !== 'fal-webhook') assert.fail('nano-banana-pro')
   assert.equal(image.featureId, 'nano-banana-pro')
   assert.equal(image.executionRoute, 'fal_prepare_and_submit')
-  assert.equal(getFeature('gemini-4-argon'), undefined)
+  assert.equal(getFeature('translate-audio'), undefined)
   const actor = getFeature('extract-actor')
   if (!actor || actor.providerKind !== 'fal-webhook') assert.fail('extract-actor')
   assert.equal(actor.getFalModelId({} as never), 'fal-ai/nano-banana-2/edit')
@@ -289,13 +339,13 @@ test('getFeature returns moved features and omits stayed features', () => {
 })
 
 test('validateGenerationInput returns a typed error for an unknown feature', () => {
-  const parsed = validateGenerationInput('gemini-4-argon', {})
+  const parsed = validateGenerationInput('translate-audio', {})
   assert.equal(parsed.success, false)
   if (parsed.success) return
   assert.ok(parsed.error instanceof UnknownFeatureError)
   assert.equal(parsed.error.name, 'UnknownFeatureError')
   assert.equal(parsed.error.code, 'UNKNOWN_FEATURE')
-  assert.equal(parsed.error.featureId, 'gemini-4-argon')
+  assert.equal(parsed.error.featureId, 'translate-audio')
 
   const invalid = validateGenerationInput('text-to-speech', {})
   assert.equal(invalid.success, false)
@@ -489,9 +539,9 @@ test('buildProviderRequest is pure and names the provider model', () => {
 
 test('unknown feature costs and requests throw UnknownFeatureError', () => {
   for (const call of [
-    () => costInCredits('gemini-4-argon', {}),
-    () => costInDollars('gemini-4-argon', {}),
-    () => buildProviderRequest('gemini-4-argon', {}),
+    () => costInCredits('translate-audio', {}),
+    () => costInDollars('translate-audio', {}),
+    () => buildProviderRequest('translate-audio', {}),
   ]) {
     assert.throws(call, (error: unknown) => {
       assert.ok(error instanceof UnknownFeatureError)

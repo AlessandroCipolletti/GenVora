@@ -19,7 +19,7 @@ Each entry exports `PACKAGE_VERSION`. `createGenVora` from `genvora/server` acce
 - `genvora/worker`
 - `genvora/mcp`
 - `genvora/payvora` — optional Payvora credit adapter. The base package does not depend on payvora.
-- `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, `genvora/anthropic` — one provider each. Pass them to `createGenVora({ providers })`.
+- `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, `genvora/anthropic`, `genvora/gemini` — one provider each. Pass them to `createGenVora({ providers })`.
 - `genvora/all` — every shipped provider. A parent that wants the full registry imports this.
 
 ## Install
@@ -30,7 +30,7 @@ Node `>=22.13`. The package name is `genvora`. The repository URL is still a pla
 pnpm add genvora
 ```
 
-`genvora --help` exits 0. `init --dry-run --json` exits 0 and lists planned files and `genvora_*` tables. `init --apply` writes a handler stub and an env example and refuses to overwrite unless `--force`. `doctor --json` reports database, Redis, ffmpeg, the webhook base URL (`public`, `reused`, `skipped`, or `missing`), and whether the Fal, ElevenLabs, OpenAI, and Anthropic keys are configured. A missing provider key does not fail `ok`. It does not print `NGROK_AUTHTOKEN`, `FAL_KEY`, `ELEVENLABS_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `WEBHOOK_SECRET`, or a database password, and it does not start a tunnel. `manifest` and `features list` accept `--json`. `features list` rows include `featureId`, `providerKind`, `executionRoute`, and `costFunction` (`costInCredits`). `genvora worker --help` documents `REDIS_URL` and the queue name `genvora`. `genvora migrate` exits 1 with `DATABASE_URL_MISSING` unless `GENVORA_DATABASE_URL` or `--database-url` is set, in which case it creates `genvora_*` tables and does not use the network. `genvora mcp` exits with `MCP_PEER_MISSING` when `@modelcontextprotocol/server` is not installed.
+`genvora --help` exits 0. `init --dry-run --json` exits 0 and lists planned files and `genvora_*` tables. `init --apply` writes a handler stub and an env example and refuses to overwrite unless `--force`. `doctor --json` reports database, Redis, ffmpeg, the webhook base URL (`public`, `reused`, `skipped`, or `missing`), and whether the Fal, ElevenLabs, OpenAI, Anthropic, and Gemini keys are configured. A missing provider key does not fail `ok`. It does not print `NGROK_AUTHTOKEN`, `FAL_KEY`, `ELEVENLABS_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `WEBHOOK_SECRET`, or a database password, and it does not start a tunnel. `manifest` and `features list` accept `--json`. `features list` rows include `featureId`, `providerKind`, `executionRoute`, and `costFunction` (`costInCredits`). `genvora worker --help` documents `REDIS_URL` and the queue name `genvora`. `genvora migrate` exits 1 with `DATABASE_URL_MISSING` unless `GENVORA_DATABASE_URL` or `--database-url` is set, in which case it creates `genvora_*` tables and does not use the network. `genvora mcp` exits with `MCP_PEER_MISSING` when `@modelcontextprotocol/server` is not installed.
 
 Router defaults from `genvora/registry` are `nano-banana-3`, `seedance-2-5`, `kling-motion-v2-6-pro`, and `muse-video-2-extend`. `submitProviderRequest` is `submissions.process`. `handleFalWebhook` is exported from `genvora/http`.
 

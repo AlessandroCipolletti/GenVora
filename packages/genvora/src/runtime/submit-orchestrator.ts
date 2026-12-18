@@ -31,6 +31,7 @@ const PLACEHOLDER_JOB: Record<string, string> = {
   openai_chat: GENVORA_JOB.openaiChat,
   openai_transcription: GENVORA_JOB.openaiTranscribe,
   anthropic_messages: GENVORA_JOB.anthropicMessages,
+  gemini_generate_content: GENVORA_JOB.geminiGenerate,
 }
 
 export type ProcessSubmissionResult =

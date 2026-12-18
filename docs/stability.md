@@ -4,7 +4,7 @@ Public surface for 1.x, once a 1.x version exists. The package version is still 
 
 ## Exports
 
-`genvora/server`, `genvora/http`, `genvora/registry`, `genvora/types`, `genvora/testing`, `genvora/manifest`, `genvora/worker`, `genvora/mcp`, `genvora/payvora`, `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, `genvora/anthropic`, `genvora/all`.
+`genvora/server`, `genvora/http`, `genvora/registry`, `genvora/types`, `genvora/testing`, `genvora/manifest`, `genvora/worker`, `genvora/mcp`, `genvora/payvora`, `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, `genvora/anthropic`, `genvora/gemini`, `genvora/all`.
 
 `createGenVora` and `createGenVoraHandler` stay. The four ports stay: `media`, `submissions`, `billing`, `ingest`.
 

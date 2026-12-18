@@ -35,6 +35,10 @@
     "anthropic-generation": {
       "status": "present",
       "tested": true
+    },
+    "gemini-generation": {
+      "status": "present",
+      "tested": true
     }
   },
   "notes": [

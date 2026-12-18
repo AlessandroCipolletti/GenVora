@@ -18,6 +18,7 @@
     "genvora/elevenlabs",
     "genvora/openai",
     "genvora/anthropic",
+    "genvora/gemini",
     "genvora/all"
   ],
   "required_services": {
@@ -29,7 +30,8 @@
     "fal": { "env": "FAL_KEY" },
     "elevenlabs": { "env": "ELEVENLABS_API_KEY" },
     "openai": { "env": "OPENAI_API_KEY" },
-    "anthropic": { "env": "ANTHROPIC_API_KEY" }
+    "anthropic": { "env": "ANTHROPIC_API_KEY" },
+    "gemini": { "env": "GEMINI_API_KEY" }
   },
   "optional_peers": ["pg", "mysql2", "payvora", "@modelcontextprotocol/server"],
   "recipes": ["examples/node-sqlite"],

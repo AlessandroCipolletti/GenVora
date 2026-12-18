@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DESCRIPTION =
   'Headless TypeScript SDK for Fal.ai and ElevenLabs generation. Registry, webhooks, and logs. No GenVora account.'
 
-const ENTRY_POINTS = ['server', 'http', 'registry', 'types', 'testing', 'manifest', 'worker', 'mcp', 'payvora', 'fal', 'elevenlabs', 'openai', 'anthropic', 'all']
+const ENTRY_POINTS = ['server', 'http', 'registry', 'types', 'testing', 'manifest', 'worker', 'mcp', 'payvora', 'fal', 'elevenlabs', 'openai', 'anthropic', 'gemini', 'all']
 
 const FEATURE_TESTS = {
   core: ['packages/genvora/test/smoke.test.ts'],
@@ -18,6 +18,7 @@ const FEATURE_TESTS = {
   worker: ['packages/genvora/test/worker-queue.test.ts'],
   'payvora-billing': ['packages/genvora/test/payvora-billing.test.ts', 'packages/genvora/test/billing.test.ts'],
   'anthropic-generation': ['packages/genvora/test/anthropic-messages.test.ts'],
+  'gemini-generation': ['packages/genvora/test/gemini-generate.test.ts'],
 }
 
 const REQUIRED_LLMS_LINKS = [
@@ -28,7 +29,7 @@ const REQUIRED_LLMS_LINKS = [
 ]
 
 const REQUIRED_SERVICES = ['database', 'redis', 'ffmpeg']
-const OPTIONAL_PROVIDERS = ['fal', 'elevenlabs', 'openai', 'anthropic']
+const OPTIONAL_PROVIDERS = ['fal', 'elevenlabs', 'openai', 'anthropic', 'gemini']
 
 function canon(value) {
   if (Array.isArray(value)) return `[${value.map((item) => canon(item)).join(',')}]`
@@ -111,6 +112,9 @@ if (integrationRoot.optional_providers?.openai?.env !== 'OPENAI_API_KEY') {
 }
 if (integrationRoot.optional_providers?.anthropic?.env !== 'ANTHROPIC_API_KEY') {
   fail('integration optional_providers.anthropic.env must be ANTHROPIC_API_KEY.')
+}
+if (integrationRoot.optional_providers?.gemini?.env !== 'GEMINI_API_KEY') {
+  fail('integration optional_providers.gemini.env must be GEMINI_API_KEY.')
 }
 if (canon(integrationRoot.recipes) !== canon(['examples/node-sqlite'])) {
   fail('integration recipes must list examples/node-sqlite.')

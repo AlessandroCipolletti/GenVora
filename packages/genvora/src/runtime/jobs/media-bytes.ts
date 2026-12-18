@@ -4,7 +4,11 @@ import type { MediaByteStream, MediaPort } from '../../server/ports.js'
 
 /** Bytes for a media id. A path read uses the filesystem. A stream is collected. */
 export async function readMediaBytes(media: MediaPort, subjectId: string, mediaId: string): Promise<Uint8Array> {
-  const opened = await media.openRead({ subjectId, mediaId })
+  return bytesFromMediaRead(await media.openRead({ subjectId, mediaId }))
+}
+
+/** Bytes for an already opened media read. */
+export async function bytesFromMediaRead(opened: Awaited<ReturnType<MediaPort['openRead']>>): Promise<Uint8Array> {
   if (opened.kind === 'path') {
     return new Uint8Array(await readFile(opened.path))
   }

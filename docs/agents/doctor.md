@@ -26,6 +26,6 @@ The command does not migrate, does not start ngrok, and does not call Fal, Eleve
 
 Text mode prints `webhook base url: <state>` and, when there is a URL, the URL on the same line.
 
-Never print `NGROK_AUTHTOKEN`. The same scrub removes `FAL_KEY`, `ELEVENLABS_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `WEBHOOK_SECRET`, and a database password if they would have appeared.
+Never print `NGROK_AUTHTOKEN`. The same scrub removes `FAL_KEY`, `ELEVENLABS_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `WEBHOOK_SECRET`, and a database password if they would have appeared.
 
 An absent ffmpeg binary is a check result, not a crash of the test suite. The example comment in `examples/node-sqlite/host.ts` shows `{ "ok": false, "code": "FFMPEG_UNAVAILABLE" }`.

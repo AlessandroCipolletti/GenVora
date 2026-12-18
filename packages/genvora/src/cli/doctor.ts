@@ -22,16 +22,17 @@ export type DoctorReport = {
     elevenLabs?: { keyConfigured: boolean }
     openai?: { keyConfigured: boolean }
     anthropic?: { keyConfigured: boolean }
+    gemini?: { keyConfigured: boolean }
   }
 }
 
-export type DoctorProviderId = 'fal' | 'elevenlabs' | 'openai' | 'anthropic'
+export type DoctorProviderId = 'fal' | 'elevenlabs' | 'openai' | 'anthropic' | 'gemini'
 
-const ALL_DOCTOR_PROVIDERS: readonly DoctorProviderId[] = ['fal', 'elevenlabs', 'openai', 'anthropic']
+const ALL_DOCTOR_PROVIDERS: readonly DoctorProviderId[] = ['fal', 'elevenlabs', 'openai', 'anthropic', 'gemini']
 
 /**
  * Local setup report. Does not migrate, does not start ngrok, and does not call a provider.
- * The JSON never includes NGROK_AUTHTOKEN, FAL_KEY, ELEVENLABS_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, WEBHOOK_SECRET, or a database password.
+ * The JSON never includes NGROK_AUTHTOKEN, FAL_KEY, ELEVENLABS_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, WEBHOOK_SECRET, or a database password.
  */
 export async function runDoctor(
   env: NodeJS.ProcessEnv = currentEnv(),
@@ -58,10 +59,10 @@ export async function runDoctor(
 }
 
 export function providerChecks(
-  config: Pick<ResolvedGenVoraConfig, 'fal' | 'elevenLabs' | 'openai' | 'anthropic'>,
+  config: Pick<ResolvedGenVoraConfig, 'fal' | 'elevenLabs' | 'openai' | 'anthropic' | 'gemini'>,
   providers: readonly DoctorProviderId[],
-): Pick<DoctorReport['checks'], 'fal' | 'elevenLabs' | 'openai' | 'anthropic'> {
-  const checks: Pick<DoctorReport['checks'], 'fal' | 'elevenLabs' | 'openai' | 'anthropic'> = {}
+): Pick<DoctorReport['checks'], 'fal' | 'elevenLabs' | 'openai' | 'anthropic' | 'gemini'> {
+  const checks: Pick<DoctorReport['checks'], 'fal' | 'elevenLabs' | 'openai' | 'anthropic' | 'gemini'> = {}
   if (providers.includes('fal')) {
     checks.fal = { mockMode: config.fal.mockMode, keyConfigured: configured(config.fal.apiKey) }
   }
@@ -73,6 +74,9 @@ export function providerChecks(
   }
   if (providers.includes('anthropic')) {
     checks.anthropic = { keyConfigured: configured(config.anthropic.apiKey) }
+  }
+  if (providers.includes('gemini')) {
+    checks.gemini = { keyConfigured: configured(config.gemini.apiKey) }
   }
   return checks
 }
@@ -138,6 +142,9 @@ function textReport(report: DoctorReport): string {
   }
   if (report.checks.anthropic) {
     lines.push(report.checks.anthropic.keyConfigured ? 'anthropic: key configured' : 'anthropic: key missing')
+  }
+  if (report.checks.gemini) {
+    lines.push(report.checks.gemini.keyConfigured ? 'gemini: key configured' : 'gemini: key missing')
   }
   lines.push('')
   return lines.join('\n')

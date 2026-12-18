@@ -8,7 +8,7 @@ export type InstanceRegistry = {
   getFeature(featureId: string): GenerationFeatureConfig | undefined
   listFeatures(): GenerationFeatureConfig[]
   buildProviderRequest(featureId: string, input: unknown): {
-    provider: 'fal' | 'elevenlabs' | 'pipeline' | 'openai' | 'anthropic'
+    provider: 'fal' | 'elevenlabs' | 'pipeline' | 'openai' | 'anthropic' | 'gemini'
     modelId: string
     payload: Record<string, unknown>
   }
@@ -46,6 +46,9 @@ export function createInstanceRegistry(entries: readonly ProviderFeature[]): Ins
       }
       if (feature.providerKind === 'anthropic') {
         return { provider: 'anthropic', modelId: feature.getFalModelId(input as never), payload: {} }
+      }
+      if (feature.providerKind === 'gemini') {
+        return { provider: 'gemini', modelId: feature.getFalModelId(input as never), payload: {} }
       }
       if (feature.providerKind === 'elevenlabs') {
         const request = feature.buildElevenLabsRequest(input as never)

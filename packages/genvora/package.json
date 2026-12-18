@@ -116,6 +116,12 @@
       "require": "./dist/anthropic/index.js",
       "default": "./dist/anthropic/index.js"
     },
+    "./gemini": {
+      "types": "./dist/gemini/index.d.ts",
+      "import": "./dist/gemini/index.js",
+      "require": "./dist/gemini/index.js",
+      "default": "./dist/gemini/index.js"
+    },
     "./all": {
       "types": "./dist/all/index.d.ts",
       "import": "./dist/all/index.js",
@@ -129,6 +135,7 @@
     "test": "pnpm build && node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-reporter=spec test/*.test.ts dist/registry/*.test.js dist/registry/features/*.test.js dist/providers/fal/*.test.js dist/runtime/payload-adapters/*.test.js dist/runtime/reference-images/*.test.js"
   },
   "dependencies": {
+    "@google/genai": "^2.32.0",
     "bullmq": "^6.7.8",
     "ioredis": "^6.1.0",
     "sharp": "^0.34.5",

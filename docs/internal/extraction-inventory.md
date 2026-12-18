@@ -4,8 +4,8 @@ This is the step 01 map for later ports. It does not copy TypeScript.
 
 Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed once. Surfaces that are not registry keys are in the source-file tables.
 
-- registry-move: 97
-- registry-stay: 16
+- registry-move: 99
+- registry-stay: 14
 - registry-move-later: 0
 - registry-native: 13
 
@@ -15,7 +15,7 @@ Open `libs/shared/src/generation/registry.ts` and `processGenerationSubmission` 
 
 Move when the runtime calls Fal (`submitWithWebhook` or a Fal model id) or ElevenLabs (`ELEVENLABS_API_KEY` or `api.elevenlabs.io/v1`).
 
-Stay when the runtime is local FFmpeg, a local text tool, a direct Gemini call, a direct Anthropic or OpenAI call that is not registered here, Remotion, or Twelve Labs / Video Intelligence. A registered OpenAI chat, summary, translate, or caption model is move with provider `openai`. A registered Anthropic chat model is move with provider `anthropic`.
+Stay when the runtime is local FFmpeg, a local text tool, Gemini Live translate, a direct Gemini, Anthropic, or OpenAI call that is not registered here, Remotion, or Twelve Labs / Video Intelligence. A registered OpenAI chat, summary, translate, or caption model is move with provider `openai`. A registered Anthropic chat model is move with provider `anthropic`. A registered Gemini multimodal model is move with provider `gemini`. `gemini-omni-flash` stays a Fal feature.
 
 Default is move. A host FFmpeg step that feeds Fal or ElevenLabs is a pipeline step on the move row, not a reason to defer the feature. Step 08 ports the transcribe-video pipeline (extract audio, then ElevenLabs Scribe). Step 09 ports extract-actor frame prep before Fal, plus provider-fit, video split, image-to-lip-sync chunking, and HeyGen lip-sync duration match. This inventory has no move-later registry keys.
 
@@ -106,8 +106,8 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `remove-video-background` | move | fal | video | split+fit | fal-fall-through | `libs/shared/src/generation/features/remove-video-background.ts` | `libs/shared/src/generation/features/remove-video-background.test.ts` | Bria matting splits over the duration cap and re-encodes for provider-fit. |
 | `blur-video-background` | move | fal | video | split+fit | fal-fall-through | `libs/shared/src/generation/features/blur-video-background.ts` | `libs/shared/src/generation/features/blur-video-background.test.ts` | Same Bria matting split and provider-fit as remove-video-background. |
 | `remove-background` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/rembg.ts` | - | fal-ai/imageutils/rembg. |
-| `gemini-4-argon` | stay | gemini | text | none | named-job:gemini:multimodal-generate | `libs/shared/src/generation/features/gemini-4-argon.ts` | `libs/shared/src/generation/gemini-3-1-pro-multimodal.test.ts` | Direct Gemini. Submission rejects and names this job. |
-| `gemini-3-1-pro-multimodal` | stay | gemini | text | none | named-job:gemini:multimodal-generate | `libs/shared/src/generation/features/gemini-3-1-pro-multimodal.ts` | `libs/shared/src/generation/gemini-3-1-pro-multimodal.test.ts` | Direct Gemini. Submission rejects and names this job. |
+| `gemini-4-argon` | move | gemini | text | none | named-job:gemini:multimodal-generate | `libs/shared/src/generation/features/gemini-4-argon.ts` | `libs/shared/src/generation/gemini-3-1-pro-multimodal.test.ts` | Direct Gemini. GenVora enqueues `genvora.gemini.generate`. Text quote is 20 credits. A video uses the $0.35 quote. Argon sets a 65,536 output cap and medium thinking. |
+| `gemini-3-1-pro-multimodal` | move | gemini | text | none | named-job:gemini:multimodal-generate | `libs/shared/src/generation/features/gemini-3-1-pro-multimodal.ts` | `libs/shared/src/generation/gemini-3-1-pro-multimodal.test.ts` | Direct Gemini. GenVora enqueues `genvora.gemini.generate`. Text quote is 30 credits, or 50 when a video is attached. Model id is `gemini-3.1-pro-preview`. |
 | `gpt-6-astra` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-6-astra.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Flagship quote is 50 credits, doubled when reasoning is on. |
 | `gpt-6-1-sol` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-6-1-sol.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Flagship quote is 10 credits, doubled when reasoning is on. |
 | `gpt-6-luna` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-6-luna.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Balanced quote is 1 credit, doubled when reasoning is on. |

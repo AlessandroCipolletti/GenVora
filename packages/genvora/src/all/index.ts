@@ -1,4 +1,5 @@
 import { anthropicProvider } from '../anthropic/index.js'
+import { geminiProvider } from '../gemini/index.js'
 import { elevenLabsProvider } from '../elevenlabs/index.js'
 import { falProvider } from '../fal/index.js'
 import { openaiProvider } from '../openai/index.js'
@@ -13,4 +14,5 @@ export const allProviders: readonly ProviderModule[] = [
   elevenLabsProvider,
   openaiProvider,
   anthropicProvider,
+  geminiProvider,
 ]

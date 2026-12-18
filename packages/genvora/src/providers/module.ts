@@ -5,7 +5,7 @@ import type { ResolvedGenVoraConfig } from '../server/config.js'
 import type { GenVoraPorts } from '../server/ports.js'
 import type { GenVoraStorage } from '../storage/session.js'
 
-export type ProviderId = 'fal' | 'elevenlabs' | 'openai' | 'anthropic'
+export type ProviderId = 'fal' | 'elevenlabs' | 'openai' | 'anthropic' | 'gemini'
 
 export type ProviderFeature = {
   /** Catalog key. Aliases can differ from `feature.featureId`. */
