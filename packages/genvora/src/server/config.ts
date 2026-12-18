@@ -34,6 +34,8 @@ export type ElevenLabsSettings = {
  */
 export type OpenAiSettings = {
   apiKey?: string
+  /** `OPENAI_TRANSCRIPTION_MODEL`. Caption transcription uses `whisper-1` when this is empty. */
+  transcriptionModel?: string
 }
 
 export type WebhookSettings = {
@@ -73,7 +75,7 @@ export type GenVoraConfigInput = {
   storage?: { databaseUrl?: string }
   fal?: { apiKey?: string; mockMode?: boolean }
   elevenLabs?: { apiKey?: string; dialogueModelId?: string }
-  openai?: { apiKey?: string }
+  openai?: { apiKey?: string; transcriptionModel?: string }
   /**
    * Provider modules this instance loads. Omitted or empty is valid.
    * The instance lists and runs only these modules. `genvora/all` passes every provider.
@@ -110,7 +112,7 @@ export type GenVoraEnvConfig = {
   storage?: { databaseUrl: string }
   fal: { apiKey?: string; mockMode: boolean }
   elevenLabs: { apiKey?: string; dialogueModelId?: string }
-  openai: { apiKey?: string }
+  openai: { apiKey?: string; transcriptionModel?: string }
   webhooks: { baseUrl?: string; secret?: string }
   queue: { redisUrl?: string }
   ngrok: NgrokSettings
@@ -155,6 +157,7 @@ const resolvedSchema = z.object({
   }),
   openai: z.object({
     apiKey: z.string().optional(),
+    transcriptionModel: z.string().optional(),
   }),
   webhooks: z.object({
     baseUrl: z.string().optional(),
@@ -242,6 +245,7 @@ export function configFromEnv(env?: NodeJS.ProcessEnv): GenVoraEnvConfig {
     },
     openai: {
       apiKey: presentString(source.OPENAI_API_KEY),
+      transcriptionModel: presentString(source.OPENAI_TRANSCRIPTION_MODEL),
     },
     webhooks: {
       baseUrl: presentString(source.WEBHOOK_BASE_URL),
@@ -311,6 +315,7 @@ export function resolveGenVoraConfig(
     },
     openai: {
       apiKey: pick(source.openai?.apiKey, fromEnv.openai.apiKey),
+      transcriptionModel: pick(source.openai?.transcriptionModel, fromEnv.openai.transcriptionModel),
     },
     webhooks: {
       baseUrl: pick(source.webhooks?.baseUrl, fromEnv.webhooks.baseUrl),

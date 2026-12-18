@@ -7,11 +7,23 @@ export const OPENAI_CHAT_URL = 'https://api.openai.com/v1/chat/completions'
 export const OPENAI_CHAT_RESPONSE_FORMAT_INSTRUCTION =
   'Return only the deliverable the prompt above requests. Write it as finished output, not as a chat message: omit greetings, acknowledgments, prefaces, meta commentary, and closings. Begin with the requested content and stop when it is complete.'
 
+export type OpenAiChatUsage = {
+  promptTokens: number
+  completionTokens: number
+  cachedPromptTokens: number
+}
+
 export type OpenAiChatRequest = {
   apiKey: string
   model: string
   prompt: string
   reasoning: boolean
+  /** Set by the job. `low` is the off-state for Astra and Sol. */
+  reasoningEffort?: 'medium' | 'low'
+  /** Replaces the default deliverable instruction. Summary and translate use their own preset. */
+  system?: string
+  /** Send the user message as a string. Summary and translate do this. */
+  plainUser?: boolean
   imageUrls?: readonly string[]
   fetchImpl?: typeof fetch
 }
@@ -19,6 +31,7 @@ export type OpenAiChatRequest = {
 export type OpenAiChatResult = {
   requestId: string
   text: string
+  usage: OpenAiChatUsage
 }
 
 /**
@@ -30,18 +43,21 @@ export async function completeOpenAiChat(request: OpenAiChatRequest): Promise<Op
     throw coded('OPENAI_API_KEY_MISSING', 'OPENAI_API_KEY is not configured')
   }
   const images = request.imageUrls?.filter((url) => url.trim().length > 0) ?? []
-  const content = [
-    { type: 'text', text: request.prompt },
-    ...images.map((url) => ({ type: 'image_url', image_url: { url } })),
-  ]
+  const content = request.plainUser
+    ? request.prompt
+    : [
+        { type: 'text', text: request.prompt },
+        ...images.map((url) => ({ type: 'image_url', image_url: { url } })),
+      ]
   const body: Record<string, unknown> = {
     model: request.model,
     messages: [
-      { role: 'system', content: OPENAI_CHAT_RESPONSE_FORMAT_INSTRUCTION },
+      { role: 'system', content: request.system ?? OPENAI_CHAT_RESPONSE_FORMAT_INSTRUCTION },
       { role: 'user', content },
     ],
   }
-  if (request.reasoning) body.reasoning_effort = OPENAI_CHAT_REASONING_EFFORT
+  if (request.reasoningEffort) body.reasoning_effort = request.reasoningEffort
+  else if (request.reasoning) body.reasoning_effort = OPENAI_CHAT_REASONING_EFFORT
   const fetchImpl = request.fetchImpl ?? fetch
   let response: Response
   try {
@@ -63,7 +79,7 @@ export async function completeOpenAiChat(request: OpenAiChatRequest): Promise<Op
   const text = readText(payload)
   if (!text) throw coded('PROVIDER_FAILED', 'OpenAI chat returned no text')
   const requestId = readId(payload)
-  return { requestId, text }
+  return { requestId, text, usage: readUsage(payload) }
 }
 
 function readText(payload: unknown): string {
@@ -83,6 +99,25 @@ function readText(payload: unknown): string {
     })
     .join('')
     .trim()
+}
+
+function readUsage(payload: unknown): OpenAiChatUsage {
+  const usage =
+    payload && typeof payload === 'object' ? (payload as { usage?: unknown }).usage : undefined
+  const record = usage && typeof usage === 'object' ? (usage as Record<string, unknown>) : {}
+  const details =
+    record.prompt_tokens_details && typeof record.prompt_tokens_details === 'object'
+      ? (record.prompt_tokens_details as { cached_tokens?: unknown })
+      : {}
+  return {
+    promptTokens: numberField(record.prompt_tokens),
+    completionTokens: numberField(record.completion_tokens),
+    cachedPromptTokens: numberField(details.cached_tokens),
+  }
+}
+
+function numberField(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0
 }
 
 function readId(payload: unknown): string {

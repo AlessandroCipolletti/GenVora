@@ -13,7 +13,8 @@ GenVora does not store assets. The ingest port receives a provider URL or text. 
 - Payvora is optional. GenVora does not talk to Stripe. adr/0005-payvora-optional.md.
 - One Redis, queue genvora, separate from Filevora's queue. adr/0006-shared-redis-distinct-queues.md.
 - Agent docs and the CLI are the integration contract. adr/0007-agent-docs-contract.md.
-- Providers are optional modules. Registered OpenAI chat is `gpt-5-4-mini`. adr/0008-provider-modules.md.
+- Providers are optional modules. Registered OpenAI chat started with `gpt-5-4-mini`. adr/0008-provider-modules.md.
+- The rest of the OpenAI chat catalog, plus summary, translate, and caption transcription, is on `genvora/openai`. adr/0009-openai-catalog.md.
 
 ## Install
 
@@ -28,7 +29,8 @@ Node >= 22.13. pnpm add genvora. Optional peers: pg, mysql2, payvora, and @model
 | ffmpeg | On PATH for the worker. Not downloaded. |
 | FAL_KEY | Optional. Omit it when this host does not call Fal. A live submit without it returns FAL_KEY_MISSING. FAL_MOCK_MODE=true does not need it. |
 | ELEVENLABS_API_KEY | Optional. Omit it when this host does not call ElevenLabs. A job without this key and without a per-call key returns ELEVENLABS_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. |
-| OPENAI_API_KEY | Optional. Omit it when this host does not call OpenAI. A chat job without this key and without a per-call key returns OPENAI_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. |
+| OPENAI_API_KEY | Optional. Omit it when this host does not call OpenAI. A chat or transcription job without this key and without a per-call key returns OPENAI_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. |
+| OPENAI_TRANSCRIPTION_MODEL | Optional. Caption transcription model. Defaults to whisper-1. An explicit createGenVora option wins. |
 | FAL_MOCK_MODE | true skips the live Fal call and skips ngrok. |
 | WEBHOOK_BASE_URL | Public origin. Production sets this. Local tunnel URL when the parent already chose one. |
 | WEBHOOK_SECRET | Query token on the Fal webhook. Never log it. |

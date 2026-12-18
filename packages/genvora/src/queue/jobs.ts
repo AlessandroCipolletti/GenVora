@@ -20,6 +20,7 @@ export const GENVORA_JOB = {
   elevenlabsChangeVoice: 'genvora.elevenlabs.change-voice',
   elevenlabsTranscribeVideo: 'genvora.elevenlabs.transcribe-video',
   openaiChat: 'genvora.openai.chat',
+  openaiTranscribe: 'genvora.openai.transcribe',
 } as const
 
 export type GenVoraJobName = (typeof GENVORA_JOB)[keyof typeof GENVORA_JOB]

@@ -89,7 +89,18 @@ import { MUSIC_ISOLATION_FEATURE } from './features/music-isolation.js'
 import { AI_MUSIC_FEATURE } from './features/ai-music.js'
 import { SOUND_EFFECTS_FEATURE } from './features/sound-effects.js'
 import { TRANSCRIBE_VIDEO_FEATURE } from './features/transcribe-video.js'
-import { GPT_5_4_MINI_FEATURE } from './direct/openai-models.js'
+import {
+  GPT_55_FEATURE,
+  GPT_56_LUNA_FEATURE,
+  GPT_56_SOL_FEATURE,
+  GPT_56_TERRA_FEATURE,
+  GPT_5_4_MINI_FEATURE,
+  GPT_61_SOL_FEATURE,
+  GPT_6_ASTRA_FEATURE,
+  GPT_6_LUNA_FEATURE,
+} from './direct/openai-models.js'
+import { TEXT_SUMMARY_FEATURE, TEXT_TRANSLATE_FEATURE } from './direct/text-operations.js'
+import { TRANSCRIBE_CAPTIONS_FEATURE } from './direct/transcribe-captions.js'
 
 /**
  * Moved generation features only. Keys are the same feature ids as the host.
@@ -188,6 +199,16 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'sound-effects': SOUND_EFFECTS_FEATURE as unknown as GenerationFeatureConfig,
   'transcribe-video': TRANSCRIBE_VIDEO_FEATURE as unknown as GenerationFeatureConfig,
   'gpt-5-4-mini': GPT_5_4_MINI_FEATURE as unknown as GenerationFeatureConfig,
+  'gpt-6-astra': GPT_6_ASTRA_FEATURE as unknown as GenerationFeatureConfig,
+  'gpt-6-1-sol': GPT_61_SOL_FEATURE as unknown as GenerationFeatureConfig,
+  'gpt-5-6-sol': GPT_56_SOL_FEATURE as unknown as GenerationFeatureConfig,
+  'gpt-5-6-terra': GPT_56_TERRA_FEATURE as unknown as GenerationFeatureConfig,
+  'gpt-5-6-luna': GPT_56_LUNA_FEATURE as unknown as GenerationFeatureConfig,
+  'gpt-6-luna': GPT_6_LUNA_FEATURE as unknown as GenerationFeatureConfig,
+  'gpt-5-5': GPT_55_FEATURE as unknown as GenerationFeatureConfig,
+  'text-summary': TEXT_SUMMARY_FEATURE as unknown as GenerationFeatureConfig,
+  'text-translate': TEXT_TRANSLATE_FEATURE as unknown as GenerationFeatureConfig,
+  'transcribe-captions': TRANSCRIBE_CAPTIONS_FEATURE as unknown as GenerationFeatureConfig,
 }
 
 export function getFeature(

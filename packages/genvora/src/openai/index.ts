@@ -14,7 +14,7 @@ export type OpenAiProviderOptions = {
 }
 
 /**
- * OpenAI provider. This step registers `gpt-5-4-mini` only.
+ * OpenAI provider. Chat, summary, translate, and caption transcription.
  * Does not import Fal or ElevenLabs.
  */
 export function createOpenAiProvider(options: OpenAiProviderOptions = {}): ProviderModule {

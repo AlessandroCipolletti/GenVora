@@ -6,7 +6,7 @@ GenVora is a library inside the host application.
 - No GenVora account and no signup.
 - No asset store, object bucket, or file library. The ingest port returns a URL or text to the host.
 - No Stripe plans and no stored credit balance. Billing is a host port. Payvora is optional.
-- Direct OpenAI chat is in the registry for the models that have been registered. Anthropic and Gemini LLM nodes stay in the host.
+- Direct OpenAI chat, text summary, text translate, and caption transcription are in the registry for the models that have been registered. Anthropic and Gemini LLM nodes stay in the host.
 - No voice catalog and no workspace key encryption. A per-call ElevenLabs key is passed in and not stored.
 - No UI components.
 - Diagnostic MCP only: `manifest_lookup`, `doctor`, and `feature_lookup`. MCP does not submit a generation.

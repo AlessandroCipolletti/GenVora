@@ -54,7 +54,7 @@ Codes the SDK throws or returns. Doctor and logs must not include secrets next t
 | `FAL_KEY_MISSING` | A live Fal call has no `FAL_KEY`. Construction and doctor do not return this. |
 | `WEBHOOK_URL_MISSING` | Fal submit has no webhook base URL. |
 | `ELEVENLABS_API_KEY_MISSING` | An ElevenLabs job has no platform key and no per-call key. The job refunds. Construction and doctor do not return this. |
-| `OPENAI_API_KEY_MISSING` | An OpenAI chat job has no platform key and no per-call key. The job refunds. Construction and doctor do not return this. |
+| `OPENAI_API_KEY_MISSING` | An OpenAI chat, summary, translate, or caption job has no platform key and no per-call key. The job refunds. Construction and doctor do not return this. |
 | `ELEVENLABS_REQUEST_FAILED` | ElevenLabs HTTP failed and did not match a more specific code. |
 | `ELEVENLABS_PLATFORM_ACCOUNT_LIMIT` | Platform key received HTTP 402 or 403. |
 | `ELEVENLABS_WORKSPACE_ACCOUNT_LIMIT` | A per-call workspace key received HTTP 402 or 403. |

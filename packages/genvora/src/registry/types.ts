@@ -433,6 +433,7 @@ export type ExecutionRoute =
   | 'pipeline_change_voice'
   | 'pipeline_transcribe_video'
   | 'openai_chat'
+  | 'openai_transcription'
 
 export type PipelineStep =
   | { kind: 'extract-audio' }
@@ -473,7 +474,7 @@ type PipelineProvider = {
 
 type OpenAiProvider = {
   providerKind: 'openai'
-  executionRoute: 'openai_chat'
+  executionRoute: 'openai_chat' | 'openai_transcription'
 }
 
 export type GenerationFeatureConfig<

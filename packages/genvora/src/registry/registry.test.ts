@@ -41,6 +41,7 @@ const PLAN_ROUTES = new Set([
   'pipeline_change_voice',
   'pipeline_transcribe_video',
   'openai_chat',
+  'openai_transcription',
 ])
 const ELEVENLABS_OPERATIONS = new Set([
   'tts',
@@ -104,8 +105,8 @@ test('registry matches inventory move rows and omits stay rows', () => {
   const move = rows.filter((row) => row.disposition === 'move').map((row) => row.id)
   const stay = rows.filter((row) => row.disposition === 'stay').map((row) => row.id)
   const native = rows.filter((row) => row.disposition === 'native').map((row) => row.id)
-  assert.equal(move.length, 79)
-  assert.equal(stay.length, 34)
+  assert.equal(move.length, 89)
+  assert.equal(stay.length, 24)
   assert.equal(getFeature('gpt-5-4-mini')?.providerKind, 'openai')
   assert.equal(getFeature('gpt-5-4-mini')?.executionRoute, 'openai_chat')
   assert.equal(costInCredits('gpt-5-4-mini', { prompt: 'hello', reasoning: false }), 10)
@@ -113,7 +114,30 @@ test('registry matches inventory move rows and omits stay rows', () => {
   assert.equal(costInCredits('gpt-5-4-mini', { prompt: 'hello', reasoningEffort: 'low' }), 20)
   assert.equal(costInCredits('gpt-5-4-mini', { prompt: 'hello', reasoningEffort: 'none' }), 10)
   assert.equal(costInDollars('gpt-5-4-mini', { prompt: 'hello', reasoning: true }), 0)
-  for (const stayed of ['gpt-5-5', 'gpt-6-astra', 'claude-fable-5', 'gemini-4-argon']) {
+  const chatQuotes: Record<string, number> = {
+    'gpt-6-astra': 50,
+    'gpt-6-1-sol': 10,
+    'gpt-5-6-sol': 20,
+    'gpt-5-6-terra': 26,
+    'gpt-5-6-luna': 3,
+    'gpt-6-luna': 1,
+    'gpt-5-5': 30,
+  }
+  for (const [id, credits] of Object.entries(chatQuotes)) {
+    assert.equal(getFeature(id)?.providerKind, 'openai', id)
+    assert.equal(getFeature(id)?.executionRoute, 'openai_chat', id)
+    assert.equal(costInCredits(id, { prompt: 'hello', reasoning: false }), credits, id)
+    assert.equal(costInDollars(id, { prompt: 'hello', reasoning: true }), 0, id)
+  }
+  assert.equal(costInCredits('gpt-6-astra', { prompt: 'hello', reasoning: true }), 100)
+  assert.equal(costInCredits('text-summary', { inlineSourceText: 'hello' }), 10)
+  assert.equal(costInCredits('text-translate', { inlineSourceText: 'hello', targetLanguage: 'Italian' }), 10)
+  assert.equal(costInDollars('text-summary', { inlineSourceText: 'hello' }), 0)
+  assert.equal(costInDollars('text-translate', { inlineSourceText: 'hello', targetLanguage: 'Italian' }), 0)
+  assert.equal(getFeature('transcribe-captions')?.executionRoute, 'openai_transcription')
+  assert.equal(costInCredits('transcribe-captions', { videoAssetId: 'v', videoInputFingerprint: 'f' }), 15)
+  assert.equal(costInDollars('transcribe-captions', { videoAssetId: 'v', videoInputFingerprint: 'f' }), 0.1)
+  for (const stayed of ['claude-fable-5', 'gemini-4-argon', 'translate-audio', 'text-split']) {
     assert.equal(getFeature(stayed), undefined, stayed)
   }
   assert.equal(listFeatures().length, move.length + native.length)

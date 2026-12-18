@@ -29,6 +29,7 @@ const PLACEHOLDER_JOB: Record<string, string> = {
   pipeline_change_voice: GENVORA_JOB.elevenlabsChangeVoice,
   pipeline_transcribe_video: GENVORA_JOB.elevenlabsTranscribeVideo,
   openai_chat: GENVORA_JOB.openaiChat,
+  openai_transcription: GENVORA_JOB.openaiTranscribe,
 }
 
 export type ProcessSubmissionResult =

@@ -8,6 +8,6 @@ Do not call Fal from the host if a feature id exists. Do not call ElevenLabs fro
 
 If `features list` does not contain the model, stop. Do not invent a feature id or a provider payload.
 
-Registered OpenAI chat, including `gpt-5-4-mini`, is submitted with `submissions.process`. Anthropic and Gemini LLM nodes, a voice catalog, and local-only edits stay in the host. See [limitations](../limitations.md).
+Registered OpenAI chat, summary, translate, and caption transcription are submitted with `submissions.process`. Anthropic and Gemini LLM nodes, a voice catalog, and local-only edits stay in the host. See [limitations](../limitations.md).
 
 Mock Fal with `FAL_MOCK_MODE=true` while wiring ports. Turn it off before telling the user live providers are ready. Doctor reports `fal.mockMode`.

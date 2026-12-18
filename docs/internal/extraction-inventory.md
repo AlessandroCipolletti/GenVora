@@ -4,8 +4,8 @@ This is the step 01 map for later ports. It does not copy TypeScript.
 
 Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed once. Surfaces that are not registry keys are in the source-file tables.
 
-- registry-move: 79
-- registry-stay: 34
+- registry-move: 89
+- registry-stay: 24
 - registry-move-later: 0
 - registry-native: 13
 
@@ -15,7 +15,7 @@ Open `libs/shared/src/generation/registry.ts` and `processGenerationSubmission` 
 
 Move when the runtime calls Fal (`submitWithWebhook` or a Fal model id) or ElevenLabs (`ELEVENLABS_API_KEY` or `api.elevenlabs.io/v1`).
 
-Stay when the runtime is local FFmpeg, a local text tool, a direct Gemini or Anthropic call, a direct OpenAI call that is not registered here, Remotion, or Twelve Labs / Video Intelligence. A registered OpenAI chat model is move with provider `openai`.
+Stay when the runtime is local FFmpeg, a local text tool, a direct Gemini or Anthropic call, a direct OpenAI call that is not registered here, Remotion, or Twelve Labs / Video Intelligence. A registered OpenAI chat, summary, translate, or caption model is move with provider `openai`.
 
 Default is move. A host FFmpeg step that feeds Fal or ElevenLabs is a pipeline step on the move row, not a reason to defer the feature. Step 08 ports the transcribe-video pipeline (extract audio, then ElevenLabs Scribe). Step 09 ports extract-actor frame prep before Fal, plus provider-fit, video split, image-to-lip-sync chunking, and HeyGen lip-sync duration match. This inventory has no move-later registry keys.
 
@@ -108,14 +108,14 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `remove-background` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/rembg.ts` | - | fal-ai/imageutils/rembg. |
 | `gemini-4-argon` | stay | gemini | text | none | named-job:gemini:multimodal-generate | `libs/shared/src/generation/features/gemini-4-argon.ts` | `libs/shared/src/generation/gemini-3-1-pro-multimodal.test.ts` | Direct Gemini. Submission rejects and names this job. |
 | `gemini-3-1-pro-multimodal` | stay | gemini | text | none | named-job:gemini:multimodal-generate | `libs/shared/src/generation/features/gemini-3-1-pro-multimodal.ts` | `libs/shared/src/generation/gemini-3-1-pro-multimodal.test.ts` | Direct Gemini. Submission rejects and names this job. |
-| `gpt-6-astra` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-6-astra.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
-| `gpt-6-1-sol` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-6-1-sol.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
-| `gpt-6-luna` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-6-luna.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
-| `gpt-5-5` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-5.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
+| `gpt-6-astra` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-6-astra.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Flagship quote is 50 credits, doubled when reasoning is on. |
+| `gpt-6-1-sol` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-6-1-sol.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Flagship quote is 10 credits, doubled when reasoning is on. |
+| `gpt-6-luna` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-6-luna.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Balanced quote is 1 credit, doubled when reasoning is on. |
+| `gpt-5-5` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-5.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Quote is 30 credits, doubled when reasoning is on. |
 | `gpt-5-4-mini` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-4-mini.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Quote is 10 credits, doubled when reasoning is on. |
-| `gpt-5-6-sol` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-6-sol.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
-| `gpt-5-6-terra` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-6-terra.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
-| `gpt-5-6-luna` | stay | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-6-luna.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI LLM. Submission rejects and names this job. |
+| `gpt-5-6-sol` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-6-sol.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Flagship quote is 20 credits, doubled when reasoning is on. |
+| `gpt-5-6-terra` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-6-terra.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Balanced quote is 26 credits, doubled when reasoning is on. |
+| `gpt-5-6-luna` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-6-luna.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Balanced quote is 3 credits, doubled when reasoning is on. |
 | `claude-fable-5-1` | stay | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-fable-5-1.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic LLM. Submission rejects and names this job. |
 | `claude-opus-5-5` | stay | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-opus-5-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic LLM. Submission rejects and names this job. |
 | `claude-sonnet-5-5` | stay | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-sonnet-5-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic LLM. Submission rejects and names this job. |
@@ -128,8 +128,8 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `speech-to-speech` | move | elevenlabs | audio | none | named-job:speech-to-speech:generate | `libs/shared/src/generation/features/speech-to-speech.ts` | - | Submission rejects and names speech-to-speech:generate. Launch enqueues that job, which calls ElevenLabs /v1/speech-to-speech. When speed is not 1, the job then enqueues audio:apply-playback-speed. Step 08 uses MediaPort applyAudioSpeed for that step. |
 | `translate-audio` | stay | gemini | audio | none | named-job:gemini:translate-audio | `libs/shared/src/generation/features/translate-audio.ts` | `libs/shared/src/generation/features/translate-audio.test.ts` | Direct Gemini live translate. Submission rejects and names this job. |
 | `change-voice` | move | elevenlabs | video | none | named-job:change-voice:generate | `libs/shared/src/generation/features/change-voice.ts` | - | Submission rejects and names change-voice:generate. Pipeline: extract audio, ElevenLabs speech-to-speech, mux the result onto the video. Step 08 ports that handler. The mux is not split, fit, or chunk. |
-| `text-summary` | stay | openai | text | none | named-job:text-summary:generate | `libs/shared/src/generation/features/text-summary.ts` | - | Direct OpenAI. Submission rejects and names this job. |
-| `text-translate` | stay | openai | text | none | named-job:text-translate:generate | `libs/shared/src/generation/features/text-translate.ts` | - | Direct OpenAI. Submission rejects and names this job. |
+| `text-summary` | move | openai | text | none | named-job:text-summary:generate | `libs/shared/src/generation/features/text-summary.ts` | - | Direct OpenAI. GenVora enqueues `genvora.openai.chat` with the summary preset on `gpt-5.4-mini`. Flat 10 credits. Token USD is audit on the log and does not change the debit. |
+| `text-translate` | move | openai | text | none | named-job:text-translate:generate | `libs/shared/src/generation/features/text-translate.ts` | - | Direct OpenAI. GenVora enqueues `genvora.openai.chat` with the translate preset on `gpt-5.4-mini`. Target language is an input. Flat 10 credits. |
 | `text-concatenation` | stay | text | text | none | named-job:text-concatenation:compose | `libs/shared/src/generation/features/text-concatenation.ts` | - | Local text tool. Submission rejects and names this job. |
 | `text-split` | stay | text | text | none | sync-reject | `libs/shared/src/generation/features/text-split.ts` | `libs/shared/src/generation/textSplit.test.ts` | Local text tool. Submission rejects: text split runs synchronously in the API service. |
 | `audio-concatenation` | stay | ffmpeg | audio | none | outside-submission | `libs/shared/src/generation/features/audio-concatenation.ts` | `libs/shared/src/generation/audioConcatenation.test.ts` | Local FFmpeg. Launch enqueues audio-concatenation:compose and does not enter processGenerationSubmission. |
@@ -162,7 +162,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `ai-music` | move | elevenlabs | audio | none | named-job:elevenlabs:ai-music | `libs/shared/src/generation/features/ai-music.ts` | - | Submission enqueues elevenlabs:ai-music. |
 | `sound-effects` | move | elevenlabs | audio | none | named-job:elevenlabs:sound-effects | `libs/shared/src/generation/features/sound-effects.ts` | `libs/shared/src/generation/features/sound-effects.test.ts` | Submission enqueues elevenlabs:sound-effects. |
 | `transcribe-video` | move | elevenlabs | text | none | named-job:transcribe-video:extract-audio | `libs/shared/src/generation/features/transcribe-video.ts` | - | Pipeline: transcribe-video:extract-audio extracts audio with host FFmpeg, then enqueues elevenlabs:transcribe (Scribe). Step 08 ports both steps. The standalone extract-audio feature stays. This extract is not split, fit, or chunk. |
-| `transcribe-captions` | stay | openai | text | none | named-job:transcribe-captions:openai | `libs/shared/src/generation/features/transcribe-captions.ts` | - | Direct OpenAI. Submission enqueues transcribe-captions:openai. |
+| `transcribe-captions` | move | openai | text | none | named-job:transcribe-captions:openai | `libs/shared/src/generation/features/transcribe-captions.ts` | - | Direct OpenAI. GenVora enqueues `genvora.openai.transcribe`. Flat 15 credits. Default model is `whisper-1`, overridable by `OPENAI_TRANSCRIPTION_MODEL`. |
 
 ## Source files
 

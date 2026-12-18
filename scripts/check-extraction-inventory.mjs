@@ -127,13 +127,6 @@ for (const row of featureRows) {
 const requiredStay = [
   'gemini-4-argon',
   'gemini-3-1-pro-multimodal',
-  'gpt-6-astra',
-  'gpt-6-1-sol',
-  'gpt-6-luna',
-  'gpt-5-5',
-  'gpt-5-6-sol',
-  'gpt-5-6-terra',
-  'gpt-5-6-luna',
   'claude-fable-5-1',
   'claude-opus-5-5',
   'claude-sonnet-5-5',
@@ -142,8 +135,6 @@ const requiredStay = [
   'claude-sonnet-4-6',
   'claude-opus-4-8',
   'claude-fable-5',
-  'text-summary',
-  'text-translate',
   'text-concatenation',
   'text-split',
   'audio-concatenation',
@@ -157,7 +148,6 @@ const requiredStay = [
   'cut-audio',
   'describe-video-scenes',
   'plan-video-scenes',
-  'transcribe-captions',
   'translate-audio',
 ]
 
@@ -173,8 +163,17 @@ for (const featureId of seen.keys()) {
   }
   if (
     featureId.startsWith('gpt-') &&
-    featureId !== 'gpt-image-2' &&
-    featureId !== 'gpt-5-4-mini' &&
+    ![
+      'gpt-image-2',
+      'gpt-5-4-mini',
+      'gpt-6-astra',
+      'gpt-6-1-sol',
+      'gpt-6-luna',
+      'gpt-5-5',
+      'gpt-5-6-sol',
+      'gpt-5-6-terra',
+      'gpt-5-6-luna',
+    ].includes(featureId) &&
     seen.get(featureId).disposition !== 'stay'
   ) {
     fail(`${featureId} is a GPT LLM node and must stay`)

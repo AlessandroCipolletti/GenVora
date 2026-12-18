@@ -65,7 +65,7 @@ Router defaults, also exported as constants:
 
 ## genvora/fal, genvora/elevenlabs, genvora/openai, genvora/all
 
-`falProvider`, `elevenLabsProvider`, and `openaiProvider` each export one `ProviderModule`. `genvora/openai` registers `gpt-5-4-mini`. `allProviders` from `genvora/all` is the only entry that imports every provider. A sibling provider entry does not import the others.
+`falProvider`, `elevenLabsProvider`, and `openaiProvider` each export one `ProviderModule`. `genvora/openai` registers the OpenAI chat models, text summary, text translate, and caption transcription. `allProviders` from `genvora/all` is the only entry that imports every provider. A sibling provider entry does not import the others.
 
 ## genvora/worker
 

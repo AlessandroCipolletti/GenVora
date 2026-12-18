@@ -4,7 +4,7 @@
 
 `createGenVora({ providers })` loads only the modules in that list. An omitted or empty list is valid and registers no features. `genvora/server` does not import a provider. Import the entries this host uses.
 
-`FAL_KEY`, `ELEVENLABS_API_KEY`, and `OPENAI_API_KEY` are optional. The parent may omit any key. Pass `fal.apiKey`, `elevenLabs.apiKey`, or `openai.apiKey` on `createGenVora`, or set the environment variable on the parent process. The explicit option wins. Importing the package does not read the environment. Doctor reports a key only for a registered provider and stays healthy when a key is absent. A live Fal submit with no key returns `FAL_KEY_MISSING`. An ElevenLabs job with no platform key and no per-call key returns `ELEVENLABS_API_KEY_MISSING` and refunds. An OpenAI chat job with no platform key and no per-call key returns `OPENAI_API_KEY_MISSING` and refunds. Submitting a feature whose module was not registered returns `UNKNOWN_FEATURE` and does not debit.
+`FAL_KEY`, `ELEVENLABS_API_KEY`, and `OPENAI_API_KEY` are optional. The parent may omit any key. Pass `fal.apiKey`, `elevenLabs.apiKey`, or `openai.apiKey` on `createGenVora`, or set the environment variable on the parent process. The explicit option wins. Importing the package does not read the environment. Doctor reports a key only for a registered provider and stays healthy when a key is absent. A live Fal submit with no key returns `FAL_KEY_MISSING`. An ElevenLabs job with no platform key and no per-call key returns `ELEVENLABS_API_KEY_MISSING` and refunds. An OpenAI chat, summary, translate, or caption job with no platform key and no per-call key returns `OPENAI_API_KEY_MISSING` and refunds. Caption transcription defaults to `whisper-1`. `OPENAI_TRANSCRIPTION_MODEL` or `openai.transcriptionModel` overrides it, and the explicit option wins. Submitting a feature whose module was not registered returns `UNKNOWN_FEATURE` and does not debit.
 
 Fal only:
 
@@ -19,7 +19,7 @@ const genvora = createGenVora({
 })
 ```
 
-Every shipped provider, including `gpt-5-4-mini`:
+Every shipped provider, including the OpenAI chat, summary, translate, and caption models:
 
 ```ts
 import { createGenVora } from 'genvora/server'
