@@ -6,6 +6,7 @@
 - Extraction inventory passes on a clean clone. The sibling source cross-check runs only when that checkout is present.
 - The Payvora billing adapter forwards debit metadata, including `billableCharacterCount`.
 - `genvora doctor` always probes ffmpeg. Recipes skip that probe through `doctorCli` when the binary is missing.
+- `genvora worker` no longer subscribes with an empty handler map. It exits `WORKER_HOST_REQUIRED`. Generation jobs run through `jobs.runWorker()`.
 
 ## 0.0.1-rc.0 - 2026-12-17
 

@@ -29,7 +29,6 @@ Use the Redis the host already runs. The queue name is `genvora`.
 ```bash
 npx genvora init --dry-run --json
 npx genvora migrate
-npx genvora worker
 npx genvora doctor --json
 ```
 
@@ -46,7 +45,7 @@ Generic routers resolve through `genvora/registry`:
 
 The constants are `DEFAULT_IMAGE_FEATURE_ID`, `DEFAULT_VIDEO_FEATURE_ID`, `DEFAULT_MOTION_FEATURE_ID`, and `DEFAULT_EXTEND_FEATURE_ID`. `genvora features list --json` includes `costFunction`, which is `costInCredits`.
 
-`genvora worker` is its own process. Do not run FFmpeg in the HTTP process.
+Call `jobs.runWorker()` on that same instance. That is the process that executes Fal, ElevenLabs, and direct-provider jobs. `npx genvora worker` checks Redis and exits `WORKER_HOST_REQUIRED` without taking jobs off the queue. Do not run FFmpeg in the HTTP process.
 
 ## Webhook URL
 

@@ -68,7 +68,7 @@ npx genvora worker --queue genvora --redis-url "$REDIS_URL"
 npx genvora worker --json
 ```
 
-Processes queue `genvora` until SIGTERM. `--json` prints startup failures as `{ "ok": false, "code" }` on stdout. The listen line is the queue name and never the Redis password. The worker does not start a tunnel. `genvora worker --help` exits 0.
+Checks Redis, then exits `WORKER_HOST_REQUIRED` without taking jobs off the queue. Generation jobs run through `jobs.runWorker()` on the `createGenVora` instance that holds the host ports. `--json` prints startup failures as `{ "ok": false, "code" }` on stdout. The command does not print the Redis password and does not start a tunnel. `genvora worker --help` exits 0.
 
 ## mcp
 

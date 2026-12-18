@@ -18,6 +18,7 @@ GenVora does not store assets. The ingest port receives a provider URL or text. 
 - The Anthropic chat catalog is on `genvora/anthropic`. adr/0010-anthropic-catalog.md.
 - `gemini-3-1-pro-multimodal` and `gemini-4-argon` are on `genvora/gemini`. adr/0011-gemini-multimodal.md.
 - `translate-audio` is on `genvora/gemini`. FFmpeg edits, local text tools, and Video Intelligence stay in the host. adr/0012-gemini-live-translate.md.
+- `genvora worker` does not subscribe. Generation jobs run through `jobs.runWorker()`. adr/0013-worker-cli-requires-host.md.
 
 ## Install
 
@@ -66,7 +67,7 @@ genvora migrate creates genvora_schema_migrations, genvora_generation_logs, genv
 
 npx genvora worker
 
-Uses REDIS_URL. Queue genvora. Logs the queue name only. Does not start ngrok. Does not run ffmpeg in the HTTP process. Run it as its own process. SIGTERM stops it. --json prints startup failures as JSON.
+Checks REDIS_URL, then exits WORKER_HOST_REQUIRED without taking jobs off queue genvora. Generation jobs run through jobs.runWorker() on the createGenVora instance that holds the host ports. Does not start ngrok. Does not run ffmpeg in the HTTP process. --json prints startup failures as JSON.
 
 ## CLI
 
@@ -82,7 +83,7 @@ genvora mcp exposes manifest_lookup, doctor, and feature_lookup. It does not sub
 
 ## Error codes
 
-See docs/reference/errors.md. Common codes: INVALID_CONFIG, UNKNOWN_FEATURE, INPUT_INVALID, INSUFFICIENT_CREDITS, WEBHOOK_TOKEN_INVALID, WEBHOOK_URL_MISSING, FAL_KEY_MISSING, ELEVENLABS_API_KEY_MISSING, OPENAI_API_KEY_MISSING, ANTHROPIC_API_KEY_MISSING, GEMINI_API_KEY_MISSING, PROVIDER_FAILED, INGEST_FAILED, PREP_FAILED, FFMPEG_UNAVAILABLE, REDIS_UNAVAILABLE, FORBIDDEN_QUEUE, UNKNOWN_JOB, SHARP_UNAVAILABLE, DATABASE_URL_MISSING, MCP_PEER_MISSING, REFUSE_OVERWRITE. ERR_NGROK_6030 means a second tunnel claimed the same domain. Stop the extra agent.
+See docs/reference/errors.md. Common codes: INVALID_CONFIG, UNKNOWN_FEATURE, INPUT_INVALID, INSUFFICIENT_CREDITS, WEBHOOK_TOKEN_INVALID, WEBHOOK_URL_MISSING, FAL_KEY_MISSING, ELEVENLABS_API_KEY_MISSING, OPENAI_API_KEY_MISSING, ANTHROPIC_API_KEY_MISSING, GEMINI_API_KEY_MISSING, PROVIDER_FAILED, INGEST_FAILED, PREP_FAILED, FFMPEG_UNAVAILABLE, REDIS_UNAVAILABLE, FORBIDDEN_QUEUE, UNKNOWN_JOB, WORKER_HOST_REQUIRED, SHARP_UNAVAILABLE, DATABASE_URL_MISSING, MCP_PEER_MISSING, REFUSE_OVERWRITE. ERR_NGROK_6030 means a second tunnel claimed the same domain. Stop the extra agent.
 
 ## Stop
 

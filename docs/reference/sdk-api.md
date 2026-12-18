@@ -69,7 +69,7 @@ Router defaults, also exported as constants:
 
 ## genvora/worker
 
-`runWorker` for hosts that start the worker inside their own process. The CLI is `genvora worker`.
+`jobs.runWorker()` subscribes to queue `genvora` for the providers on that instance. `genvora worker` checks Redis and exits `WORKER_HOST_REQUIRED`. It does not register handlers.
 
 ## genvora/payvora
 

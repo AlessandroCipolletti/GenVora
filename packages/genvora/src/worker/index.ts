@@ -1,6 +1,7 @@
 /**
  * GenVora worker. Importing this module does not connect to Redis, spawn ffmpeg, or open a tunnel.
- * `genvora worker` subscribes only to the GenVora queue (default name `genvora`).
+ * `jobs.runWorker()` subscribes only to the GenVora queue (default name `genvora`).
+ * `genvora worker` checks Redis and exits `WORKER_HOST_REQUIRED`.
  */
 export { PACKAGE_VERSION } from '../version.js'
 export { GenVoraQueueError, isGenVoraQueueError } from '../queue/errors.js'

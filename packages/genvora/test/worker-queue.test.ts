@@ -246,7 +246,32 @@ test('genvora worker --help documents REDIS_URL and the queue name', () => {
   assert.equal(result.status, 0)
   assert.match(result.stdout ?? '', /REDIS_URL/)
   assert.match(result.stdout ?? '', /queue name is genvora/)
+  assert.match(result.stdout ?? '', /jobs\.runWorker/)
   assert.equal((result.stdout ?? '').includes(FILEVORA_PROCESSING_QUEUE), false)
+})
+
+test('a reachable Redis makes the worker CLI exit without subscribing', async () => {
+  const { workerCli } = await import('../dist/worker/cli.js')
+  const secretUrl = 'redis://user:supersecret@127.0.0.1:6379/0'
+  const lines: string[] = []
+  const write = process.stderr.write.bind(process.stderr)
+  process.stderr.write = ((chunk: string | Uint8Array) => {
+    lines.push(String(chunk))
+    return true
+  }) as typeof process.stderr.write
+  try {
+    const code = await workerCli({
+      redisUrl: secretUrl,
+      ping: async () => ({ ok: true }),
+    })
+    assert.equal(code, 1)
+  } finally {
+    process.stderr.write = write
+  }
+  const text = lines.join('')
+  assert.match(text, /WORKER_HOST_REQUIRED/)
+  assert.match(text, /jobs\.runWorker/)
+  assert.equal(text.includes('supersecret'), false)
 })
 
 test('genvora worker without Redis exits and does not hang', () => {

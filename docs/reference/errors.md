@@ -35,6 +35,7 @@ Codes the SDK throws or returns. Doctor and logs must not include secrets next t
 | Code | When |
 | --- | --- |
 | `REDIS_UNAVAILABLE` | Redis URL is missing or the ping failed. |
+| `WORKER_HOST_REQUIRED` | `genvora worker` reached Redis and did not subscribe. Generation jobs run through `jobs.runWorker()` on the `createGenVora` instance that holds the host ports. |
 | `FORBIDDEN_QUEUE` | Queue name is empty, `filevora`, or `filevora-processing`. |
 | `UNKNOWN_JOB` | The worker has no handler for that job name. Not retried. |
 | `INPUT_RESTRICTION` | The job rejected its input. Not retried. |

@@ -8,7 +8,7 @@ One `REDIS_URL`. GenVora's queue name is `genvora`. Filevora's processing queue 
 
 One `ffmpeg` binary on `PATH`. There is no second binary and no shared encoder daemon.
 
-Two worker processes: `filevora worker` and `genvora worker`. A host may also start both `runWorker` functions in one process. They still use different queue names.
+Filevora's worker is `filevora worker`. GenVora jobs run through `jobs.runWorker()` on the host instance. A host may start both `runWorker` functions in one process. They still use different queue names. `npx genvora worker` does not subscribe.
 
 ## Payvora
 

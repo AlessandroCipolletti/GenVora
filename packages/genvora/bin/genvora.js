@@ -17,14 +17,14 @@ Commands:
   migrate status             Print schema version without applying it
   manifest                   Print the capability manifest
   features list              Print featureId, providerKind, executionRoute, and costFunction
-  worker                     Process the genvora queue until SIGTERM
+  worker                     Check Redis, then exit WORKER_HOST_REQUIRED
   mcp                        Diagnostic tools only. Does not submit a generation
 
 init --dry-run prints planned files and tables and exits 0. --apply refuses to overwrite unless --force.
 doctor does not print NGROK_AUTHTOKEN, FAL_KEY, ELEVENLABS_API_KEY, OPENAI_API_KEY, WEBHOOK_SECRET, or a database password.
 doctor does not start a tunnel.
 migrate without GENVORA_DATABASE_URL or --database-url exits 1 and prints DATABASE_URL_MISSING.
-worker connects to REDIS_URL and processes queue genvora. It does not start a tunnel.
+worker checks REDIS_URL and exits WORKER_HOST_REQUIRED. It does not take jobs off the queue. Generation jobs run through jobs.runWorker().
 mcp needs the optional peer @modelcontextprotocol/server. If it is missing, the command exits 1 with MCP_PEER_MISSING.
 
 --json is accepted on init, doctor, migrate, manifest, features list, worker startup errors, and mcp when the peer is missing.
@@ -40,7 +40,11 @@ Options:
 function workerHelpText() {
   return `Usage: genvora worker [--queue <name>] [--redis-url <url>] [--json]
 
-Process GenVora jobs on BullMQ until SIGTERM.
+Check Redis, then exit WORKER_HOST_REQUIRED. This command does not take jobs off the queue.
+
+Generation jobs run in the host process:
+  await genvora.jobs.runWorker()
+That instance must be the createGenVora call that holds the host ports and providers.
 
 Queue:
   The queue name is genvora unless --queue or queue.name sets another name.
