@@ -7,7 +7,7 @@ Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed
 - registry-move: 78
 - registry-stay: 35
 - registry-move-later: 0
-- registry-native: 2
+- registry-native: 3
 
 ## How a feature is classified
 
@@ -67,6 +67,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `kling-4-0-reference-to-video` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/kling-4-0.ts` | `libs/shared/src/generation/features/kling-4-0-reference-media.test.ts` | Same feature module as kling-4-0. Reference clips are validated, not split or fit. |
 | `kling-4-5` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/kling-4-5.ts` | `packages/genvora/src/registry/features/kling-4-5.test.ts` | Authored in GenVora. Endpoints kling/v4.5-preview/text-to-video and image-to-video. 480p is draft mode. |
 | `kling-4-5-draft` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/kling-4-5-draft.ts` | `packages/genvora/src/registry/features/kling-4-5.test.ts` | Finishes a 480p draft at 1080p via kling/v4.5-preview/draft-to-video within 14 days. |
+| `pixverse-v7` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/pixverse-v7.ts` | `packages/genvora/src/registry/features/pixverse-v7.test.ts` | Authored in GenVora. Endpoints pixverse/v7/text-to-video, image-to-video, and reference-to-video. |
 | `grok-imagine-video-1-5` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/grok-imagine-video-1-5.ts` | `libs/shared/src/generation/features/grok-imagine-video-1-5.test.ts` | - |
 | `seedance-1-5` | move | fal | video | none | fal-fall-through | `libs/shared/src/generation/features/seedance-1-5.ts` | `libs/shared/src/generation/features/fal-model-batch.test.ts` | - |
 | `reve-2-1` | move | fal | image | none | fal-fall-through | `libs/shared/src/generation/features/reve-2-1.ts` | `libs/shared/src/generation/features/fal-model-batch.test.ts` | - |

@@ -15,6 +15,7 @@ import { Kling30ProviderPayloadAdapter } from './kling-3-0.adapter.js'
 import { Kling3ProTurboProviderPayloadAdapter } from './kling-3-pro-turbo.adapter.js'
 import { Kling40ProviderPayloadAdapter } from './kling-4-0.adapter.js'
 import { Kling45ProviderPayloadAdapter } from './kling-4-5.adapter.js'
+import { PixverseV7ProviderPayloadAdapter } from './pixverse-v7.adapter.js'
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
 import { KlingO3VideoEditProviderPayloadAdapter } from './kling-o3-video-edit.adapter.js'
 import { PassthroughProviderPayloadAdapter } from './passthrough.adapter.js'
@@ -220,6 +221,39 @@ test('kling 4.5 adapter maps frames and keeps a draft id only', () => {
   )
   assert.deepEqual(draft.payload, { draft_id: 'draft-1' })
   assert.equal(adapter.canHandle(context('kling-4-0', 'kling/v4/text-to-video', {})), false)
+})
+
+test('pixverse v7 adapter names references and keeps the start image', () => {
+  const adapter = new PixverseV7ProviderPayloadAdapter()
+  const reference = adapter.adapt(
+    context('pixverse-v7', 'pixverse/v7/reference-to-video', {
+      prompt: 'Use @image_1',
+      image_urls: ['https://cdn.example/a.png'],
+      video_urls: ['https://cdn.example/b.mp4'],
+      audio_urls: ['https://cdn.example/c.wav'],
+      referenceVideoTotalDurationSeconds: 5.3,
+      aspect_ratio: 'auto',
+    }),
+  )
+  assert.deepEqual(reference.payload.image_references, [
+    { image_url: 'https://cdn.example/a.png', ref_name: 'image_1' },
+  ])
+  assert.deepEqual(reference.payload.video_references, [
+    { video_url: 'https://cdn.example/b.mp4', ref_name: 'video_1' },
+  ])
+  assert.equal(reference.payload.referenceVideoTotalDurationSeconds, undefined)
+  assert.equal(reference.payload.aspect_ratio, 'auto')
+
+  const image = adapter.adapt(
+    context('pixverse-v7', 'pixverse/v7/image-to-video', {
+      first_frame_url: 'https://cdn.example/start.png',
+      aspect_ratio: '9:16',
+      prompt: '  ',
+    }),
+  )
+  assert.equal(image.payload.image_url, 'https://cdn.example/start.png')
+  assert.equal(image.payload.aspect_ratio, undefined)
+  assert.equal(image.payload.prompt, undefined)
 })
 
 test('kling 4.0 video edit adapter drops host asset ids', () => {

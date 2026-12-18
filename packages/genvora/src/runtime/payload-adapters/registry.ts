@@ -11,6 +11,7 @@ import { Kling30ProviderPayloadAdapter } from './kling-3-0.adapter.js'
 import { Kling3ProTurboProviderPayloadAdapter } from './kling-3-pro-turbo.adapter.js'
 import { Kling40ProviderPayloadAdapter } from './kling-4-0.adapter.js'
 import { Kling45ProviderPayloadAdapter } from './kling-4-5.adapter.js'
+import { PixverseV7ProviderPayloadAdapter } from './pixverse-v7.adapter.js'
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
 import { KlingO3VideoEditProviderPayloadAdapter } from './kling-o3-video-edit.adapter.js'
 import { MinimaxH3MaxProviderPayloadAdapter } from './minimax-h3-max.adapter.js'
@@ -45,6 +46,7 @@ const adapters: readonly ProviderPayloadAdapter[] = [
   new Kling30ProviderPayloadAdapter(),
   new Kling40ProviderPayloadAdapter(),
   new Kling45ProviderPayloadAdapter(),
+  new PixverseV7ProviderPayloadAdapter(),
   new Sora2ProviderPayloadAdapter(),
   new GrokVideoProviderPayloadAdapter(),
   new Seedance20ProviderPayloadAdapter(),
