@@ -5,9 +5,11 @@ import { fileURLToPath } from 'node:url'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const sourceDirName = ['Boo', 'strad', '-AI'].join('')
-const sourceRoot = process.env.GENVORA_SOURCE_ROOT
+const sourceRootExplicit = Boolean(process.env.GENVORA_SOURCE_ROOT)
+const sourceRoot = sourceRootExplicit
   ? path.resolve(process.env.GENVORA_SOURCE_ROOT)
   : path.resolve(repoRoot, '..', sourceDirName)
+const sourceAvailable = existsSync(sourceRoot)
 
 const inventoryPath = path.join(repoRoot, 'docs/internal/extraction-inventory.md')
 const failures = []
@@ -21,7 +23,9 @@ function fail(message) {
  * (libs/shared/src/generation/registry.ts), not the dirty working tree.
  * The workflow id map that registry references is read from the same commit.
  * A dirty sibling checkout must not fail GenVora CI.
- * Inventory counts stay valid against that committed registry.
+ * A clean clone has no sibling. That cross-check is skipped.
+ * GENVORA_SOURCE_ROOT still fails when that path is missing.
+ * Inventory counts stay valid against the GenVora registry either way.
  */
 function readCommitted(relativePath) {
   try {
@@ -39,7 +43,7 @@ function readCommitted(relativePath) {
   }
 }
 
-if (!existsSync(sourceRoot)) {
+if (sourceRootExplicit && !sourceAvailable) {
   fail(`Source repository not found at ${sourceRoot}`)
 }
 
@@ -318,7 +322,7 @@ for (const needle of ['PrismaService', 'AssetService', 'CreditsService', 'JobQue
   if (!doNotCopy.includes(needle)) fail(`Do-not-copy list is missing ${needle}`)
 }
 
-if (existsSync(sourceRoot)) {
+if (sourceAvailable) {
   const registryRelative = 'libs/shared/src/generation/registry.ts'
   const sharedRelative = 'libs/shared/src/workflow/shared.ts'
   const registry = readCommitted(registryRelative)
@@ -423,6 +427,7 @@ if (failures.length > 0) {
   process.exit(1)
 }
 
+const siblingNote = sourceAvailable ? '' : ' (sibling cross-check skipped)'
 console.log(
-  `extraction inventory: move ${actual.move}, stay ${actual.stay}, move-later ${actual['move-later']}, native ${actual.native}`,
+  `extraction inventory: move ${actual.move}, stay ${actual.stay}, move-later ${actual['move-later']}, native ${actual.native}${siblingNote}`,
 )

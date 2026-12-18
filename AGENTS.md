@@ -14,7 +14,7 @@ pnpm run verify
 
 | Script | Purpose |
 |--------|---------|
-| `pnpm run ci` | Typecheck, ESLint, branding check, `manifest:check`, extraction inventory. No tests. Husky pre-commit runs this. |
+| `pnpm run ci` | Typecheck, ESLint, branding check, `manifest:check`, extraction inventory. No tests. Husky pre-commit runs this. The inventory check does not need the sibling source checkout. |
 | `pnpm run verify` | `ci` plus package tests, release-script tests, and recipes. Run before opening a pull request. |
 | `pnpm test` | Package tests under `packages/genvora/test/`. |
 | `pnpm run recipes` | doctor-smoke, fal-image-mock, elevenlabs-tts-mock, fal-split-mock, and optional payvora-debit. Mock Fal. No ngrok. |

@@ -8,7 +8,7 @@
 
 `manifest:check` fails when the two `capabilities.json` files differ, when a feature is marked tested without its allowlisted test file, or when `llms.txt` drops a required link: host integration, limitations, coexistence, or the skill.
 
-`pnpm check:extraction` fails when a registry `featureId` has no inventory row, and when a stayed feature such as an LLM node, cut, or mute is exported from the registry.
+`pnpm check:extraction` fails when a registry `featureId` has no inventory row, and when a stayed feature such as an LLM node, cut, or mute is exported from the registry. A sibling source checkout, or `GENVORA_SOURCE_ROOT`, also checks that inventory against the source registry. A clean clone skips that cross-check. A set `GENVORA_SOURCE_ROOT` that does not exist still fails.
 
 Unit tests mock Redis. `pnpm test` and `pnpm run verify` do not need a Redis service. The monthly workflow does not start one.
 
