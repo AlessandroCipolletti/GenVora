@@ -20,4 +20,4 @@ Unit tests mock Redis. `pnpm test` and `pnpm run verify` do not need a Redis ser
 2. `fal-image-mock` — process one image feature, POST the mock webhook, and require one ingest plus one generation log.
 3. `elevenlabs-tts-mock` — character-count debit metadata and one audio ingest.
 4. `fal-split-mock` — two chunk webhooks, ingest once.
-5. `payvora-debit` — skipped unless `GENVORA_PAYVORA_RECIPE=1`. When set, it uses the Payvora credit stub, not Stripe.
+5. `payvora-debit` — always runs. It uses the Payvora credit stub, not Stripe. A skip is a failure.

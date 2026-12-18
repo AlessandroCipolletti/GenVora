@@ -2,7 +2,7 @@
  * Host recipes. Offline. Mock Fal. No ngrok. No provider keys.
  *
  * Order: doctor-smoke, fal-image-mock, elevenlabs-tts-mock, fal-split-mock, payvora-debit.
- * payvora-debit runs only when GENVORA_PAYVORA_RECIPE=1, and then it uses the Payvora stub.
+ * payvora-debit always runs. It uses the Payvora credit stub, not Stripe.
  */
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -260,10 +260,6 @@ async function falSplitMock() {
 
 async function payvoraDebit() {
   const recipe = 'payvora-debit'
-  if (process.env.GENVORA_PAYVORA_RECIPE !== '1') {
-    console.log('recipe payvora-debit: skipped')
-    return
-  }
   const restore = refuseNetwork()
   const ports = createMemoryPorts()
   const debits = []

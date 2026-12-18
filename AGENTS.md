@@ -17,7 +17,7 @@ pnpm run verify
 | `pnpm run ci` | Typecheck, ESLint, branding check, `manifest:check`, extraction inventory. No tests. Husky pre-commit runs this. The inventory check does not need the sibling source checkout. |
 | `pnpm run verify` | `ci` plus package tests, release-script tests, and recipes. Run before opening a pull request. |
 | `pnpm test` | Package tests under `packages/genvora/test/`. |
-| `pnpm run recipes` | doctor-smoke, fal-image-mock, elevenlabs-tts-mock, fal-split-mock, and optional payvora-debit. Mock Fal. No ngrok. |
+| `pnpm run recipes` | doctor-smoke, fal-image-mock, elevenlabs-tts-mock, fal-split-mock, and payvora-debit. Mock Fal. The Payvora recipe uses the credit stub. No ngrok. |
 | `pnpm release` / `pnpm release:dry` | Maintainer publish flow (see [docs/releasing.md](docs/releasing.md)). Never run these unless the user explicitly asks for a release in the current request. |
 
 GitHub Actions: `.github/workflows/ci.yml` runs `pnpm run ci` on push and pull request to `main` or `master`. `.github/workflows/monthly.yml` runs `pnpm run verify` on a schedule.
