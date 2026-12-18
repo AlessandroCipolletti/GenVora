@@ -34,7 +34,7 @@ Node >= 22.13. pnpm add genvora. Optional peers: pg, mysql2, payvora, and @model
 | ELEVENLABS_API_KEY | Optional. Omit it when this host does not call ElevenLabs. A job without this key and without a per-call key returns ELEVENLABS_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. |
 | OPENAI_API_KEY | Optional. Omit it when this host does not call OpenAI. A chat or transcription job without this key and without a per-call key returns OPENAI_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. |
 | ANTHROPIC_API_KEY | Optional. Omit it when this host does not call Anthropic. A chat job without this key and without a per-call key returns ANTHROPIC_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. An explicit anthropic.apiKey wins. |
-| GEMINI_API_KEY | Optional. Omit it when this host does not call Gemini. A multimodal job without this key and without a per-call key returns GEMINI_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. An explicit gemini.apiKey wins. |
+| GEMINI_API_KEY | Optional. Omit it when this host does not call Gemini. A multimodal or Live translate job without this key and without a per-call key returns GEMINI_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. An explicit gemini.apiKey wins. |
 | OPENAI_TRANSCRIPTION_MODEL | Optional. Caption transcription model. Defaults to whisper-1. An explicit createGenVora option wins. |
 | FAL_MOCK_MODE | true skips the live Fal call and skips ngrok. |
 | WEBHOOK_BASE_URL | Public origin. Production sets this. Local tunnel URL when the parent already chose one. |
@@ -49,7 +49,7 @@ Doctor reports webhook base URL as public (WEBHOOK_BASE_URL), reused (matching t
 
 ## Ports
 
-createGenVora({ storage, fal, elevenLabs, openai, webhooks, queue, ports, providers }). `providers` is the list from `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, or `genvora/all`. An omitted or empty list registers no features. autoMigrate defaults to false and does not run SQL. Construction does not connect to Redis, start a tunnel, or call a provider.
+createGenVora({ storage, fal, elevenLabs, openai, anthropic, gemini, webhooks, queue, ports, providers }). `providers` is the list from `genvora/fal`, `genvora/elevenlabs`, `genvora/openai`, `genvora/anthropic`, `genvora/gemini`, or `genvora/all`. `genvora/all` also exports `createGenVora`. An omitted or empty list registers no features. autoMigrate defaults to false and does not run SQL. Construction does not connect to Redis, start a tunnel, or call a provider.
 
 - media: resolveUrl, openRead, probe, putTemp, optional transform and readText.
 - submissions: get, markStatus, appendProviderRequestId, replaceInput. accountId and userId come from the host session.

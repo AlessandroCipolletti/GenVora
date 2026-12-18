@@ -19,11 +19,10 @@ const genvora = createGenVora({
 })
 ```
 
-Every shipped provider, including the OpenAI chat, summary, translate, and caption models, the Anthropic chat models, and the two Gemini multimodal models:
+Every shipped provider, including the OpenAI chat, summary, translate, and caption models, the Anthropic chat models, the two Gemini multimodal models, and `translate-audio`:
 
 ```ts
-import { createGenVora } from 'genvora/server'
-import { allProviders } from 'genvora/all'
+import { createGenVora, allProviders } from 'genvora/all'
 
 const genvora = createGenVora({
   storage: { databaseUrl: process.env.GENVORA_DATABASE_URL },

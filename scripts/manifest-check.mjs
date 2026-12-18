@@ -17,6 +17,7 @@ const FEATURE_TESTS = {
   'generation-logs': ['packages/genvora/test/storage.test.ts'],
   worker: ['packages/genvora/test/worker-queue.test.ts'],
   'payvora-billing': ['packages/genvora/test/payvora-billing.test.ts', 'packages/genvora/test/billing.test.ts'],
+  'openai-generation': ['packages/genvora/test/openai-chat.test.ts'],
   'anthropic-generation': ['packages/genvora/test/anthropic-messages.test.ts'],
   'gemini-generation': ['packages/genvora/test/gemini-generate.test.ts', 'packages/genvora/test/gemini-live-translate.test.ts'],
 }
