@@ -1,4 +1,4 @@
-const SECRET_ENV = ['NGROK_AUTHTOKEN', 'FAL_KEY', 'ELEVENLABS_API_KEY', 'OPENAI_API_KEY', 'WEBHOOK_SECRET', 'REDIS_URL', 'GENVORA_DATABASE_URL'] as const
+const SECRET_ENV = ['NGROK_AUTHTOKEN', 'FAL_KEY', 'ELEVENLABS_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'WEBHOOK_SECRET', 'REDIS_URL', 'GENVORA_DATABASE_URL'] as const
 
 /** Values that must never appear in CLI or doctor output. */
 export function secretNeedles(env: NodeJS.ProcessEnv): string[] {

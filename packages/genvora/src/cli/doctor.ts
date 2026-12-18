@@ -21,16 +21,17 @@ export type DoctorReport = {
     fal?: { mockMode: boolean; keyConfigured: boolean }
     elevenLabs?: { keyConfigured: boolean }
     openai?: { keyConfigured: boolean }
+    anthropic?: { keyConfigured: boolean }
   }
 }
 
-export type DoctorProviderId = 'fal' | 'elevenlabs' | 'openai'
+export type DoctorProviderId = 'fal' | 'elevenlabs' | 'openai' | 'anthropic'
 
-const ALL_DOCTOR_PROVIDERS: readonly DoctorProviderId[] = ['fal', 'elevenlabs', 'openai']
+const ALL_DOCTOR_PROVIDERS: readonly DoctorProviderId[] = ['fal', 'elevenlabs', 'openai', 'anthropic']
 
 /**
  * Local setup report. Does not migrate, does not start ngrok, and does not call a provider.
- * The JSON never includes NGROK_AUTHTOKEN, FAL_KEY, ELEVENLABS_API_KEY, WEBHOOK_SECRET, or a database password.
+ * The JSON never includes NGROK_AUTHTOKEN, FAL_KEY, ELEVENLABS_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, WEBHOOK_SECRET, or a database password.
  */
 export async function runDoctor(
   env: NodeJS.ProcessEnv = currentEnv(),
@@ -57,10 +58,10 @@ export async function runDoctor(
 }
 
 export function providerChecks(
-  config: Pick<ResolvedGenVoraConfig, 'fal' | 'elevenLabs' | 'openai'>,
+  config: Pick<ResolvedGenVoraConfig, 'fal' | 'elevenLabs' | 'openai' | 'anthropic'>,
   providers: readonly DoctorProviderId[],
-): Pick<DoctorReport['checks'], 'fal' | 'elevenLabs' | 'openai'> {
-  const checks: Pick<DoctorReport['checks'], 'fal' | 'elevenLabs' | 'openai'> = {}
+): Pick<DoctorReport['checks'], 'fal' | 'elevenLabs' | 'openai' | 'anthropic'> {
+  const checks: Pick<DoctorReport['checks'], 'fal' | 'elevenLabs' | 'openai' | 'anthropic'> = {}
   if (providers.includes('fal')) {
     checks.fal = { mockMode: config.fal.mockMode, keyConfigured: configured(config.fal.apiKey) }
   }
@@ -69,6 +70,9 @@ export function providerChecks(
   }
   if (providers.includes('openai')) {
     checks.openai = { keyConfigured: configured(config.openai.apiKey) }
+  }
+  if (providers.includes('anthropic')) {
+    checks.anthropic = { keyConfigured: configured(config.anthropic.apiKey) }
   }
   return checks
 }
@@ -131,6 +135,9 @@ function textReport(report: DoctorReport): string {
   }
   if (report.checks.openai) {
     lines.push(report.checks.openai.keyConfigured ? 'openai: key configured' : 'openai: key missing')
+  }
+  if (report.checks.anthropic) {
+    lines.push(report.checks.anthropic.keyConfigured ? 'anthropic: key configured' : 'anthropic: key missing')
   }
   lines.push('')
   return lines.join('\n')

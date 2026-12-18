@@ -4,8 +4,8 @@ This is the step 01 map for later ports. It does not copy TypeScript.
 
 Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed once. Surfaces that are not registry keys are in the source-file tables.
 
-- registry-move: 89
-- registry-stay: 24
+- registry-move: 97
+- registry-stay: 16
 - registry-move-later: 0
 - registry-native: 13
 
@@ -15,7 +15,7 @@ Open `libs/shared/src/generation/registry.ts` and `processGenerationSubmission` 
 
 Move when the runtime calls Fal (`submitWithWebhook` or a Fal model id) or ElevenLabs (`ELEVENLABS_API_KEY` or `api.elevenlabs.io/v1`).
 
-Stay when the runtime is local FFmpeg, a local text tool, a direct Gemini or Anthropic call, a direct OpenAI call that is not registered here, Remotion, or Twelve Labs / Video Intelligence. A registered OpenAI chat, summary, translate, or caption model is move with provider `openai`.
+Stay when the runtime is local FFmpeg, a local text tool, a direct Gemini call, a direct Anthropic or OpenAI call that is not registered here, Remotion, or Twelve Labs / Video Intelligence. A registered OpenAI chat, summary, translate, or caption model is move with provider `openai`. A registered Anthropic chat model is move with provider `anthropic`.
 
 Default is move. A host FFmpeg step that feeds Fal or ElevenLabs is a pipeline step on the move row, not a reason to defer the feature. Step 08 ports the transcribe-video pipeline (extract audio, then ElevenLabs Scribe). Step 09 ports extract-actor frame prep before Fal, plus provider-fit, video split, image-to-lip-sync chunking, and HeyGen lip-sync duration match. This inventory has no move-later registry keys.
 
@@ -116,14 +116,14 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `gpt-5-6-sol` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-6-sol.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Flagship quote is 20 credits, doubled when reasoning is on. |
 | `gpt-5-6-terra` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-6-terra.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Balanced quote is 26 credits, doubled when reasoning is on. |
 | `gpt-5-6-luna` | move | openai | text | none | named-job:openai-llm-generate | `libs/shared/src/generation/features/gpt-5-6-luna.ts` | `libs/shared/src/generation/openai-llm-features.test.ts` | Direct OpenAI chat. GenVora enqueues `genvora.openai.chat`. Balanced quote is 3 credits, doubled when reasoning is on. |
-| `claude-fable-5-1` | stay | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-fable-5-1.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic LLM. Submission rejects and names this job. |
-| `claude-opus-5-5` | stay | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-opus-5-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic LLM. Submission rejects and names this job. |
-| `claude-sonnet-5-5` | stay | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-sonnet-5-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic LLM. Submission rejects and names this job. |
-| `claude-haiku-5-5` | stay | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-haiku-5-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic LLM. Submission rejects and names this job. |
-| `claude-haiku-4-5` | stay | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-haiku-4-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic LLM. Submission rejects and names this job. |
-| `claude-sonnet-4-6` | stay | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-sonnet-4-6.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic LLM. Submission rejects and names this job. |
-| `claude-opus-4-8` | stay | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-opus-4-8.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic LLM. Submission rejects and names this job. |
-| `claude-fable-5` | stay | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-fable-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic LLM. Submission rejects and names this job. |
+| `claude-fable-5-1` | move | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-fable-5-1.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic chat. GenVora enqueues `genvora.anthropic.messages`. Quote is 50 credits, doubled when reasoning is on. |
+| `claude-opus-5-5` | move | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-opus-5-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic chat. GenVora enqueues `genvora.anthropic.messages`. Quote is 20 credits, doubled when reasoning is on. |
+| `claude-sonnet-5-5` | move | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-sonnet-5-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic chat. GenVora enqueues `genvora.anthropic.messages`. Quote is 10 credits, doubled when reasoning is on. |
+| `claude-haiku-5-5` | move | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-haiku-5-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic chat. GenVora enqueues `genvora.anthropic.messages`. Quote is 1 credit, doubled when reasoning is on. |
+| `claude-haiku-4-5` | move | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-haiku-4-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic chat. GenVora enqueues `genvora.anthropic.messages`. Model id is `claude-haiku-4-5-20251001`. Quote is 10 credits. Reasoning does not double. Output cap is 64k tokens. |
+| `claude-sonnet-4-6` | move | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-sonnet-4-6.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic chat. GenVora enqueues `genvora.anthropic.messages`. Quote is 30 credits, doubled when reasoning is on. Output cap is 128k tokens and the context window is 1,000,000. |
+| `claude-opus-4-8` | move | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-opus-4-8.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic chat. GenVora enqueues `genvora.anthropic.messages`. Quote is 30 credits, doubled when reasoning is on. |
+| `claude-fable-5` | move | anthropic | text | none | named-job:anthropic-llm-generate | `libs/shared/src/generation/features/claude-fable-5.ts` | `libs/shared/src/generation/anthropic-llm-features.test.ts` | Direct Anthropic chat. GenVora enqueues `genvora.anthropic.messages`. Quote is 50 credits, doubled when reasoning is on. |
 | `text-to-speech` | move | elevenlabs | audio | none | named-job:text-to-speech:generate | `libs/shared/src/generation/features/text-to-speech.ts` | `libs/shared/src/generation/features/text-to-speech-pricing.test.ts` | Submission rejects and names text-to-speech:generate. Launch enqueues that job, which calls ElevenLabs /v1/text-to-speech. When speed is not 1, the job then enqueues audio:apply-playback-speed. Step 08 uses MediaPort applyAudioSpeed for that step. |
 | `speech-to-speech` | move | elevenlabs | audio | none | named-job:speech-to-speech:generate | `libs/shared/src/generation/features/speech-to-speech.ts` | - | Submission rejects and names speech-to-speech:generate. Launch enqueues that job, which calls ElevenLabs /v1/speech-to-speech. When speed is not 1, the job then enqueues audio:apply-playback-speed. Step 08 uses MediaPort applyAudioSpeed for that step. |
 | `translate-audio` | stay | gemini | audio | none | named-job:gemini:translate-audio | `libs/shared/src/generation/features/translate-audio.ts` | `libs/shared/src/generation/features/translate-audio.test.ts` | Direct Gemini live translate. Submission rejects and names this job. |
@@ -196,8 +196,8 @@ Feature modules for registry keys are in the table above. Registry move sources 
 | move | 02 | `libs/shared/src/generation/features/scene-type-definitions.ts` | packages/genvora/src/registry/features/scene-type-definitions.ts | Needed by describe-scene and classify-scene. Also imported by describe-video-scenes, which stays. Leave a host copy until that import is split. |
 | move | 02 | `libs/shared/src/generation/sceneTypeDefinitions.test.ts` | packages/genvora/src/registry/sceneTypeDefinitions.test.ts | Test for the scene-type helper. |
 | stay | - | `libs/shared/src/generation/features/openai-llm-common.ts` | - | OpenAI LLM nodes stay. |
-| stay | - | `libs/shared/src/generation/features/anthropic-llm-common.ts` | - | Anthropic LLM nodes stay. |
-| stay | - | `libs/shared/src/generation/features/anthropic-llm-models.ts` | - | Anthropic LLM nodes stay. |
+| stay | - | `libs/shared/src/generation/features/anthropic-llm-common.ts` | - | Host origin of the Anthropic chat limits. The registered models run on genvora/anthropic. |
+| stay | - | `libs/shared/src/generation/features/anthropic-llm-models.ts` | - | Host origin of the Anthropic model rows. The registered models run on genvora/anthropic. |
 | stay | - | `libs/shared/src/generation/features/media-playback-speed.ts` | - | Used by change-audio-speed and change-video-speed. |
 | stay | - | `libs/shared/src/generation/features/translate-audio-languages.ts` | - | Translate-audio language list. |
 | stay | - | `libs/shared/src/generation/features/text-translate-languages.ts` | - | Text-translate language list. |
@@ -300,7 +300,7 @@ Feature modules for registry keys are in the table above. Registry move sources 
 | stay | - | `apps/backend/src/generation/video-intelligence.service.ts` | - | Video Intelligence client for describe-video-scenes and plan-video-scenes. |
 | stay | - | `apps/backend/src/generation/gemini.service.ts` | - | Direct Gemini client. |
 | stay | - | `apps/backend/src/generation/openai-llm.service.ts` | - | Direct OpenAI LLM client. |
-| stay | - | `apps/backend/src/generation/anthropic-llm.service.ts` | - | Direct Anthropic client. |
+| stay | - | `apps/backend/src/generation/anthropic-llm.service.ts` | - | Host Anthropic client. GenVora posts from genvora/anthropic. |
 | stay | - | `apps/backend/src/jobs/handlers/gemini-multimodal-generate.handler.ts` | - | gemini:multimodal-generate. |
 | stay | - | `apps/backend/src/jobs/handlers/gemini-translate-audio.handler.ts` | - | gemini:translate-audio. |
 | stay | - | `apps/backend/src/jobs/handlers/openai-llm-generate.handler.ts` | - | openai-llm-generate. |

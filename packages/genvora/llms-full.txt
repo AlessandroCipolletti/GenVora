@@ -15,6 +15,7 @@ GenVora does not store assets. The ingest port receives a provider URL or text. 
 - Agent docs and the CLI are the integration contract. adr/0007-agent-docs-contract.md.
 - Providers are optional modules. Registered OpenAI chat started with `gpt-5-4-mini`. adr/0008-provider-modules.md.
 - The rest of the OpenAI chat catalog, plus summary, translate, and caption transcription, is on `genvora/openai`. adr/0009-openai-catalog.md.
+- The Anthropic chat catalog is on `genvora/anthropic`. adr/0010-anthropic-catalog.md.
 
 ## Install
 
@@ -30,6 +31,7 @@ Node >= 22.13. pnpm add genvora. Optional peers: pg, mysql2, payvora, and @model
 | FAL_KEY | Optional. Omit it when this host does not call Fal. A live submit without it returns FAL_KEY_MISSING. FAL_MOCK_MODE=true does not need it. |
 | ELEVENLABS_API_KEY | Optional. Omit it when this host does not call ElevenLabs. A job without this key and without a per-call key returns ELEVENLABS_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. |
 | OPENAI_API_KEY | Optional. Omit it when this host does not call OpenAI. A chat or transcription job without this key and without a per-call key returns OPENAI_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. |
+| ANTHROPIC_API_KEY | Optional. Omit it when this host does not call Anthropic. A chat job without this key and without a per-call key returns ANTHROPIC_API_KEY_MISSING and refunds. A per-call key overrides it and is not stored. An explicit anthropic.apiKey wins. |
 | OPENAI_TRANSCRIPTION_MODEL | Optional. Caption transcription model. Defaults to whisper-1. An explicit createGenVora option wins. |
 | FAL_MOCK_MODE | true skips the live Fal call and skips ngrok. |
 | WEBHOOK_BASE_URL | Public origin. Production sets this. Local tunnel URL when the parent already chose one. |
@@ -66,7 +68,7 @@ Uses REDIS_URL. Queue genvora. Logs the queue name only. Does not start ngrok. D
 ## CLI
 
 genvora init --dry-run --json exits 0 and lists files plus tables. init --apply writes genvora-handler.ts and genvora.env.example and refuses to overwrite unless --force.
-genvora doctor --json checks database, redis, ffmpeg, webhookBaseUrl, fal, elevenLabs, and openai. `ok` follows database, redis, and ffmpeg. A missing provider key does not fail `ok`. It never prints secrets. `FAL_KEY`, `ELEVENLABS_API_KEY`, and `OPENAI_API_KEY` are optional. The parent may omit any of them. `createGenVora({ providers })` loads only those modules. `genvora/all` loads every shipped provider.
+genvora doctor --json checks database, redis, ffmpeg, webhookBaseUrl, fal, elevenLabs, openai, and anthropic. `ok` follows database, redis, and ffmpeg. A missing provider key does not fail `ok`. It never prints secrets. `FAL_KEY`, `ELEVENLABS_API_KEY`, `OPENAI_API_KEY`, and `ANTHROPIC_API_KEY` are optional. The parent may omit any of them. `createGenVora({ providers })` loads only those modules. `genvora/all` loads every shipped provider.
 genvora manifest --json prints capabilities.
 genvora features list --json prints featureId, providerKind, executionRoute, and costFunction. costFunction is costInCredits. Dollars are costInDollars on genvora/registry.
 
@@ -77,7 +79,7 @@ genvora mcp exposes manifest_lookup, doctor, and feature_lookup. It does not sub
 
 ## Error codes
 
-See docs/reference/errors.md. Common codes: INVALID_CONFIG, UNKNOWN_FEATURE, INPUT_INVALID, INSUFFICIENT_CREDITS, WEBHOOK_TOKEN_INVALID, WEBHOOK_URL_MISSING, FAL_KEY_MISSING, ELEVENLABS_API_KEY_MISSING, OPENAI_API_KEY_MISSING, PROVIDER_FAILED, INGEST_FAILED, PREP_FAILED, FFMPEG_UNAVAILABLE, REDIS_UNAVAILABLE, FORBIDDEN_QUEUE, UNKNOWN_JOB, SHARP_UNAVAILABLE, DATABASE_URL_MISSING, MCP_PEER_MISSING, REFUSE_OVERWRITE. ERR_NGROK_6030 means a second tunnel claimed the same domain. Stop the extra agent.
+See docs/reference/errors.md. Common codes: INVALID_CONFIG, UNKNOWN_FEATURE, INPUT_INVALID, INSUFFICIENT_CREDITS, WEBHOOK_TOKEN_INVALID, WEBHOOK_URL_MISSING, FAL_KEY_MISSING, ELEVENLABS_API_KEY_MISSING, OPENAI_API_KEY_MISSING, ANTHROPIC_API_KEY_MISSING, PROVIDER_FAILED, INGEST_FAILED, PREP_FAILED, FFMPEG_UNAVAILABLE, REDIS_UNAVAILABLE, FORBIDDEN_QUEUE, UNKNOWN_JOB, SHARP_UNAVAILABLE, DATABASE_URL_MISSING, MCP_PEER_MISSING, REFUSE_OVERWRITE. ERR_NGROK_6030 means a second tunnel claimed the same domain. Stop the extra agent.
 
 ## Stop
 

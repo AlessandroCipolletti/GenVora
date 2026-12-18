@@ -101,6 +101,7 @@ import {
 } from './direct/openai-models.js'
 import { TEXT_SUMMARY_FEATURE, TEXT_TRANSLATE_FEATURE } from './direct/text-operations.js'
 import { TRANSCRIBE_CAPTIONS_FEATURE } from './direct/transcribe-captions.js'
+import { ANTHROPIC_CHAT_FEATURES } from './direct/anthropic-models.js'
 
 /**
  * Moved generation features only. Keys are the same feature ids as the host.
@@ -209,6 +210,14 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'text-summary': TEXT_SUMMARY_FEATURE as unknown as GenerationFeatureConfig,
   'text-translate': TEXT_TRANSLATE_FEATURE as unknown as GenerationFeatureConfig,
   'transcribe-captions': TRANSCRIBE_CAPTIONS_FEATURE as unknown as GenerationFeatureConfig,
+  'claude-fable-5-1': ANTHROPIC_CHAT_FEATURES['claude-fable-5-1'] as unknown as GenerationFeatureConfig,
+  'claude-opus-5-5': ANTHROPIC_CHAT_FEATURES['claude-opus-5-5'] as unknown as GenerationFeatureConfig,
+  'claude-sonnet-5-5': ANTHROPIC_CHAT_FEATURES['claude-sonnet-5-5'] as unknown as GenerationFeatureConfig,
+  'claude-haiku-5-5': ANTHROPIC_CHAT_FEATURES['claude-haiku-5-5'] as unknown as GenerationFeatureConfig,
+  'claude-haiku-4-5': ANTHROPIC_CHAT_FEATURES['claude-haiku-4-5'] as unknown as GenerationFeatureConfig,
+  'claude-sonnet-4-6': ANTHROPIC_CHAT_FEATURES['claude-sonnet-4-6'] as unknown as GenerationFeatureConfig,
+  'claude-opus-4-8': ANTHROPIC_CHAT_FEATURES['claude-opus-4-8'] as unknown as GenerationFeatureConfig,
+  'claude-fable-5': ANTHROPIC_CHAT_FEATURES['claude-fable-5'] as unknown as GenerationFeatureConfig,
 }
 
 export function getFeature(

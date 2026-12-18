@@ -20,6 +20,7 @@ import {
   resolveFeatureInputRestrictions,
   validateGenerationInput,
 } from './index.js'
+import { ANTHROPIC_CHAT_MODELS, anthropicMaxOutputTokens } from './direct/anthropic-models.js'
 import { GENERATION_FEATURES } from './registry.js'
 import type {
   GenerationFeatureConfig,
@@ -42,6 +43,7 @@ const PLAN_ROUTES = new Set([
   'pipeline_transcribe_video',
   'openai_chat',
   'openai_transcription',
+  'anthropic_messages',
 ])
 const ELEVENLABS_OPERATIONS = new Set([
   'tts',
@@ -105,8 +107,8 @@ test('registry matches inventory move rows and omits stay rows', () => {
   const move = rows.filter((row) => row.disposition === 'move').map((row) => row.id)
   const stay = rows.filter((row) => row.disposition === 'stay').map((row) => row.id)
   const native = rows.filter((row) => row.disposition === 'native').map((row) => row.id)
-  assert.equal(move.length, 89)
-  assert.equal(stay.length, 24)
+  assert.equal(move.length, 97)
+  assert.equal(stay.length, 16)
   assert.equal(getFeature('gpt-5-4-mini')?.providerKind, 'openai')
   assert.equal(getFeature('gpt-5-4-mini')?.executionRoute, 'openai_chat')
   assert.equal(costInCredits('gpt-5-4-mini', { prompt: 'hello', reasoning: false }), 10)
@@ -137,7 +139,41 @@ test('registry matches inventory move rows and omits stay rows', () => {
   assert.equal(getFeature('transcribe-captions')?.executionRoute, 'openai_transcription')
   assert.equal(costInCredits('transcribe-captions', { videoAssetId: 'v', videoInputFingerprint: 'f' }), 15)
   assert.equal(costInDollars('transcribe-captions', { videoAssetId: 'v', videoInputFingerprint: 'f' }), 0.1)
-  for (const stayed of ['claude-fable-5', 'gemini-4-argon', 'translate-audio', 'text-split']) {
+  const claudeQuotes: Record<string, number> = {
+    'claude-fable-5-1': 50,
+    'claude-opus-4-8': 30,
+    'claude-sonnet-4-6': 30,
+    'claude-opus-5-5': 20,
+    'claude-sonnet-5-5': 10,
+    'claude-haiku-4-5': 10,
+    'claude-haiku-5-5': 1,
+    'claude-fable-5': 50,
+  }
+  for (const [id, credits] of Object.entries(claudeQuotes)) {
+    assert.equal(getFeature(id)?.providerKind, 'anthropic', id)
+    assert.equal(getFeature(id)?.executionRoute, 'anthropic_messages', id)
+    assert.equal(costInCredits(id, { prompt: 'hello', reasoning: false }), credits, id)
+    assert.equal(costInDollars(id, { prompt: 'hello', reasoning: true }), 0, id)
+  }
+  assert.equal(costInCredits('claude-fable-5', { prompt: 'hello', reasoning: true }), 100)
+  assert.equal(costInCredits('claude-haiku-4-5', { prompt: 'hello', reasoning: true }), 10)
+  assert.equal(getFeature('claude-haiku-4-5')?.getFalModelId({ prompt: 'hello' }), 'claude-haiku-4-5-20251001')
+  assert.equal(getFeature('claude-sonnet-4-6')?.getFalModelId({ prompt: 'hello' }), 'claude-sonnet-4-6')
+  assert.equal(anthropicMaxOutputTokens(200_000, 64_000), 64_000)
+  assert.equal(anthropicMaxOutputTokens(100_000, 64_000), 33_334)
+  assert.equal(ANTHROPIC_CHAT_MODELS['claude-haiku-4-5']?.maxOutputTokens, 64_000)
+  assert.equal(ANTHROPIC_CHAT_MODELS['claude-haiku-4-5']?.contextWindowTokens, 200_000)
+  assert.equal(ANTHROPIC_CHAT_MODELS['claude-sonnet-4-6']?.maxOutputTokens, 128_000)
+  assert.equal(ANTHROPIC_CHAT_MODELS['claude-sonnet-4-6']?.contextWindowTokens, 1_000_000)
+  assert.equal(validateGenerationInput('claude-haiku-4-5', { prompt: 'hello', maxOutputCharacters: 192_001 }).success, false)
+  assert.equal(
+    validateGenerationInput('claude-fable-5', {
+      prompt: 'hello',
+      referenceImageAssetIds: Array.from({ length: 11 }, (_, index) => `img-${index}`),
+    }).success,
+    false,
+  )
+  for (const stayed of ['gemini-4-argon', 'translate-audio', 'text-split']) {
     assert.equal(getFeature(stayed), undefined, stayed)
   }
   assert.equal(listFeatures().length, move.length + native.length)

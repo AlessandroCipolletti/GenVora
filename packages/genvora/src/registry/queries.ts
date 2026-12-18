@@ -32,7 +32,7 @@ export function validateGenerationInput(featureId: string, input: unknown) {
 }
 
 export type ProviderRequest = {
-  provider: 'fal' | 'elevenlabs' | 'pipeline' | 'openai'
+  provider: 'fal' | 'elevenlabs' | 'pipeline' | 'openai' | 'anthropic'
   modelId: string
   payload: Record<string, unknown>
 }
@@ -53,6 +53,9 @@ export function buildProviderRequest(
   const feature = requireFeature(featureId)
   if (feature.providerKind === 'openai') {
     return { provider: 'openai', modelId: feature.getFalModelId(input as never), payload: {} }
+  }
+  if (feature.providerKind === 'anthropic') {
+    return { provider: 'anthropic', modelId: feature.getFalModelId(input as never), payload: {} }
   }
   if (feature.providerKind === 'elevenlabs') {
     const request: ElevenLabsRequest = feature.buildElevenLabsRequest(input as never)

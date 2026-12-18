@@ -103,8 +103,8 @@ for (const row of featureRows) {
     }
   }
   if (row.disposition === 'move' || row.disposition === 'move-later' || row.disposition === 'native') {
-    if (!['fal', 'elevenlabs', 'openai'].includes(row.provider)) {
-      fail(`${row.featureId} provider must be fal, elevenlabs, or openai`)
+    if (!['fal', 'elevenlabs', 'openai', 'anthropic'].includes(row.provider)) {
+      fail(`${row.featureId} provider must be fal, elevenlabs, openai, or anthropic`)
     }
     if (!['image', 'video', 'audio', 'text'].includes(row.output)) {
       fail(`${row.featureId} output must be image, video, audio, or text`)
@@ -127,14 +127,6 @@ for (const row of featureRows) {
 const requiredStay = [
   'gemini-4-argon',
   'gemini-3-1-pro-multimodal',
-  'claude-fable-5-1',
-  'claude-opus-5-5',
-  'claude-sonnet-5-5',
-  'claude-haiku-5-5',
-  'claude-haiku-4-5',
-  'claude-sonnet-4-6',
-  'claude-opus-4-8',
-  'claude-fable-5',
   'text-concatenation',
   'text-split',
   'audio-concatenation',
@@ -158,7 +150,20 @@ for (const featureId of requiredStay) {
 }
 
 for (const featureId of seen.keys()) {
-  if (featureId.startsWith('claude-') && seen.get(featureId).disposition !== 'stay') {
+  if (
+    featureId.startsWith('claude-') &&
+    ![
+      'claude-fable-5-1',
+      'claude-opus-5-5',
+      'claude-sonnet-5-5',
+      'claude-haiku-5-5',
+      'claude-haiku-4-5',
+      'claude-sonnet-4-6',
+      'claude-opus-4-8',
+      'claude-fable-5',
+    ].includes(featureId) &&
+    seen.get(featureId).disposition !== 'stay'
+  ) {
     fail(`${featureId} is a Claude LLM node and must stay`)
   }
   if (

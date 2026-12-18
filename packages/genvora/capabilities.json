@@ -31,6 +31,10 @@
     "payvora-billing": {
       "status": "present",
       "tested": true
+    },
+    "anthropic-generation": {
+      "status": "present",
+      "tested": true
     }
   },
   "notes": [

@@ -21,6 +21,7 @@ export const GENVORA_JOB = {
   elevenlabsTranscribeVideo: 'genvora.elevenlabs.transcribe-video',
   openaiChat: 'genvora.openai.chat',
   openaiTranscribe: 'genvora.openai.transcribe',
+  anthropicMessages: 'genvora.anthropic.messages',
 } as const
 
 export type GenVoraJobName = (typeof GENVORA_JOB)[keyof typeof GENVORA_JOB]
@@ -28,7 +29,7 @@ export type GenVoraJobName = (typeof GENVORA_JOB)[keyof typeof GENVORA_JOB]
 export type GenVoraJobData = {
   subjectId: string
   /**
-   * Per-call provider key. Overrides `ELEVENLABS_API_KEY` or `OPENAI_API_KEY` for this job only.
+   * Per-call provider key. Overrides `ELEVENLABS_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY` for this job only.
    * Not written to the submission, the provider request, or the generation log.
    */
   apiKey?: string

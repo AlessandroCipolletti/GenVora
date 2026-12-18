@@ -38,6 +38,14 @@ export type OpenAiSettings = {
   transcriptionModel?: string
 }
 
+/**
+ * Platform Anthropic key (`ANTHROPIC_API_KEY`). Optional. The parent may omit it.
+ * A missing key fails the Anthropic job, not construction. A per-call key overrides it.
+ */
+export type AnthropicSettings = {
+  apiKey?: string
+}
+
 export type WebhookSettings = {
   baseUrl?: string
   secret?: string
@@ -76,6 +84,7 @@ export type GenVoraConfigInput = {
   fal?: { apiKey?: string; mockMode?: boolean }
   elevenLabs?: { apiKey?: string; dialogueModelId?: string }
   openai?: { apiKey?: string; transcriptionModel?: string }
+  anthropic?: { apiKey?: string }
   /**
    * Provider modules this instance loads. Omitted or empty is valid.
    * The instance lists and runs only these modules. `genvora/all` passes every provider.
@@ -102,6 +111,7 @@ export type ResolvedGenVoraConfig = {
   fal: FalSettings
   elevenLabs: ElevenLabsSettings
   openai: OpenAiSettings
+  anthropic: AnthropicSettings
   webhooks: WebhookSettings
   queue: QueueSettings
   autoMigrate: boolean
@@ -113,6 +123,7 @@ export type GenVoraEnvConfig = {
   fal: { apiKey?: string; mockMode: boolean }
   elevenLabs: { apiKey?: string; dialogueModelId?: string }
   openai: { apiKey?: string; transcriptionModel?: string }
+  anthropic: { apiKey?: string }
   webhooks: { baseUrl?: string; secret?: string }
   queue: { redisUrl?: string }
   ngrok: NgrokSettings
@@ -158,6 +169,9 @@ const resolvedSchema = z.object({
   openai: z.object({
     apiKey: z.string().optional(),
     transcriptionModel: z.string().optional(),
+  }),
+  anthropic: z.object({
+    apiKey: z.string().optional(),
   }),
   webhooks: z.object({
     baseUrl: z.string().optional(),
@@ -247,6 +261,9 @@ export function configFromEnv(env?: NodeJS.ProcessEnv): GenVoraEnvConfig {
       apiKey: presentString(source.OPENAI_API_KEY),
       transcriptionModel: presentString(source.OPENAI_TRANSCRIPTION_MODEL),
     },
+    anthropic: {
+      apiKey: presentString(source.ANTHROPIC_API_KEY),
+    },
     webhooks: {
       baseUrl: presentString(source.WEBHOOK_BASE_URL),
       secret: presentString(source.WEBHOOK_SECRET),
@@ -317,6 +334,9 @@ export function resolveGenVoraConfig(
       apiKey: pick(source.openai?.apiKey, fromEnv.openai.apiKey),
       transcriptionModel: pick(source.openai?.transcriptionModel, fromEnv.openai.transcriptionModel),
     },
+    anthropic: {
+      apiKey: pick(source.anthropic?.apiKey, fromEnv.anthropic.apiKey),
+    },
     webhooks: {
       baseUrl: pick(source.webhooks?.baseUrl, fromEnv.webhooks.baseUrl),
       secret: pick(source.webhooks?.secret, fromEnv.webhooks.secret),
@@ -353,6 +373,7 @@ export function resolveGenVoraConfig(
       fal: parsed.data.fal,
       elevenLabs: parsed.data.elevenLabs,
       openai: parsed.data.openai,
+      anthropic: parsed.data.anthropic,
       webhooks: parsed.data.webhooks,
       queue: parsed.data.queue,
       autoMigrate: parsed.data.autoMigrate,

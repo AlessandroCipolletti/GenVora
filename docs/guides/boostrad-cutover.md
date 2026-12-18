@@ -76,7 +76,7 @@ Do not delete `apps/backend/src/generation/generation.service.ts`. It is the Nes
 
 Keep these. They are not GenVora:
 
-- LLM handlers that are not registered yet. OpenAI chat, summary, translate, and caption transcription are on `genvora/openai`. Keep Gemini and Anthropic (`gemini.service.ts`, `anthropic-llm.service.ts`, and the `gemini:` and `anthropic-llm-generate` jobs) until their steps land.
+- LLM handlers that are not registered yet. OpenAI chat, summary, translate, and caption transcription are on `genvora/openai`. Anthropic chat is on `genvora/anthropic`. Keep Gemini (`gemini.service.ts` and the `gemini:` jobs) until that step lands.
 - `translate-audio`, `text-concatenation`, `text-split`
 - Local FFmpeg tools: cut, mute, concat, extract-frame, extract-audio, change-audio-speed, change-video-speed
 - Remotion, Twelve Labs, Video Intelligence (`describe-video-scenes`, `plan-video-scenes`)

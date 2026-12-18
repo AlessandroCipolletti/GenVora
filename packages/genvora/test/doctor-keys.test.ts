@@ -96,26 +96,33 @@ test('doctor JSON reports missing keys and does not print them', async () => {
   assert.ok(report.checks.fal)
   assert.ok(report.checks.elevenLabs)
   assert.ok(report.checks.openai)
+  assert.ok(report.checks.anthropic)
   assert.equal(report.checks.fal.keyConfigured, false)
   assert.equal(report.checks.elevenLabs.keyConfigured, false)
   assert.equal(report.checks.openai.keyConfigured, false)
+  assert.equal(report.checks.anthropic.keyConfigured, false)
   assert.equal(report.ok, false)
   const printed = JSON.stringify(report)
   assert.equal(printed.includes(fal), false)
   assert.equal(printed.includes(eleven), false)
 
+  const anthropic = 'planted-anthropic-key-value'
   const withKeys = await runDoctor({
     GENVORA_DATABASE_URL: 'sqlite::memory:',
     FAL_KEY: fal,
     ELEVENLABS_API_KEY: eleven,
+    ANTHROPIC_API_KEY: anthropic,
     FAL_MOCK_MODE: 'true',
   })
   assert.ok(withKeys.checks.fal)
   assert.ok(withKeys.checks.elevenLabs)
+  assert.ok(withKeys.checks.anthropic)
   assert.equal(withKeys.checks.fal.keyConfigured, true)
   assert.equal(withKeys.checks.elevenLabs.keyConfigured, true)
+  assert.equal(withKeys.checks.anthropic.keyConfigured, true)
   assert.equal(JSON.stringify(withKeys).includes(fal), false)
   assert.equal(JSON.stringify(withKeys).includes(eleven), false)
+  assert.equal(JSON.stringify(withKeys).includes(anthropic), false)
 })
 
 test('a Fal submit without a key returns FAL_KEY_MISSING', async () => {
