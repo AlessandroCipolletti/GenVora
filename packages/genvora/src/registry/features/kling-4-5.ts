@@ -223,6 +223,7 @@ export function getKling45ModelLimitationItems(): ModelLimitationItem[] {
       },
     },
     { labelKey: 'modelLimitation.kling45.frames' },
+    { labelKey: 'modelLimitation.kling45.framePromptNames' },
     {
       labelKey: 'modelLimitation.kling45.imageLimits',
       labelParams: {

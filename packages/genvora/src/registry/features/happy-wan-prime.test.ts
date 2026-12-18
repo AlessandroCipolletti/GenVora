@@ -1,6 +1,8 @@
 import { expect, test } from '../expect.js'
 import { resolveFeatureFromRouter } from '../router.js'
+import { HAPPY_WAN_PRIME_EDIT_FEATURE } from './happy-wan-prime-edit.js'
 import { HAPPY_WAN_PRIME_EXTEND_FEATURE } from './happy-wan-prime-extend.js'
+import { getHappyWanPrimeReferenceMediaIssue } from './happy-wan-prime-reference-media.js'
 import {
   HAPPY_WAN_PRIME_DEFAULT_ASPECT_RATIO,
   HAPPY_WAN_PRIME_DEFAULT_DURATION,
@@ -90,4 +92,33 @@ test('happywan prime extend bills the new segment and the source clip', () => {
   expect(
     resolveFeatureFromRouter('extend-video', { model: 'happy-wan-prime-extend' })?.featureId,
   ).toBe('happy-wan-prime-extend')
+})
+
+test('happywan prime edit follows the source length and bills reference video', () => {
+  const input = HAPPY_WAN_PRIME_EDIT_FEATURE.generationInputSchema.parse({
+    prompt: 'Convert the scene to claymation',
+    videoAssetId: SOURCE,
+    resolution: '4k',
+    videoDurationSeconds: 5,
+    referenceVideoTotalDurationSeconds: 5,
+  })
+  expect(HAPPY_WAN_PRIME_EDIT_FEATURE.getFalModelId(input)).toBe('alibaba/happy-wan/prime/edit-video')
+  const payload = HAPPY_WAN_PRIME_EDIT_FEATURE.buildFalPayload(input)
+  expect(payload.duration).toBe(undefined)
+  expect(payload.aspect_ratio).toBe(undefined)
+  expect(HAPPY_WAN_PRIME_EDIT_FEATURE.costInDollars(input)).toBeCloseTo(5.65, 5)
+  expect(
+    HAPPY_WAN_PRIME_EDIT_FEATURE.costInDollars({
+      ...input,
+      hdr: true,
+      referenceVideoTotalDurationSeconds: 0,
+    }),
+  ).toBeCloseTo(4.5, 5)
+  expect(getHappyWanPrimeReferenceMediaIssue({ referenceVideos: [{ durationSeconds: 1.5 }] })).toBe(
+    'clip_too_short',
+  )
+  expect(getHappyWanPrimeReferenceMediaIssue({ referenceVideos: [{ frameRate: 20 }] })).toBe('fps_out_of_range')
+  expect(resolveFeatureFromRouter('video-generation', { model: 'happy-wan-prime-edit' })?.featureId).toBe(
+    'happy-wan-prime-edit',
+  )
 })

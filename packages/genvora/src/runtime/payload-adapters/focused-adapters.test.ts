@@ -381,6 +381,23 @@ test('happywan prime adapter maps an end frame and a prime extend source', () =>
   assert.deepEqual(extend.payload.reference_video_urls, ['https://cdn.example/extra.mp4'])
   assert.equal(extend.payload.videoDurationSeconds, undefined)
   assert.equal(adapter.canHandle(context('happy-wan-extend', 'alibaba/happy-wan/extend-video', {})), false)
+
+  const edit = adapter.adapt(
+    context('happy-wan-prime-edit', 'alibaba/happy-wan/prime/edit-video', {
+      prompt: 'Clay',
+      video_url: 'https://cdn.example/source.mp4',
+      image_urls: ['https://cdn.example/a.png'],
+      audio_urls: ['https://cdn.example/a.wav'],
+      duration: 5,
+      videoDurationSeconds: 5,
+    }),
+  )
+  assert.equal(edit.payload.video_url, 'https://cdn.example/source.mp4')
+  assert.deepEqual(edit.payload.reference_image_urls, ['https://cdn.example/a.png'])
+  assert.deepEqual(edit.payload.reference_audio_urls, ['https://cdn.example/a.wav'])
+  assert.equal(edit.payload.duration, undefined)
+  assert.equal(edit.payload.videoDurationSeconds, undefined)
+  assert.equal(edit.meta?.mode, 'edit-video')
 })
 
 test('kling 4.0 video edit adapter drops host asset ids', () => {

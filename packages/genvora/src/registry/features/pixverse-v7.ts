@@ -318,7 +318,8 @@ export const PIXVERSE_V7_FEATURE: GenerationFeatureConfig<
     const mode = pixverseV7Mode({
       firstFrameAssetId: input?.firstFrameAssetId ?? (context.firstFrameHandleConnected ? 'connected' : undefined),
       referenceImageAssetIds:
-        input?.referenceImageAssetIds ?? (context.referenceImagesHandleConnected ? ['connected'] : undefined),
+        input?.referenceImageAssetIds ??
+        (context.referenceImagesHandleConnected || context.hasReferenceImages ? ['connected'] : undefined),
       referenceVideoAssetIds: input?.referenceVideoAssetIds,
       referenceAudioAssetIds: input?.referenceAudioAssetIds,
     })

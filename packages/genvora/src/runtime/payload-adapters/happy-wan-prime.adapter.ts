@@ -17,6 +17,7 @@ export class HappyWanPrimeProviderPayloadAdapter implements ProviderPayloadAdapt
     return (
       context.feature.featureId === 'happy-wan-prime' ||
       context.feature.featureId === 'happy-wan-prime-extend' ||
+      context.feature.featureId === 'happy-wan-prime-edit' ||
       context.modelId.includes('happy-wan/prime/')
     )
   }
@@ -55,6 +56,23 @@ export class HappyWanPrimeProviderPayloadAdapter implements ProviderPayloadAdapt
     }
     if (payload.hdr === true) next.resolution = '4k'
     next.hdr = payload.hdr === true && next.resolution === '4k'
+
+    if (modelId.includes('edit-video') || context.feature.featureId === 'happy-wan-prime-edit') {
+      const images = stringUrls(image_urls)
+      const videos = stringUrls(video_urls)
+      const audios = stringUrls(audio_urls)
+      const { duration: _duration, ...withoutDuration } = next
+      return {
+        payload: {
+          ...withoutDuration,
+          ...(typeof video_url === 'string' ? { video_url } : {}),
+          ...(images.length > 0 ? { reference_image_urls: images } : {}),
+          ...(videos.length > 0 ? { reference_video_urls: videos } : {}),
+          ...(audios.length > 0 ? { reference_audio_urls: audios } : {}),
+        },
+        meta: { strategy: this.id, mode: 'edit-video' },
+      }
+    }
 
     if (modelId.includes('extend-video') || context.feature.featureId === 'happy-wan-prime-extend') {
       const referenceVideoUrls = stringUrls(video_urls)
