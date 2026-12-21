@@ -31,3 +31,5 @@ Contributors run `pnpm run verify` before claiming a release. That command is th
 - [Schemas](schemas/capabilities.schema.json) — [config](schemas/config.schema.json), [doctor](schemas/doctor.schema.json), [Fal webhook body](schemas/fal-webhook-body.schema.json)
 - [Example](examples/node-sqlite/README.md)
 - [Agents changing this repo](AGENTS.md)
+
+A host may notify people with NotiVora by calling `actorNotice` from `notivora/types` and `send` when a generation finishes. GenVora works without NotiVora.

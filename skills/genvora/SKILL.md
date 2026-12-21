@@ -25,6 +25,8 @@ Stop before inventing any of these. The same list is in [Stop conditions](refere
 - A model that is not in `genvora features list`.
 - A second ngrok process. Reuse the parent tunnel or set `WEBHOOK_BASE_URL`.
 
+A host may notify people with NotiVora by calling `actorNotice` from `notivora/types` and `send` when a generation finishes. GenVora works without NotiVora.
+
 ## Ports
 
 | Port | Host provides |
