@@ -2,6 +2,7 @@ import type { GenerationFeatureConfig } from '../../registry/types.js'
 import { Flux2ProProviderPayloadAdapter } from './flux-2-pro.adapter.js'
 import { FluxSchnellProviderPayloadAdapter } from './flux-schnell.adapter.js'
 import { GptImage25FlareProviderPayloadAdapter } from './gpt-image-2-5-flare.adapter.js'
+import { GptImage26ProviderPayloadAdapter } from './gpt-image-2-6.adapter.js'
 import { Flux31VideoProviderPayloadAdapter } from './flux-3-1-video.adapter.js'
 import { Flux3MaxProviderPayloadAdapter } from './flux-3-max.adapter.js'
 import { Flux31ImageProviderPayloadAdapter } from './flux-3-1-image.adapter.js'
@@ -51,6 +52,7 @@ const adapters: readonly ProviderPayloadAdapter[] = [
   new Flux2ProProviderPayloadAdapter(),
   new FluxSchnellProviderPayloadAdapter(),
   new GptImage25FlareProviderPayloadAdapter(),
+  new GptImage26ProviderPayloadAdapter(),
   new Flux31VideoProviderPayloadAdapter(),
   new Flux3MaxProviderPayloadAdapter(),
   new Flux31ImageProviderPayloadAdapter(),

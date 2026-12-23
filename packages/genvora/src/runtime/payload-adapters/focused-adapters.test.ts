@@ -7,6 +7,7 @@ import type { GenerationFeatureConfig } from '../../registry/types.js'
 import { Flux2ProProviderPayloadAdapter } from './flux-2-pro.adapter.js'
 import { FluxSchnellProviderPayloadAdapter } from './flux-schnell.adapter.js'
 import { GptImage25FlareProviderPayloadAdapter } from './gpt-image-2-5-flare.adapter.js'
+import { GptImage26ProviderPayloadAdapter } from './gpt-image-2-6.adapter.js'
 import { Flux31VideoProviderPayloadAdapter } from './flux-3-1-video.adapter.js'
 import { Flux3MaxProviderPayloadAdapter } from './flux-3-max.adapter.js'
 import { Flux31ImageProviderPayloadAdapter } from './flux-3-1-image.adapter.js'
@@ -768,6 +769,63 @@ test('gpt image 2.5 flare adapter keeps edit urls and drops host ids', () => {
   assert.equal(edit.payload.mask_url, 'https://cdn.example/mask.png')
   assert.equal(edit.payload.maskAssetId, undefined)
   assert.equal(adapter.canHandle(context('gpt-image-2', 'openai/gpt-image-2', {})), false)
+})
+
+test('gpt image 2.6 adapter keeps edit urls and drops host ids', () => {
+  const adapter = new GptImage26ProviderPayloadAdapter()
+  const text = adapter.adapt(
+    context('gpt-image-2-6', 'openai/gpt-image-2.6/flare/text-to-image', {
+      prompt: 'A bicycle',
+      image_urls: ['https://cdn.example/one.png'],
+      mask_url: 'https://cdn.example/mask.png',
+      markup_image_url: 'https://cdn.example/markup.png',
+      referenceImageAssetIds: ['asset'],
+      maskAssetId: 'mask',
+      markupAssetId: 'markup',
+      image_url: 'https://cdn.example/host.png',
+      variant: 'flare',
+      width: 1024,
+      height: 1024,
+      output_format: 'svg',
+      svg_model: 'gpt-5.5',
+    }),
+  )
+  assert.equal(text.payload.prompt, 'A bicycle')
+  assert.equal(text.payload.image_urls, undefined)
+  assert.equal(text.payload.mask_url, undefined)
+  assert.equal(text.payload.markup_image_url, undefined)
+  assert.equal(text.payload.image_url, undefined)
+  assert.equal(text.payload.referenceImageAssetIds, undefined)
+  assert.equal(text.payload.maskAssetId, undefined)
+  assert.equal(text.payload.markupAssetId, undefined)
+  assert.equal(text.payload.variant, undefined)
+  assert.equal(text.payload.width, undefined)
+  assert.equal(text.payload.svg_model, 'gpt-5.5')
+  assert.equal(text.meta?.mode, 'text-to-image')
+
+  const edit = adapter.adapt(
+    context('gpt-image-2-6', 'openai/gpt-image-2.6/sunburst/edit', {
+      prompt: 'Edit',
+      image_urls: ['https://cdn.example/one.png'],
+      mask_url: 'https://cdn.example/mask.png',
+      markup_image_url: 'https://cdn.example/markup.png',
+      maskAssetId: 'mask',
+      markupAssetId: 'markup',
+      output_format: 'png',
+      svg_model: 'gpt-5.5',
+      sync_mode: true,
+      enable_safety_checker: false,
+    }),
+  )
+  assert.deepEqual(edit.payload.image_urls, ['https://cdn.example/one.png'])
+  assert.equal(edit.payload.mask_url, 'https://cdn.example/mask.png')
+  assert.equal(edit.payload.markup_image_url, undefined)
+  assert.equal(edit.payload.maskAssetId, undefined)
+  assert.equal(edit.payload.markupAssetId, undefined)
+  assert.equal(edit.payload.svg_model, undefined)
+  assert.equal(edit.payload.sync_mode, undefined)
+  assert.equal(edit.payload.enable_safety_checker, true)
+  assert.equal(adapter.canHandle(context('gpt-image-2-5-flare', 'openai/gpt-image-2.5/flare/edit', {})), false)
 })
 
 test('sora 2 adapter maps the first reference url to image_url', () => {

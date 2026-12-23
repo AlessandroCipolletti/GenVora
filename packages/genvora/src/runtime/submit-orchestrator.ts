@@ -137,6 +137,18 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     }
   }
 
+  if (feature.featureId === 'gpt-image-2-6') {
+    try {
+      const mismatch = await gptImage26MarkupMismatch(input.media, subjectId, submissionInput)
+      if (mismatch) {
+        return fail(input, context, INPUT_INVALID, mismatch)
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
+      return fail(input, context, 'ENRICH_FAILED', message)
+    }
+  }
+
   if (feature.featureId === 'gpt-image-2-5-flare') {
     try {
       const sizes = await gptImage25FlareReferenceSizes(input.media, subjectId, submissionInput)
@@ -277,6 +289,20 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     }
     if (feature.featureId === 'flux-schnell' && modelId.endsWith('/redux') && typeof adapted.payload.image_url !== 'string') {
       return fail(input, context, 'SUBMIT_FAILED', 'FLUX.1 schnell Redux image URL is missing', refundOnFailure)
+    }
+    if (feature.featureId === 'gpt-image-2-6' && modelId.endsWith('/edit')) {
+      const images = Array.isArray(adapted.payload.image_urls)
+        ? adapted.payload.image_urls.filter((url) => typeof url === 'string' && url.length > 0)
+        : []
+      if (images.length === 0) {
+        return fail(input, context, 'SUBMIT_FAILED', 'GPT Image 2.6 edit image URL is missing', refundOnFailure)
+      }
+      if (stringField(submissionInput.maskAssetId) && typeof adapted.payload.mask_url !== 'string') {
+        return fail(input, context, 'SUBMIT_FAILED', 'GPT Image 2.6 mask URL is missing', refundOnFailure)
+      }
+      if (stringField(submissionInput.markupAssetId) && typeof adapted.payload.markup_image_url !== 'string') {
+        return fail(input, context, 'SUBMIT_FAILED', 'GPT Image 2.6 markup URL is missing', refundOnFailure)
+      }
     }
     if (feature.featureId === 'gpt-image-2-5-flare' && modelId.endsWith('/edit')) {
       const images = Array.isArray(adapted.payload.image_urls)
@@ -454,6 +480,14 @@ async function resolveFalMedia(args: {
     payload.mask_url = maskUrl
   }
 
+  const rawMarkupAssetId = stringField(payload.markupAssetId)
+  const markupAssetId = rawMarkupAssetId ? await convertImage(rawMarkupAssetId, restrictions.image) : undefined
+  if (markupAssetId) {
+    const markupUrl = await urlFor(markupAssetId)
+    payload = omit(payload, ['markupAssetId'])
+    payload.markup_image_url = markupUrl
+  }
+
   const providerAudio = stringField(payload.providerAudioStoragePath)
   const audioAssetId = stringField(payload.audioAssetId)
   if (providerAudio) {
@@ -591,6 +625,37 @@ function omit(record: Record<string, unknown>, keys: readonly string[]): Record<
   const next = { ...record }
   for (const key of keys) delete next[key]
   return next
+}
+
+async function gptImage26MarkupMismatch(
+  media: MediaPort,
+  subjectId: string,
+  input: Record<string, unknown>,
+): Promise<string | undefined> {
+  const markupAssetId = stringField(input.markupAssetId)
+  const firstReference = stringList(input.referenceImageAssetIds)[0]
+  if (!markupAssetId || !firstReference) return undefined
+  const [reference, markup] = await Promise.all([
+    media.probe({ subjectId, mediaId: firstReference }),
+    media.probe({ subjectId, mediaId: markupAssetId }),
+  ])
+  const referenceWidth = typeof reference.width === 'number' && Number.isFinite(reference.width) ? reference.width : undefined
+  const referenceHeight =
+    typeof reference.height === 'number' && Number.isFinite(reference.height) ? reference.height : undefined
+  const markupWidth = typeof markup.width === 'number' && Number.isFinite(markup.width) ? markup.width : undefined
+  const markupHeight = typeof markup.height === 'number' && Number.isFinite(markup.height) ? markup.height : undefined
+  if (
+    referenceWidth == null ||
+    referenceHeight == null ||
+    markupWidth == null ||
+    markupHeight == null
+  ) {
+    return undefined
+  }
+  if (referenceWidth !== markupWidth || referenceHeight !== markupHeight) {
+    return 'GPT Image 2.6 markup must match the first reference image dimensions'
+  }
+  return undefined
 }
 
 async function gptImage25FlareReferenceSizes(

@@ -19,6 +19,7 @@ const IMAGE_ID = '33333333-3333-4333-8333-333333333333'
 const AUDIO_ID = '44444444-4444-4444-8444-444444444444'
 const PDF_ID = '55555555-5555-4555-8555-555555555555'
 const MASK_ID = '66666666-6666-4666-8666-666666666666'
+const MARKUP_ID = '77777777-7777-4777-8777-777777777777'
 
 function databaseFile(): { url: string; file: string; cleanup: () => void } {
   const dir = mkdtempSync(path.join(tmpdir(), 'genvora-fal-'))
@@ -928,6 +929,172 @@ test('gpt image 2.5 flare mock submit resolves edit and mask urls', async () => 
     if (invalid.outcome !== 'failed') return
     assert.equal(invalid.code, 'INPUT_INVALID')
     assert.equal(ports.billing.debits.length, 5)
+  } finally {
+    await genvora.close()
+    db.cleanup()
+  }
+})
+
+test('gpt image 2.6 mock submit resolves edit, mask, and markup urls', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  ports.submissions.subjects.set('subject-26-text', {
+    featureId: 'gpt-image-2-6',
+    status: 'pending',
+    input: { prompt: PROMPT },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-26-sunburst', {
+    featureId: 'gpt-image-2-6',
+    status: 'pending',
+    input: { prompt: PROMPT, variant: 'sunburst' },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-26-gif', {
+    featureId: 'gpt-image-2-6',
+    status: 'pending',
+    input: { prompt: PROMPT, outputFormat: 'gif', frameCount: 4, frameDurationMs: 120 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-26-edit', {
+    featureId: 'gpt-image-2-6',
+    status: 'pending',
+    input: { prompt: PROMPT, referenceImageAssetIds: [IMAGE_ID], maskAssetId: MASK_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-26-markup', {
+    featureId: 'gpt-image-2-6',
+    status: 'pending',
+    input: { prompt: PROMPT, variant: 'sunburst', referenceImageAssetIds: [IMAGE_ID], markupAssetId: MARKUP_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-26-missing-url', {
+    featureId: 'gpt-image-2-6',
+    status: 'pending',
+    input: { prompt: PROMPT, referenceImageAssetIds: [IMAGE_ID] },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-26-missing-markup', {
+    featureId: 'gpt-image-2-6',
+    status: 'pending',
+    input: { prompt: PROMPT, referenceImageAssetIds: [IMAGE_ID], markupAssetId: MARKUP_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-26-missing-mask', {
+    featureId: 'gpt-image-2-6',
+    status: 'pending',
+    input: { prompt: PROMPT, referenceImageAssetIds: [IMAGE_ID], maskAssetId: MASK_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-26-markup-size', {
+    featureId: 'gpt-image-2-6',
+    status: 'pending',
+    input: { prompt: PROMPT, referenceImageAssetIds: [IMAGE_ID], markupAssetId: MARKUP_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-26-invalid', {
+    featureId: 'gpt-image-2-6',
+    status: 'pending',
+    input: { prompt: PROMPT, numImages: 11 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  try {
+    await genvora.migrate()
+    const text = await genvora.submissions.process('subject-26-text')
+    assert.equal(text.outcome, 'accepted')
+    const textSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(textSubmit?.modelId, 'openai/gpt-image-2.6/flare/text-to-image')
+    assert.equal(textSubmit?.payload.image_size, 'landscape_4_3')
+    assert.equal(textSubmit?.payload.quality, 'high')
+    assert.equal(textSubmit?.payload.reasoning_effort, 'high')
+    assert.equal(textSubmit?.payload.image_urls, undefined)
+    assert.equal(Array.isArray(textSubmit?.fixture.payload?.images), true)
+
+    const sunburst = await genvora.submissions.process('subject-26-sunburst')
+    assert.equal(sunburst.outcome, 'accepted')
+    assert.equal(genvora.fal.lastMockSubmission()?.modelId, 'openai/gpt-image-2.6/sunburst/text-to-image')
+
+    const gif = await genvora.submissions.process('subject-26-gif')
+    assert.equal(gif.outcome, 'accepted')
+    const gifSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(gifSubmit?.payload.output_format, 'gif')
+    assert.equal(gifSubmit?.payload.frame_count, 4)
+    assert.equal(gifSubmit?.payload.frame_duration_ms, 120)
+    assert.equal(gifSubmit?.payload.svg_model, undefined)
+
+    const edit = await genvora.submissions.process('subject-26-edit')
+    assert.equal(edit.outcome, 'accepted')
+    const editSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(editSubmit?.modelId, 'openai/gpt-image-2.6/flare/edit')
+    assert.deepEqual(editSubmit?.payload.image_urls, [
+      `https://genvora.test/media/${encodeURIComponent('subject-26-edit')}/${IMAGE_ID}?purpose=fal`,
+    ])
+    assert.equal(
+      editSubmit?.payload.mask_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-26-edit')}/${MASK_ID}?purpose=fal`,
+    )
+    assert.equal(editSubmit?.payload.referenceImageAssetIds, undefined)
+    assert.equal(editSubmit?.payload.maskAssetId, undefined)
+    assert.equal(editSubmit?.payload.image_size, 'auto')
+
+    const markup = await genvora.submissions.process('subject-26-markup')
+    assert.equal(markup.outcome, 'accepted')
+    const markupSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(markupSubmit?.modelId, 'openai/gpt-image-2.6/sunburst/edit')
+    assert.equal(
+      markupSubmit?.payload.markup_image_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-26-markup')}/${MARKUP_ID}?purpose=fal`,
+    )
+    assert.equal(markupSubmit?.payload.markupAssetId, undefined)
+    assert.equal(markupSubmit?.payload.mask_url, undefined)
+
+    ports.media.probe = (args) =>
+      args.mediaId === MARKUP_ID ? { width: 512, height: 512 } : { width: 1024, height: 1024 }
+    const mismatch = await genvora.submissions.process('subject-26-markup-size')
+    assert.equal(mismatch.outcome, 'failed')
+    if (mismatch.outcome !== 'failed') return
+    assert.equal(mismatch.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 5)
+
+    ports.media.probe = () => ({})
+    const resolveUrl = ports.media.resolveUrl.bind(ports.media)
+    ports.media.resolveUrl = (args) => (args.mediaId === MARKUP_ID ? '' : resolveUrl(args))
+    const missingMarkup = await genvora.submissions.process('subject-26-missing-markup')
+    assert.equal(missingMarkup.outcome, 'failed')
+    if (missingMarkup.outcome !== 'failed') return
+    assert.equal(missingMarkup.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 1)
+
+    ports.media.resolveUrl = (args) => (args.mediaId === MASK_ID ? '' : resolveUrl(args))
+    const missingMask = await genvora.submissions.process('subject-26-missing-mask')
+    assert.equal(missingMask.outcome, 'failed')
+    if (missingMask.outcome !== 'failed') return
+    assert.equal(missingMask.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 2)
+
+    ports.media.resolveUrl = () => ''
+    const missing = await genvora.submissions.process('subject-26-missing-url')
+    assert.equal(missing.outcome, 'failed')
+    if (missing.outcome !== 'failed') return
+    assert.equal(missing.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 3)
+
+    const invalid = await genvora.submissions.process('subject-26-invalid')
+    assert.equal(invalid.outcome, 'failed')
+    if (invalid.outcome !== 'failed') return
+    assert.equal(invalid.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 8)
   } finally {
     await genvora.close()
     db.cleanup()
