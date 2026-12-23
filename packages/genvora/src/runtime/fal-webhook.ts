@@ -27,6 +27,7 @@ type FalBody = {
   payload?: {
     images?: unknown
     image?: unknown
+    layers?: unknown
     video?: unknown
     output?: unknown
     description?: unknown
@@ -64,7 +65,7 @@ export function normalizeFalWebhook(value: unknown): NormalizedFalWebhook {
   const video = mediaUrl(payload.video)
   if (video) return { outcome: 'media', ...video }
   const images = Array.isArray(payload.images) ? payload.images[0] : undefined
-  const image = mediaUrl(images) ?? mediaUrl(payload.image)
+  const image = mediaUrl(images) ?? mediaUrl(payload.image) ?? firstLayerImage(payload.layers)
   if (image) return { outcome: 'media', ...image }
   const text = textValue(payload.output) ?? textValue(payload.description)
   if (text) return { outcome: 'text', text }
@@ -268,6 +269,16 @@ function mediaUrl(value: unknown): { url: string; contentType?: string } | undef
   if (!url) return undefined
   const contentType = textValue(record.content_type)
   return contentType ? { url, contentType } : { url }
+}
+
+function firstLayerImage(value: unknown): { url: string; contentType?: string } | undefined {
+  if (!Array.isArray(value)) return undefined
+  for (const layer of value) {
+    if (!layer || typeof layer !== 'object') continue
+    const image = mediaUrl((layer as { image?: unknown }).image)
+    if (image) return image
+  }
+  return undefined
 }
 
 function shortMessage(body: FalBody): string {

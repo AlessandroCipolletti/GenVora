@@ -309,6 +309,35 @@ test('health returns ok and no secrets', async () => {
   }
 })
 
+test('layerize payload stores the first layer image', async () => {
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ ports })
+  subject(ports, 'subject-layerize')
+  try {
+    await genvora.migrate()
+    const response = await postFal(genvora, 'subject-layerize', {
+      request_id: 'req-layerize',
+      status: 'OK',
+      payload: {
+        layers: [
+          { type: 'text', image: null },
+          { type: 'image', image: { url: IMAGE_URL, content_type: 'image/png' } },
+        ],
+        width: 1024,
+        height: 1024,
+        seed: 1,
+      },
+    })
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { ok: true })
+    assert.equal(ports.ingest.outputs.length, 1)
+    assert.equal(ports.ingest.outputs[0]?.url, IMAGE_URL)
+    assert.equal(ports.submissions.subjects.get('subject-layerize')?.status, 'succeeded')
+  } finally {
+    await genvora.close()
+  }
+})
+
 test('handler source has no filevora import and no asset-table SQL', () => {
   const httpDir = path.join(packageRoot, 'src/http')
   const files = readdirSync(httpDir).filter((name) => name.endsWith('.ts'))

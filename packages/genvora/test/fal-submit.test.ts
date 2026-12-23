@@ -1100,3 +1100,224 @@ test('gpt image 2.6 mock submit resolves edit, mask, and markup urls', async () 
     db.cleanup()
   }
 })
+
+test('ideogram 4.6 mock submit resolves edit, mask, and layerize urls', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  ports.submissions.subjects.set('subject-46-text', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: { prompt: PROMPT },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-46-edit', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: { prompt: PROMPT, imageAssetId: IMAGE_ID, referenceImageAssetIds: [IMAGE_ID], maskAssetId: MASK_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-46-layerize', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: { imageAssetId: IMAGE_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-46-mask-size', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: { prompt: PROMPT, imageAssetId: IMAGE_ID, maskAssetId: MASK_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-46-layerize-large', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: { imageAssetId: IMAGE_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-46-missing-mask', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: { prompt: PROMPT, imageAssetId: IMAGE_ID, maskAssetId: MASK_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-46-missing-url', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: { prompt: PROMPT, imageAssetId: IMAGE_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-46-invalid', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: { prompt: PROMPT, numImages: 9 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-46-4k', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: { prompt: PROMPT, imageAssetId: IMAGE_ID, quality: 'high' },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-46-verylow-4k', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: { prompt: PROMPT, imageAssetId: IMAGE_ID, quality: 'very_low' },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-46-box-outside', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: {
+      prompt: PROMPT,
+      imageAssetId: IMAGE_ID,
+      editPrecision: 'high',
+      contextXMin: 0,
+      contextYMin: 0,
+      contextXMax: 600,
+      contextYMax: 256,
+    },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-46-missing-ref', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: { prompt: PROMPT, imageAssetId: IMAGE_ID, referenceImageAssetIds: [MASK_ID] },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-46-missing-layerize', {
+    featureId: 'ideogram-4-6',
+    status: 'pending',
+    input: { imageAssetId: IMAGE_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  try {
+    await genvora.migrate()
+    const text = await genvora.submissions.process('subject-46-text')
+    assert.equal(text.outcome, 'accepted')
+    const textSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(textSubmit?.modelId, 'ideogram/v4.6')
+    assert.equal(textSubmit?.payload.image_size, 'auto')
+    assert.equal(textSubmit?.payload.quality, 'medium')
+    assert.equal(textSubmit?.payload.enable_prompt_expansion, true)
+    assert.equal(textSubmit?.payload.image_url, undefined)
+    assert.equal(Array.isArray(textSubmit?.fixture.payload?.images), true)
+    assert.equal(ports.billing.debits[0]?.credits, 6)
+
+    const edit = await genvora.submissions.process('subject-46-edit')
+    assert.equal(edit.outcome, 'accepted')
+    const editSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(editSubmit?.modelId, 'ideogram/v4.6/edit')
+    assert.equal(
+      editSubmit?.payload.image_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-46-edit')}/${IMAGE_ID}?purpose=fal`,
+    )
+    assert.deepEqual(editSubmit?.payload.reference_image_urls, [
+      `https://genvora.test/media/${encodeURIComponent('subject-46-edit')}/${IMAGE_ID}?purpose=fal`,
+    ])
+    assert.equal(
+      editSubmit?.payload.mask_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-46-edit')}/${MASK_ID}?purpose=fal`,
+    )
+    assert.equal(editSubmit?.payload.image_urls, undefined)
+    assert.equal(editSubmit?.payload.imageAssetId, undefined)
+    assert.equal(editSubmit?.payload.maskAssetId, undefined)
+    assert.equal(editSubmit?.payload.image_size, 'auto')
+
+    const layerize = await genvora.submissions.process('subject-46-layerize')
+    assert.equal(layerize.outcome, 'accepted')
+    const layerizeSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(layerizeSubmit?.modelId, 'ideogram/v4.6/layerize')
+    assert.equal(
+      layerizeSubmit?.payload.image_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-46-layerize')}/${IMAGE_ID}?purpose=fal`,
+    )
+    assert.equal(layerizeSubmit?.payload.resolution, 'auto')
+    assert.equal(layerizeSubmit?.payload.editable_text, false)
+    assert.equal(Array.isArray(layerizeSubmit?.fixture.payload?.layers), true)
+    assert.equal(ports.billing.debits[2]?.credits, 94)
+
+    ports.media.probe = () => ({ width: 4096, height: 2048 })
+    const fourK = await genvora.submissions.process('subject-46-4k')
+    assert.equal(fourK.outcome, 'accepted')
+    assert.equal(ports.billing.debits[3]?.credits, 60)
+
+    const veryLow = await genvora.submissions.process('subject-46-verylow-4k')
+    assert.equal(veryLow.outcome, 'failed')
+    if (veryLow.outcome !== 'failed') return
+    assert.equal(veryLow.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 4)
+
+    ports.media.probe = () => ({ width: 512, height: 512 })
+    const outside = await genvora.submissions.process('subject-46-box-outside')
+    assert.equal(outside.outcome, 'failed')
+    if (outside.outcome !== 'failed') return
+    assert.equal(outside.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 4)
+
+    ports.media.probe = (args) =>
+      args.mediaId === MASK_ID ? { width: 512, height: 512 } : { width: 1024, height: 1024 }
+    const mismatch = await genvora.submissions.process('subject-46-mask-size')
+    assert.equal(mismatch.outcome, 'failed')
+    if (mismatch.outcome !== 'failed') return
+    assert.equal(mismatch.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 4)
+
+    ports.media.probe = () => ({ fileSizeBytes: 50 * 1024 * 1024 + 1 })
+    const oversized = await genvora.submissions.process('subject-46-layerize-large')
+    assert.equal(oversized.outcome, 'failed')
+    if (oversized.outcome !== 'failed') return
+    assert.equal(oversized.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 4)
+
+    ports.media.probe = () => ({})
+    const resolveUrl = ports.media.resolveUrl.bind(ports.media)
+    ports.media.resolveUrl = (args) => (args.mediaId === MASK_ID ? '' : resolveUrl(args))
+    const missingMask = await genvora.submissions.process('subject-46-missing-mask')
+    assert.equal(missingMask.outcome, 'failed')
+    if (missingMask.outcome !== 'failed') return
+    assert.equal(missingMask.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 1)
+
+    const missingRef = await genvora.submissions.process('subject-46-missing-ref')
+    assert.equal(missingRef.outcome, 'failed')
+    if (missingRef.outcome !== 'failed') return
+    assert.equal(missingRef.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 2)
+
+    ports.media.resolveUrl = () => ''
+    const missing = await genvora.submissions.process('subject-46-missing-url')
+    assert.equal(missing.outcome, 'failed')
+    if (missing.outcome !== 'failed') return
+    assert.equal(missing.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 3)
+
+    const missingLayerize = await genvora.submissions.process('subject-46-missing-layerize')
+    assert.equal(missingLayerize.outcome, 'failed')
+    if (missingLayerize.outcome !== 'failed') return
+    assert.equal(missingLayerize.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 4)
+
+    const invalid = await genvora.submissions.process('subject-46-invalid')
+    assert.equal(invalid.outcome, 'failed')
+    if (invalid.outcome !== 'failed') return
+    assert.equal(invalid.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 8)
+  } finally {
+    await genvora.close()
+    db.cleanup()
+  }
+})

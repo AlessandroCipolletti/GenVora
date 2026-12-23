@@ -16,6 +16,7 @@ import { GrokImagineVideo15ProviderPayloadAdapter } from './grok-imagine-video-1
 import { GrokVideoProviderPayloadAdapter } from './grok-video.adapter.js'
 import { HappyHorseProviderPayloadAdapter } from './happy-horse.adapter.js'
 import { IdeogramV3ProviderPayloadAdapter } from './ideogram-v3.adapter.js'
+import { Ideogram46ProviderPayloadAdapter } from './ideogram-4-6.adapter.js'
 import { Kling26ProviderPayloadAdapter } from './kling-2-6.adapter.js'
 import { Kling30ProviderPayloadAdapter } from './kling-3-0.adapter.js'
 import { Kling3ProTurboProviderPayloadAdapter } from './kling-3-pro-turbo.adapter.js'
@@ -156,6 +157,104 @@ test('ideogram v3 adapter sends one image and a rendering speed', () => {
   assert.equal(result.payload.rendering_speed, 'QUALITY')
   assert.equal(result.payload.aspectRatio, undefined)
   assert.ok(result.payload.image_size)
+})
+
+test('ideogram 4.6 adapter keeps edit urls and drops host ids', () => {
+  const adapter = new Ideogram46ProviderPayloadAdapter()
+  const text = adapter.adapt(
+    context('ideogram-4-6', 'ideogram/v4.6', {
+      prompt: 'A bicycle',
+      image_url: 'https://cdn.example/host.png',
+      image_urls: ['https://cdn.example/one.png'],
+      mask_url: 'https://cdn.example/mask.png',
+      imageAssetId: 'asset',
+      width: 1024,
+      height: 1024,
+      enable_prompt_expansion: true,
+      quality: 'high',
+      seed: 7,
+      background: 'opaque',
+      sync_mode: true,
+      enable_safety_checker: false,
+    }),
+  )
+  assert.equal(text.payload.prompt, 'A bicycle')
+  assert.equal(text.payload.image_url, undefined)
+  assert.equal(text.payload.image_urls, undefined)
+  assert.equal(text.payload.mask_url, undefined)
+  assert.equal(text.payload.imageAssetId, undefined)
+  assert.equal(text.payload.width, undefined)
+  assert.equal(text.payload.quality, 'high')
+  assert.equal(text.payload.seed, 7)
+  assert.equal(text.payload.background, 'opaque')
+  assert.equal(text.payload.sync_mode, undefined)
+  assert.equal(text.payload.enable_safety_checker, true)
+  assert.equal(text.meta?.mode, 'text-to-image')
+
+  const edit = adapter.adapt(
+    context('ideogram-4-6', 'ideogram/v4.6/edit', {
+      prompt: 'Edit',
+      image_url: 'https://cdn.example/source.png',
+      image_urls: [
+        'https://cdn.example/one.png',
+        'https://cdn.example/two.png',
+        'https://cdn.example/three.png',
+        'https://cdn.example/four.png',
+        'https://cdn.example/five.png',
+      ],
+      mask_url: 'https://cdn.example/mask.png',
+      maskAssetId: 'mask',
+      sourceImageWidth: 1024,
+      quality: 'high',
+      background: 'transparent',
+      seed: 42,
+      sync_mode: true,
+      enable_safety_checker: false,
+    }),
+  )
+  assert.equal(edit.payload.image_url, 'https://cdn.example/source.png')
+  assert.deepEqual(edit.payload.reference_image_urls, [
+    'https://cdn.example/one.png',
+    'https://cdn.example/two.png',
+    'https://cdn.example/three.png',
+  ])
+  assert.equal(edit.payload.mask_url, 'https://cdn.example/mask.png')
+  assert.equal(edit.payload.image_urls, undefined)
+  assert.equal(edit.payload.maskAssetId, undefined)
+  assert.equal(edit.payload.sourceImageWidth, undefined)
+  assert.equal(edit.payload.quality, 'high')
+  assert.equal(edit.payload.background, 'transparent')
+  assert.equal(edit.payload.seed, 42)
+  assert.equal(edit.payload.sync_mode, undefined)
+  assert.equal(edit.payload.enable_safety_checker, true)
+  assert.equal(edit.meta?.mode, 'edit')
+
+  const layerize = adapter.adapt(
+    context('ideogram-4-6', 'ideogram/v4.6/layerize', {
+      image_url: 'https://cdn.example/source.png',
+      prompt: 'separate the mug',
+      resolution: '2K',
+      editable_text: true,
+      image_size: 'auto',
+      quality: 'medium',
+    }),
+  )
+  assert.equal(layerize.payload.image_url, 'https://cdn.example/source.png')
+  assert.equal(layerize.payload.prompt, 'separate the mug')
+  assert.equal(layerize.payload.resolution, '2K')
+  assert.equal(layerize.payload.editable_text, true)
+  assert.equal(layerize.payload.image_size, undefined)
+  assert.equal(layerize.payload.quality, undefined)
+  assert.equal(layerize.payload.enable_safety_checker, true)
+  const emptyLayerize = adapter.adapt(
+    context('ideogram-4-6', 'ideogram/v4.6/layerize', {
+      image_url: 'https://cdn.example/source.png',
+      prompt: '   ',
+      resolution: 'auto',
+    }),
+  )
+  assert.equal(emptyLayerize.payload.prompt, undefined)
+  assert.equal(adapter.canHandle(context('ideogram-v3', 'fal-ai/ideogram/v3', {})), false)
 })
 
 test('kling 2.6 adapter maps the start frame', () => {

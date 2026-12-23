@@ -18,6 +18,7 @@ import { RECRAFT_V41_PRO_FEATURE } from './features/recraft-v41-pro.js'
 import { FLUX_2_PRO_FEATURE } from './features/flux-2-pro.js'
 import { FLUX_SCHNELL_FEATURE } from './features/flux-schnell.js'
 import { IDEOGRAM_V3_FEATURE } from './features/ideogram-v3.js'
+import { IDEOGRAM_46_FEATURE } from './features/ideogram-4-6.js'
 import { QWEN_IMAGE_2_FEATURE } from './features/qwen-image-2.js'
 import { VEO_3_1_FEATURE } from './features/veo-3-1.js'
 import { KLING_2_6_FEATURE } from './features/kling-2-6.js'
@@ -136,6 +137,7 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'flux-2-pro': FLUX_2_PRO_FEATURE as unknown as GenerationFeatureConfig,
   'flux-schnell': FLUX_SCHNELL_FEATURE as unknown as GenerationFeatureConfig,
   'ideogram-v3': IDEOGRAM_V3_FEATURE as unknown as GenerationFeatureConfig,
+  'ideogram-4-6': IDEOGRAM_46_FEATURE as unknown as GenerationFeatureConfig,
   'qwen-image-2': QWEN_IMAGE_2_FEATURE as unknown as GenerationFeatureConfig,
   'veo-3-1': VEO_3_1_FEATURE as unknown as GenerationFeatureConfig,
   'kling-2-6': KLING_2_6_FEATURE as unknown as GenerationFeatureConfig,

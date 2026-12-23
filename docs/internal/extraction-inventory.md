@@ -7,7 +7,7 @@ Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed
 - registry-move: 100
 - registry-stay: 13
 - registry-move-later: 0
-- registry-native: 20
+- registry-native: 21
 
 ## How a feature is classified
 
@@ -81,6 +81,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `flux-schnell` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/flux-schnell.ts` | `packages/genvora/src/registry/features/flux-schnell.test.ts` | Authored in GenVora. Fal text-to-image and Redux (`fal-ai/flux/schnell`, `fal-ai/flux/schnell/redux`). Aliases `fal-ai/flux-1/schnell` and `fal-ai/flux-1/schnell/redux` share those schemas. |
 | `gpt-image-2-5-flare` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/gpt-image-2-5-flare.ts` | `packages/genvora/src/registry/features/gpt-image-2-5-flare.test.ts` | Authored in GenVora. Fal text-to-image and edit (`openai/gpt-image-2.5/flare/text-to-image`, `openai/gpt-image-2.5/flare/edit`). Edit takes up to 16 images and an optional mask. |
 | `gpt-image-2-6` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/gpt-image-2-6.ts` | `packages/genvora/src/registry/features/gpt-image-2-6.test.ts` | Authored in GenVora. Fal Flare and Sunburst text-to-image and edit. Edit takes up to 16 images and an optional mask or markup image. |
+| `ideogram-4-6` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/ideogram-4-6.ts` | `packages/genvora/src/registry/features/ideogram-4-6.test.ts` | Authored in GenVora. Fal text-to-image, edit, and layerize (`ideogram/v4.6`, `ideogram/v4.6/edit`, `ideogram/v4.6/layerize`). Edit takes a source image, up to 4 references or 3 with a mask. |
 | `muse-image-2` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/muse-image-2.ts` | `packages/genvora/src/registry/features/muse-image-2.test.ts` | Authored in GenVora. Generate or edit with up to 10 reference images and exact output sizes. Each generated image is $0.01. |
 | `recast-pro` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/recast-pro.ts` | `packages/genvora/src/registry/features/recast.test.ts` | Authored in GenVora. Replaces one or two people from up to 10 photos. Source video is 5 to 45 seconds. |
 | `h3-max-recast` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/h3-max-recast.ts` | `packages/genvora/src/registry/features/recast.test.ts` | Authored in GenVora. Replaces people from up to 4 photos. Bills output seconds plus input-video tokens. |

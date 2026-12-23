@@ -26,6 +26,15 @@ export type FalWebhookPayload = {
   payload: {
     images?: Array<{ url: string; content_type?: string; file_name?: string; width?: number; height?: number }>
     image?: { url: string; content_type?: string }
+    layers?: Array<{
+      type?: string
+      image?: { url: string; content_type?: string; file_name?: string } | null
+      box?: { x: number; y: number; width: number; height: number }
+      rotation?: number
+    }>
+    width?: number
+    height?: number
+    seed?: number
     video?:
       | { url: string; content_type?: string; file_name?: string }
       | Array<{ url: string; content_type?: string; file_name?: string }>
@@ -133,6 +142,30 @@ function mockFixture(modelId: string, requestId: string): FalWebhookPayload {
           file_name: webm ? 'mock-generated.webm' : 'mock-generated.mp4',
         },
         description: 'Mock generation',
+      },
+    }
+  }
+  if (modelId.includes('layerize')) {
+    return {
+      request_id: requestId,
+      gateway_request_id: requestId,
+      status: 'OK',
+      payload: {
+        layers: [
+          {
+            type: 'image',
+            image: {
+              url: `https://genvora.test/mock/${requestId}.png`,
+              content_type: 'image/png',
+              file_name: 'mock-layer.png',
+            },
+            box: { x: 0, y: 0, width: 1024, height: 1024 },
+            rotation: 0,
+          },
+        ],
+        width: 1024,
+        height: 1024,
+        seed: 1,
       },
     }
   }

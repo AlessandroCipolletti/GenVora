@@ -7,6 +7,8 @@ export const PROVIDER_FIT_APPLIED_KEY = 'providerFitApplied'
 export const SPLIT_CHUNK_MEDIA_IDS_KEY = 'splitChunkMediaIds'
 export const CHUNK_AUDIO_MEDIA_IDS_KEY = 'chunkAudioMediaIds'
 export const REFERENCE_IMAGE_SIZES_KEY = 'referenceImageSizes'
+export const SOURCE_IMAGE_WIDTH_KEY = 'sourceImageWidth'
+export const SOURCE_IMAGE_HEIGHT_KEY = 'sourceImageHeight'
 
 const INTERNAL_INPUT_KEYS = [
   PROVIDER_VIDEO_STORAGE_PATH_KEY,
@@ -17,6 +19,8 @@ const INTERNAL_INPUT_KEYS = [
   SPLIT_CHUNK_MEDIA_IDS_KEY,
   CHUNK_AUDIO_MEDIA_IDS_KEY,
   REFERENCE_IMAGE_SIZES_KEY,
+  SOURCE_IMAGE_WIDTH_KEY,
+  SOURCE_IMAGE_HEIGHT_KEY,
 ] as const
 
 export function asRecord(value: unknown): Record<string, unknown> {

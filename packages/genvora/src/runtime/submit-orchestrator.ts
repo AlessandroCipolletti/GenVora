@@ -1,5 +1,10 @@
 import type { GenVoraJob } from '../queue/jobs.js'
 import { GENVORA_JOB } from '../queue/jobs.js'
+import {
+  IDEOGRAM_46_LAYERIZE_MAX_FILE_BYTES,
+  IDEOGRAM_46_TWO_K_PIXELS,
+} from '../registry/features/ideogram-4-6-fal-limits.js'
+import { ideogram46Mode, ideogram46OutputPixels } from '../registry/features/ideogram-4-6.js'
 import { NANO_BANANA_21_CONTEXT_MAX_FILE_BYTES } from '../registry/features/nano-banana-2-1-fal-limits.js'
 import { resolveFeatureInputRestrictions } from '../registry/resolveInputRestrictions.js'
 import type { GenerationFeatureConfig, ImageInputRestrictions } from '../registry/types.js'
@@ -9,7 +14,14 @@ import { chargeSubmission, refundRecordedDebit, type DebitLookup } from './billi
 import { adaptProviderPayload } from './payload-adapters/registry.js'
 import { decidePrep, type PrepKind } from './prep/decide.js'
 import { PREP_FAILED, isPrepFailed } from './prep/fail.js'
-import { mergeStoredInput, REFERENCE_IMAGE_SIZES_KEY, stringField, stringList } from './prep/input.js'
+import {
+  mergeStoredInput,
+  REFERENCE_IMAGE_SIZES_KEY,
+  SOURCE_IMAGE_HEIGHT_KEY,
+  SOURCE_IMAGE_WIDTH_KEY,
+  stringField,
+  stringList,
+} from './prep/input.js'
 import { resolveProviderImageId } from './reference-images/local-reference-image.js'
 import { falWebhookUrl, redactSecrets, WebhookUrlMissingError } from './webhooks.js'
 import { enrichElevenLabsBillingInput } from './jobs/enrich-input.js'
@@ -174,6 +186,26 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     }
   }
 
+  if (feature.featureId === 'ideogram-4-6') {
+    try {
+      const probed = await ideogram46Probe(input.media, subjectId, submissionInput)
+      if (probed.issue) {
+        return fail(input, context, INPUT_INVALID, probed.issue)
+      }
+      if (probed.width != null && probed.height != null) {
+        submissionInput = {
+          ...submissionInput,
+          [SOURCE_IMAGE_WIDTH_KEY]: probed.width,
+          [SOURCE_IMAGE_HEIGHT_KEY]: probed.height,
+        }
+        await input.submissions.replaceInput(subjectId, submissionInput)
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
+      return fail(input, context, 'ENRICH_FAILED', message)
+    }
+  }
+
   if (feature.featureId === 'translate-audio' || feature.featureId === 'pixverse-vibemv') {
     const checked = feature.generationInputSchema.safeParse(submissionInput)
     const duration = submissionInput.audioDurationSeconds
@@ -302,6 +334,21 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
       }
       if (stringField(submissionInput.markupAssetId) && typeof adapted.payload.markup_image_url !== 'string') {
         return fail(input, context, 'SUBMIT_FAILED', 'GPT Image 2.6 markup URL is missing', refundOnFailure)
+      }
+    }
+    if (feature.featureId === 'ideogram-4-6' && (modelId.endsWith('/edit') || modelId.endsWith('/layerize'))) {
+      if (typeof adapted.payload.image_url !== 'string') {
+        return fail(input, context, 'SUBMIT_FAILED', 'Ideogram 4.6 source image URL is missing', refundOnFailure)
+      }
+      if (stringField(submissionInput.maskAssetId) && typeof adapted.payload.mask_url !== 'string') {
+        return fail(input, context, 'SUBMIT_FAILED', 'Ideogram 4.6 mask URL is missing', refundOnFailure)
+      }
+      const requestedRefs = stringList(submissionInput.referenceImageAssetIds)
+      const resolvedRefs = Array.isArray(adapted.payload.reference_image_urls)
+        ? adapted.payload.reference_image_urls.filter((url) => typeof url === 'string' && url.length > 0)
+        : []
+      if (requestedRefs.length > 0 && resolvedRefs.length < requestedRefs.length) {
+        return fail(input, context, 'SUBMIT_FAILED', 'Ideogram 4.6 reference image URL is missing', refundOnFailure)
       }
     }
     if (feature.featureId === 'gpt-image-2-5-flare' && modelId.endsWith('/edit')) {
@@ -685,6 +732,77 @@ function hasNanoBanana21EditContext(payload: Record<string, unknown>): boolean {
     ? payload.image_urls.filter((url) => typeof url === 'string' && url.length > 0)
     : []
   return images.length > 0 || Boolean(stringField(payload.video_url)) || Boolean(stringField(payload.pdf_url))
+}
+
+function finitePositive(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
+}
+
+function integerField(value: unknown): number | undefined {
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return value
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  if (!/^-?\d+$/.test(trimmed)) return undefined
+  const parsed = Number(trimmed)
+  return Number.isSafeInteger(parsed) ? parsed : undefined
+}
+
+async function ideogram46Probe(
+  media: MediaPort,
+  subjectId: string,
+  input: Record<string, unknown>,
+): Promise<{ issue?: string; width?: number; height?: number }> {
+  const imageAssetId = stringField(input.imageAssetId)
+  if (!imageAssetId) return {}
+  const source = await media.probe({ subjectId, mediaId: imageAssetId })
+  const width = finitePositive(source.width)
+  const height = finitePositive(source.height)
+  const mode = ideogram46Mode({
+    mode: input.mode,
+    imageAssetId,
+    prompt: typeof input.prompt === 'string' ? input.prompt : undefined,
+  })
+  if (mode === 'layerize') {
+    const size = source.fileSizeBytes
+    if (typeof size === 'number' && Number.isFinite(size) && size > IDEOGRAM_46_LAYERIZE_MAX_FILE_BYTES) {
+      return { issue: 'Ideogram 4.6 layerize image is larger than 50 MB' }
+    }
+  }
+  const maskAssetId = stringField(input.maskAssetId)
+  if (maskAssetId && width != null && height != null) {
+    const mask = await media.probe({ subjectId, mediaId: maskAssetId })
+    const maskWidth = finitePositive(mask.width)
+    const maskHeight = finitePositive(mask.height)
+    if (maskWidth != null && maskHeight != null && (maskWidth !== width || maskHeight !== height)) {
+      return { issue: 'Ideogram 4.6 mask must match the source image dimensions' }
+    }
+  }
+  const xMin = integerField(input.contextXMin)
+  const yMin = integerField(input.contextYMin)
+  const xMax = integerField(input.contextXMax)
+  const yMax = integerField(input.contextYMax)
+  if (
+    width != null &&
+    height != null &&
+    xMin != null &&
+    yMin != null &&
+    xMax != null &&
+    yMax != null &&
+    (xMin < 0 || yMin < 0 || xMax > width || yMax > height)
+  ) {
+    return { issue: 'Ideogram 4.6 context window box must lie inside the source image' }
+  }
+  if (mode === 'edit' && input.quality === 'very_low') {
+    const pixels = ideogram46OutputPixels(input as never, {
+      ...input,
+      ...(width != null ? { sourceImageWidth: width } : {}),
+      ...(height != null ? { sourceImageHeight: height } : {}),
+    })
+    if (typeof pixels === 'number' && pixels > IDEOGRAM_46_TWO_K_PIXELS) {
+      return { issue: 'Ideogram 4.6 very_low quality rejects a size larger than 2048×2048 in area' }
+    }
+  }
+  return { width, height }
 }
 
 async function nanoBanana21ContextTooLarge(
