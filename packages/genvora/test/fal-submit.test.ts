@@ -1321,3 +1321,194 @@ test('ideogram 4.6 mock submit resolves edit, mask, and layerize urls', async ()
     db.cleanup()
   }
 })
+
+test('ltx 2.5 audio-to-video mock submit resolves audio and first-frame urls', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  ports.submissions.subjects.set('subject-ltx-pro', {
+    featureId: 'ltx-2-5-audio-to-video',
+    status: 'pending',
+    input: {
+      audioAssetId: AUDIO_ID,
+      imageAssetId: IMAGE_ID,
+      prompt: PROMPT,
+      audioDurationSeconds: 10,
+    },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-ltx-fast', {
+    featureId: 'ltx-2-5-audio-to-video',
+    status: 'pending',
+    input: {
+      audioAssetId: AUDIO_ID,
+      prompt: PROMPT,
+      variant: 'fast',
+      audioDurationSeconds: 10,
+    },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-ltx-short', {
+    featureId: 'ltx-2-5-audio-to-video',
+    status: 'pending',
+    input: { audioAssetId: AUDIO_ID, prompt: PROMPT, audioDurationSeconds: 1.5 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-ltx-pro-long', {
+    featureId: 'ltx-2-5-audio-to-video',
+    status: 'pending',
+    input: { audioAssetId: AUDIO_ID, prompt: PROMPT, audioDurationSeconds: 12 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-ltx-probe', {
+    featureId: 'ltx-2-5-audio-to-video',
+    status: 'pending',
+    input: { audioAssetId: AUDIO_ID, prompt: PROMPT, audioDurationSeconds: 10 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-ltx-fast-long', {
+    featureId: 'ltx-2-5-audio-to-video',
+    status: 'pending',
+    input: { audioAssetId: AUDIO_ID, prompt: PROMPT, variant: 'fast', audioDurationSeconds: 12 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-ltx-probe-pro-long', {
+    featureId: 'ltx-2-5-audio-to-video',
+    status: 'pending',
+    input: { audioAssetId: AUDIO_ID, prompt: PROMPT, audioDurationSeconds: 8 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-ltx-audio-only', {
+    featureId: 'ltx-2-5-audio-to-video',
+    status: 'pending',
+    input: { audioAssetId: AUDIO_ID, audioDurationSeconds: 8 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-ltx-unknown', {
+    featureId: 'ltx-2-5-audio-to-video',
+    status: 'pending',
+    input: { audioAssetId: AUDIO_ID, prompt: PROMPT },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-ltx-missing-audio', {
+    featureId: 'ltx-2-5-audio-to-video',
+    status: 'pending',
+    input: { audioAssetId: AUDIO_ID, prompt: PROMPT, audioDurationSeconds: 8 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-ltx-missing-image', {
+    featureId: 'ltx-2-5-audio-to-video',
+    status: 'pending',
+    input: {
+      audioAssetId: AUDIO_ID,
+      imageAssetId: IMAGE_ID,
+      audioDurationSeconds: 8,
+    },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  try {
+    await genvora.migrate()
+    const pro = await genvora.submissions.process('subject-ltx-pro')
+    assert.equal(pro.outcome, 'accepted')
+    const proSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(proSubmit?.modelId, 'lightricks/ltx-2.5/audio-to-video/pro')
+    assert.equal(
+      proSubmit?.payload.audio_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-ltx-pro')}/${AUDIO_ID}?purpose=fal`,
+    )
+    assert.equal(
+      proSubmit?.payload.image_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-ltx-pro')}/${IMAGE_ID}?purpose=fal`,
+    )
+    assert.equal(proSubmit?.payload.prompt, PROMPT)
+    assert.equal(proSubmit?.payload.aspect_ratio, 'auto')
+    assert.equal(proSubmit?.payload.audioAssetId, undefined)
+    assert.equal(proSubmit?.payload.audioDurationSeconds, undefined)
+    assert.equal(proSubmit?.payload.variant, undefined)
+    assert.equal(proSubmit?.payload.enable_safety_checker, true)
+    const fixtureVideo = proSubmit?.fixture.payload?.video
+    assert.equal(Array.isArray(fixtureVideo), false)
+    assert.equal(
+      fixtureVideo && !Array.isArray(fixtureVideo) ? fixtureVideo.url.startsWith('https://genvora.test/mock/') : false,
+      true,
+    )
+    assert.equal(ports.billing.debits[0]?.credits, 170)
+
+    const fast = await genvora.submissions.process('subject-ltx-fast')
+    assert.equal(fast.outcome, 'accepted')
+    assert.equal(genvora.fal.lastMockSubmission()?.modelId, 'lightricks/ltx-2.5/audio-to-video/fast')
+    assert.equal(ports.billing.debits[1]?.credits, 130)
+
+    const fastLong = await genvora.submissions.process('subject-ltx-fast-long')
+    assert.equal(fastLong.outcome, 'accepted')
+    assert.equal(genvora.fal.lastMockSubmission()?.modelId, 'lightricks/ltx-2.5/audio-to-video/fast')
+    assert.equal(ports.billing.debits[2]?.credits, 156)
+
+    const audioOnly = await genvora.submissions.process('subject-ltx-audio-only')
+    assert.equal(audioOnly.outcome, 'accepted')
+    assert.equal(genvora.fal.lastMockSubmission()?.payload.prompt, undefined)
+    assert.equal(genvora.fal.lastMockSubmission()?.payload.image_url, undefined)
+    assert.equal(ports.billing.debits[3]?.credits, 136)
+
+    const short = await genvora.submissions.process('subject-ltx-short')
+    assert.equal(short.outcome, 'failed')
+    if (short.outcome !== 'failed') return
+    assert.equal(short.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 4)
+
+    const proLong = await genvora.submissions.process('subject-ltx-pro-long')
+    assert.equal(proLong.outcome, 'failed')
+    if (proLong.outcome !== 'failed') return
+    assert.equal(proLong.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 4)
+
+    ports.media.probe = () => ({ durationSeconds: 8 })
+    const probed = await genvora.submissions.process('subject-ltx-probe')
+    assert.equal(probed.outcome, 'accepted')
+    assert.equal(ports.billing.debits[4]?.credits, 136)
+    assert.equal(genvora.fal.lastMockSubmission()?.payload.audioDurationSeconds, undefined)
+
+    ports.media.probe = () => ({ durationSeconds: 12 })
+    const probedProLong = await genvora.submissions.process('subject-ltx-probe-pro-long')
+    assert.equal(probedProLong.outcome, 'failed')
+    if (probedProLong.outcome !== 'failed') return
+    assert.equal(probedProLong.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 5)
+
+    ports.media.probe = () => ({})
+    const unknown = await genvora.submissions.process('subject-ltx-unknown')
+    assert.equal(unknown.outcome, 'failed')
+    if (unknown.outcome !== 'failed') return
+    assert.equal(unknown.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 5)
+
+    const resolveUrl = ports.media.resolveUrl.bind(ports.media)
+    ports.media.resolveUrl = (args) => (args.mediaId === AUDIO_ID ? '' : resolveUrl(args))
+    const missingAudio = await genvora.submissions.process('subject-ltx-missing-audio')
+    assert.equal(missingAudio.outcome, 'failed')
+    if (missingAudio.outcome !== 'failed') return
+    assert.equal(missingAudio.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 1)
+
+    ports.media.resolveUrl = (args) => (args.mediaId === IMAGE_ID ? '' : resolveUrl(args))
+    const missingImage = await genvora.submissions.process('subject-ltx-missing-image')
+    assert.equal(missingImage.outcome, 'failed')
+    if (missingImage.outcome !== 'failed') return
+    assert.equal(missingImage.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 2)
+  } finally {
+    await genvora.close()
+    db.cleanup()
+  }
+})

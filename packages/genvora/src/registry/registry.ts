@@ -35,6 +35,7 @@ import { KLING_45_FEATURE } from './features/kling-4-5.js'
 import { KLING_45_DRAFT_FEATURE } from './features/kling-4-5-draft.js'
 import { PIXVERSE_V7_FEATURE } from './features/pixverse-v7.js'
 import { PIXVERSE_VIBEMV_FEATURE } from './features/pixverse-vibemv.js'
+import { LTX_25_AUDIO_TO_VIDEO_FEATURE } from './features/ltx-2-5-audio-to-video.js'
 import { HAPPY_WAN_PRIME_FEATURE } from './features/happy-wan-prime.js'
 import { HAPPY_WAN_PRIME_EXTEND_FEATURE } from './features/happy-wan-prime-extend.js'
 import { HAPPY_WAN_PRIME_EDIT_FEATURE } from './features/happy-wan-prime-edit.js'
@@ -155,6 +156,7 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'kling-4-5-draft': KLING_45_DRAFT_FEATURE as unknown as GenerationFeatureConfig,
   'pixverse-v7': PIXVERSE_V7_FEATURE as unknown as GenerationFeatureConfig,
   'pixverse-vibemv': PIXVERSE_VIBEMV_FEATURE as unknown as GenerationFeatureConfig,
+  'ltx-2-5-audio-to-video': LTX_25_AUDIO_TO_VIDEO_FEATURE as unknown as GenerationFeatureConfig,
   'happy-wan-prime': HAPPY_WAN_PRIME_FEATURE as unknown as GenerationFeatureConfig,
   'happy-wan-prime-extend': HAPPY_WAN_PRIME_EXTEND_FEATURE as unknown as GenerationFeatureConfig,
   'happy-wan-prime-edit': HAPPY_WAN_PRIME_EDIT_FEATURE as unknown as GenerationFeatureConfig,

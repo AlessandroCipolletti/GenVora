@@ -24,6 +24,7 @@ import { Kling40ProviderPayloadAdapter } from './kling-4-0.adapter.js'
 import { Kling45ProviderPayloadAdapter } from './kling-4-5.adapter.js'
 import { PixverseV7ProviderPayloadAdapter } from './pixverse-v7.adapter.js'
 import { PixverseVibeMvProviderPayloadAdapter } from './pixverse-vibemv.adapter.js'
+import { Ltx25AudioToVideoProviderPayloadAdapter } from './ltx-2-5-audio-to-video.adapter.js'
 import { HappyWanPrimeProviderPayloadAdapter } from './happy-wan-prime.adapter.js'
 import { HappyWanProviderPayloadAdapter } from './happy-wan.adapter.js'
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
@@ -397,6 +398,50 @@ test('pixverse vibemv adapter keeps audio and custom style urls', () => {
   )
   assert.equal(preset.payload.style_image_url, undefined)
   assert.equal(adapter.canHandle(context('pixverse-v7', 'pixverse/v7/text-to-video', {})), false)
+})
+
+test('ltx 2.5 audio-to-video adapter keeps audio, image, and prompt', () => {
+  const adapter = new Ltx25AudioToVideoProviderPayloadAdapter()
+  const result = adapter.adapt(
+    context('ltx-2-5-audio-to-video', 'lightricks/ltx-2.5/audio-to-video/pro', {
+      audio_url: 'https://cdn.example/clip.wav',
+      image_url: 'https://cdn.example/frame.png',
+      prompt: '  whisper  ',
+      aspect_ratio: '9:16',
+      audioAssetId: 'audio',
+      imageAssetId: 'image',
+      audioDurationSeconds: 8,
+      variant: 'pro',
+      aspectRatio: '9:16',
+      enable_safety_checker: false,
+      seed: 7,
+      sync_mode: true,
+    }),
+  )
+  assert.equal(result.payload.audio_url, 'https://cdn.example/clip.wav')
+  assert.equal(result.payload.image_url, 'https://cdn.example/frame.png')
+  assert.equal(result.payload.prompt, 'whisper')
+  assert.equal(result.payload.aspect_ratio, '9:16')
+  assert.equal(result.payload.audioAssetId, undefined)
+  assert.equal(result.payload.audioDurationSeconds, undefined)
+  assert.equal(result.payload.variant, undefined)
+  assert.equal(result.payload.seed, undefined)
+  assert.equal(result.payload.sync_mode, undefined)
+  assert.equal(result.payload.enable_safety_checker, true)
+  const emptyPrompt = adapter.adapt(
+    context('ltx-2-5-audio-to-video', 'lightricks/ltx-2.5/audio-to-video/fast', {
+      audio_url: 'https://cdn.example/clip.wav',
+      image_url: 'https://cdn.example/frame.png',
+      prompt: '   ',
+    }),
+  )
+  assert.equal(emptyPrompt.payload.prompt, undefined)
+  assert.equal(emptyPrompt.payload.aspect_ratio, 'auto')
+  assert.equal(adapter.canHandle(context('pixverse-vibemv', 'pixverse/music-video/vibemv', {})), false)
+  assert.equal(
+    adapter.canHandle(context('other', 'lightricks/ltx-2.5/text-to-video/pro', {})),
+    false,
+  )
 })
 
 test('flux 3.1 video adapter keeps reference urls and a start image', () => {

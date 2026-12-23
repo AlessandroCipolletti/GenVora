@@ -132,7 +132,7 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     return fail(input, context, 'ENRICH_FAILED', message)
   }
 
-  if (feature.featureId === 'pixverse-vibemv') {
+  if (feature.featureId === 'pixverse-vibemv' || feature.featureId === 'ltx-2-5-audio-to-video') {
     const audioAssetId = stringField(submissionInput.audioAssetId)
     if (audioAssetId) {
       try {
@@ -206,10 +206,18 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     }
   }
 
-  if (feature.featureId === 'translate-audio' || feature.featureId === 'pixverse-vibemv') {
+  if (
+    feature.featureId === 'translate-audio' ||
+    feature.featureId === 'pixverse-vibemv' ||
+    feature.featureId === 'ltx-2-5-audio-to-video'
+  ) {
     const checked = feature.generationInputSchema.safeParse(submissionInput)
     const duration = submissionInput.audioDurationSeconds
-    if (!checked.success || (feature.featureId === 'pixverse-vibemv' && typeof duration !== 'number')) {
+    if (
+      !checked.success ||
+      ((feature.featureId === 'pixverse-vibemv' || feature.featureId === 'ltx-2-5-audio-to-video') &&
+        typeof duration !== 'number')
+    ) {
       return fail(input, context, INPUT_INVALID, 'Stored generation input is invalid')
     }
   }
@@ -311,6 +319,14 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     const adapted = adaptProviderPayload(feature, modelId, submissionInput, falPayload)
     if (feature.featureId === 'pixverse-vibemv' && typeof adapted.payload.audio_url !== 'string') {
       return fail(input, context, 'SUBMIT_FAILED', 'PixVerse VibeMV audio URL is missing', refundOnFailure)
+    }
+    if (feature.featureId === 'ltx-2-5-audio-to-video') {
+      if (typeof adapted.payload.audio_url !== 'string') {
+        return fail(input, context, 'SUBMIT_FAILED', 'LTX 2.5 audio URL is missing', refundOnFailure)
+      }
+      if (stringField(submissionInput.imageAssetId) && typeof adapted.payload.image_url !== 'string') {
+        return fail(input, context, 'SUBMIT_FAILED', 'LTX 2.5 first-frame image URL is missing', refundOnFailure)
+      }
     }
     if (
       feature.featureId === 'nano-banana-2-1' &&
