@@ -6,6 +6,11 @@ import {
 } from '../registry/features/ideogram-4-6-fal-limits.js'
 import { ideogram46Mode, ideogram46OutputPixels } from '../registry/features/ideogram-4-6.js'
 import { NANO_BANANA_21_CONTEXT_MAX_FILE_BYTES } from '../registry/features/nano-banana-2-1-fal-limits.js'
+import {
+  MIRELO_SFX_20_VIDEO_MAX_FILE_BYTES,
+  mireloSfx20DurationBounds,
+} from '../registry/features/mirelo-sfx-2-0-fal-limits.js'
+import { mireloSfx20Mode } from '../registry/features/mirelo-sfx-2-0.js'
 import { resolveFeatureInputRestrictions } from '../registry/resolveInputRestrictions.js'
 import type { GenerationFeatureConfig, ImageInputRestrictions } from '../registry/types.js'
 import type { BillingPort, MediaPort, SubmissionContext, SubmissionContextPort, SubmissionError } from '../server/ports.js'
@@ -149,6 +154,33 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     }
   }
 
+  if (feature.featureId === 'mirelo-sfx-2-0') {
+    const videoAssetId = stringField(submissionInput.videoAssetId)
+    if (videoAssetId) {
+      try {
+        const probe = await input.media.probe({ subjectId, mediaId: videoAssetId })
+        const size = probe.fileSizeBytes
+        if (typeof size === 'number' && Number.isFinite(size) && size > MIRELO_SFX_20_VIDEO_MAX_FILE_BYTES) {
+          return fail(input, context, INPUT_INVALID, 'Mirelo SFX 2.0 video is larger than 8 MB')
+        }
+        const duration = probe.durationSeconds
+        if (typeof duration === 'number' && Number.isFinite(duration) && duration > 0) {
+          const requested = finitePositive(submissionInput.duration) ?? finiteDurationString(submissionInput.duration)
+          const fallback = requested ?? mireloSfx20DurationBounds(mireloSfx20Mode(submissionInput)).fallback
+          submissionInput = {
+            ...submissionInput,
+            videoDurationSeconds: duration,
+            ...(fallback > duration ? { duration } : {}),
+          }
+          await input.submissions.replaceInput(subjectId, submissionInput)
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
+        return fail(input, context, 'ENRICH_FAILED', message)
+      }
+    }
+  }
+
   if (feature.featureId === 'gpt-image-2-6') {
     try {
       const mismatch = await gptImage26MarkupMismatch(input.media, subjectId, submissionInput)
@@ -209,14 +241,19 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
   if (
     feature.featureId === 'translate-audio' ||
     feature.featureId === 'pixverse-vibemv' ||
-    feature.featureId === 'ltx-2-5-audio-to-video'
+    feature.featureId === 'ltx-2-5-audio-to-video' ||
+    feature.featureId === 'mirelo-sfx-2-0'
   ) {
     const checked = feature.generationInputSchema.safeParse(submissionInput)
     const duration = submissionInput.audioDurationSeconds
+    const videoDuration = submissionInput.videoDurationSeconds
     if (
       !checked.success ||
       ((feature.featureId === 'pixverse-vibemv' || feature.featureId === 'ltx-2-5-audio-to-video') &&
-        typeof duration !== 'number')
+        typeof duration !== 'number') ||
+      (feature.featureId === 'mirelo-sfx-2-0' &&
+        typeof submissionInput.videoAssetId === 'string' &&
+        typeof videoDuration !== 'number')
     ) {
       return fail(input, context, INPUT_INVALID, 'Stored generation input is invalid')
     }
@@ -327,6 +364,13 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
       if (stringField(submissionInput.imageAssetId) && typeof adapted.payload.image_url !== 'string') {
         return fail(input, context, 'SUBMIT_FAILED', 'LTX 2.5 first-frame image URL is missing', refundOnFailure)
       }
+    }
+    if (
+      feature.featureId === 'mirelo-sfx-2-0' &&
+      stringField(submissionInput.videoAssetId) &&
+      typeof adapted.payload.video_url !== 'string'
+    ) {
+      return fail(input, context, 'SUBMIT_FAILED', 'Mirelo SFX 2.0 video URL is missing', refundOnFailure)
     }
     if (
       feature.featureId === 'nano-banana-2-1' &&
@@ -752,6 +796,14 @@ function hasNanoBanana21EditContext(payload: Record<string, unknown>): boolean {
 
 function finitePositive(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
+}
+
+function finiteDurationString(value: unknown): number | undefined {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) return undefined
+  const parsed = Number(trimmed)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined
 }
 
 function integerField(value: unknown): number | undefined {

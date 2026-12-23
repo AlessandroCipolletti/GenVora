@@ -309,6 +309,58 @@ test('health returns ok and no secrets', async () => {
   }
 })
 
+test('video array payload stores the first returned file', async () => {
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ ports })
+  subject(ports, 'subject-video-array')
+  try {
+    await genvora.migrate()
+    const response = await postFal(genvora, 'subject-video-array', {
+      request_id: 'req-video-array',
+      status: 'OK',
+      payload: {
+        video: [
+          { url: 'https://cdn.example/sfx-1.mp4', content_type: 'video/mp4' },
+          { url: 'https://cdn.example/sfx-2.mp4', content_type: 'video/mp4' },
+        ],
+      },
+    })
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { ok: true })
+    assert.equal(ports.ingest.outputs.length, 1)
+    assert.equal(ports.ingest.outputs[0]?.url, 'https://cdn.example/sfx-1.mp4')
+    assert.equal(ports.submissions.subjects.get('subject-video-array')?.status, 'succeeded')
+  } finally {
+    await genvora.close()
+  }
+})
+
+test('audio payload stores the first returned file', async () => {
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ ports })
+  subject(ports, 'subject-audio')
+  try {
+    await genvora.migrate()
+    const response = await postFal(genvora, 'subject-audio', {
+      request_id: 'req-audio',
+      status: 'OK',
+      payload: {
+        audio: [
+          { url: 'https://cdn.example/sfx-1.wav', content_type: 'audio/wav' },
+          { url: 'https://cdn.example/sfx-2.wav', content_type: 'audio/wav' },
+        ],
+      },
+    })
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { ok: true })
+    assert.equal(ports.ingest.outputs.length, 1)
+    assert.equal(ports.ingest.outputs[0]?.url, 'https://cdn.example/sfx-1.wav')
+    assert.equal(ports.submissions.subjects.get('subject-audio')?.status, 'succeeded')
+  } finally {
+    await genvora.close()
+  }
+})
+
 test('layerize payload stores the first layer image', async () => {
   const ports = createMemoryPorts()
   const genvora = createTestGenVora({ ports })

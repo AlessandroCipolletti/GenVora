@@ -1512,3 +1512,147 @@ test('ltx 2.5 audio-to-video mock submit resolves audio and first-frame urls', a
     db.cleanup()
   }
 })
+
+test('mirelo sfx 2.0 mock submit routes text and video endpoints', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  ports.submissions.subjects.set('subject-sfx-text', {
+    featureId: 'mirelo-sfx-2-0',
+    status: 'pending',
+    input: { prompt: PROMPT, duration: 10, numSamples: 2 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-sfx-video', {
+    featureId: 'mirelo-sfx-2-0',
+    status: 'pending',
+    input: { videoAssetId: VIDEO_ID, duration: 10, numSamples: 2 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-sfx-mix', {
+    featureId: 'mirelo-sfx-2-0',
+    status: 'pending',
+    input: { videoAssetId: VIDEO_ID, mode: 'video-to-video', duration: 10, numSamples: 1 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-sfx-short-text', {
+    featureId: 'mirelo-sfx-2-0',
+    status: 'pending',
+    input: { prompt: PROMPT, duration: 0.05 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-sfx-unknown-video', {
+    featureId: 'mirelo-sfx-2-0',
+    status: 'pending',
+    input: { videoAssetId: VIDEO_ID, duration: 10 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-sfx-short-video', {
+    featureId: 'mirelo-sfx-2-0',
+    status: 'pending',
+    input: { videoAssetId: VIDEO_ID, duration: 10 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-sfx-large-video', {
+    featureId: 'mirelo-sfx-2-0',
+    status: 'pending',
+    input: { videoAssetId: VIDEO_ID, duration: 10 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-sfx-missing-video', {
+    featureId: 'mirelo-sfx-2-0',
+    status: 'pending',
+    input: { videoAssetId: VIDEO_ID, duration: 10, videoDurationSeconds: 8 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  try {
+    await genvora.migrate()
+    const text = await genvora.submissions.process('subject-sfx-text')
+    assert.equal(text.outcome, 'accepted')
+    const textSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(textSubmit?.modelId, 'mirelo-ai/sfx2.0/text-to-audio')
+    assert.equal(textSubmit?.payload.prompt, PROMPT)
+    assert.equal(textSubmit?.payload.duration, 10)
+    assert.equal(textSubmit?.payload.num_samples, 2)
+    assert.equal(textSubmit?.payload.upload_audio_format, 'wav')
+    assert.equal(textSubmit?.payload.videoAssetId, undefined)
+    assert.equal(textSubmit?.payload.numSamples, undefined)
+    assert.equal(textSubmit?.payload.mode, undefined)
+    const fixtureAudio = textSubmit?.fixture.payload?.audio
+    assert.equal(Array.isArray(fixtureAudio), true)
+    assert.equal(fixtureAudio?.[0]?.url.startsWith('https://genvora.test/mock/'), true)
+    assert.equal(ports.billing.debits[0]?.credits, 30)
+
+    ports.media.probe = () => ({ durationSeconds: 8 })
+    const video = await genvora.submissions.process('subject-sfx-video')
+    assert.equal(video.outcome, 'accepted')
+    const videoSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(videoSubmit?.modelId, 'mirelo-ai/sfx2.0/video-to-audio')
+    assert.equal(
+      videoSubmit?.payload.video_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-sfx-video')}/${VIDEO_ID}?purpose=fal`,
+    )
+    assert.equal(videoSubmit?.payload.videoDurationSeconds, undefined)
+    assert.equal(videoSubmit?.payload.preserve_speech, true)
+    assert.equal(videoSubmit?.payload.return_speech, false)
+    assert.equal(videoSubmit?.payload.prompt, undefined)
+    assert.equal(videoSubmit?.payload.duration, 8)
+    assert.equal(ports.billing.debits[1]?.credits, 24)
+
+    const mixed = await genvora.submissions.process('subject-sfx-mix')
+    assert.equal(mixed.outcome, 'accepted')
+    const mixSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(mixSubmit?.modelId, 'mirelo-ai/sfx2.0/video-to-video')
+    assert.equal(mixSubmit?.payload.upload_audio_format, undefined)
+    const fixtureVideo = mixSubmit?.fixture.payload?.video
+    assert.equal(Array.isArray(fixtureVideo), true)
+    assert.equal(ports.billing.debits[2]?.credits, 12)
+
+    const shortText = await genvora.submissions.process('subject-sfx-short-text')
+    assert.equal(shortText.outcome, 'failed')
+    if (shortText.outcome !== 'failed') return
+    assert.equal(shortText.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 3)
+
+    ports.media.probe = () => ({})
+    const unknownVideo = await genvora.submissions.process('subject-sfx-unknown-video')
+    assert.equal(unknownVideo.outcome, 'failed')
+    if (unknownVideo.outcome !== 'failed') return
+    assert.equal(unknownVideo.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 3)
+
+    ports.media.probe = () => ({ durationSeconds: 0.5 })
+    const shortVideo = await genvora.submissions.process('subject-sfx-short-video')
+    assert.equal(shortVideo.outcome, 'failed')
+    if (shortVideo.outcome !== 'failed') return
+    assert.equal(shortVideo.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 3)
+
+    ports.media.probe = () => ({ durationSeconds: 8, fileSizeBytes: 8 * 1024 * 1024 + 1 })
+    const largeVideo = await genvora.submissions.process('subject-sfx-large-video')
+    assert.equal(largeVideo.outcome, 'failed')
+    if (largeVideo.outcome !== 'failed') return
+    assert.equal(largeVideo.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 3)
+
+    ports.media.probe = () => ({ durationSeconds: 8 })
+    const resolveUrl = ports.media.resolveUrl.bind(ports.media)
+    ports.media.resolveUrl = (args) => (args.mediaId === VIDEO_ID ? '' : resolveUrl(args))
+    const missingVideo = await genvora.submissions.process('subject-sfx-missing-video')
+    assert.equal(missingVideo.outcome, 'failed')
+    if (missingVideo.outcome !== 'failed') return
+    assert.equal(missingVideo.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 1)
+  } finally {
+    await genvora.close()
+    db.cleanup()
+  }
+})

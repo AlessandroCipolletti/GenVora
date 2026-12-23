@@ -29,6 +29,7 @@ type FalBody = {
     image?: unknown
     layers?: unknown
     video?: unknown
+    audio?: unknown
     output?: unknown
     description?: unknown
   } | null
@@ -67,6 +68,8 @@ export function normalizeFalWebhook(value: unknown): NormalizedFalWebhook {
   const images = Array.isArray(payload.images) ? payload.images[0] : undefined
   const image = mediaUrl(images) ?? mediaUrl(payload.image) ?? firstLayerImage(payload.layers)
   if (image) return { outcome: 'media', ...image }
+  const audio = mediaUrl(payload.audio)
+  if (audio) return { outcome: 'media', ...audio }
   const text = textValue(payload.output) ?? textValue(payload.description)
   if (text) return { outcome: 'text', text }
   return { outcome: 'error', code: PROVIDER_FAILED, message: 'No provider output' }

@@ -38,6 +38,7 @@ export type FalWebhookPayload = {
     video?:
       | { url: string; content_type?: string; file_name?: string }
       | Array<{ url: string; content_type?: string; file_name?: string }>
+    audio?: Array<{ url: string; content_type?: string; file_name?: string }>
     output?: string
     description?: string
     detail?: unknown
@@ -116,6 +117,38 @@ function mockFixture(modelId: string, requestId: string): FalWebhookPayload {
       gateway_request_id: requestId,
       status: 'OK',
       payload: { output: 'Mock description', description: 'Mock generation' },
+    }
+  }
+  if (modelId.includes('sfx2.0/text-to-audio') || modelId.includes('sfx2.0/video-to-audio')) {
+    return {
+      request_id: requestId,
+      gateway_request_id: requestId,
+      status: 'OK',
+      payload: {
+        audio: [
+          {
+            url: `https://genvora.test/mock/${requestId}.wav`,
+            content_type: 'audio/wav',
+            file_name: 'mock-generated.wav',
+          },
+        ],
+      },
+    }
+  }
+  if (modelId.includes('sfx2.0/video-to-video')) {
+    return {
+      request_id: requestId,
+      gateway_request_id: requestId,
+      status: 'OK',
+      payload: {
+        video: [
+          {
+            url: `https://genvora.test/mock/${requestId}.mp4`,
+            content_type: 'video/mp4',
+            file_name: 'mock-generated.mp4',
+          },
+        ],
+      },
     }
   }
   if (

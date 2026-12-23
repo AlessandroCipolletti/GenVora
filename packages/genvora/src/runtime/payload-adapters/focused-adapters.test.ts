@@ -25,6 +25,7 @@ import { Kling45ProviderPayloadAdapter } from './kling-4-5.adapter.js'
 import { PixverseV7ProviderPayloadAdapter } from './pixverse-v7.adapter.js'
 import { PixverseVibeMvProviderPayloadAdapter } from './pixverse-vibemv.adapter.js'
 import { Ltx25AudioToVideoProviderPayloadAdapter } from './ltx-2-5-audio-to-video.adapter.js'
+import { MireloSfx20ProviderPayloadAdapter } from './mirelo-sfx-2-0.adapter.js'
 import { HappyWanPrimeProviderPayloadAdapter } from './happy-wan-prime.adapter.js'
 import { HappyWanProviderPayloadAdapter } from './happy-wan.adapter.js'
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
@@ -442,6 +443,83 @@ test('ltx 2.5 audio-to-video adapter keeps audio, image, and prompt', () => {
     adapter.canHandle(context('other', 'lightricks/ltx-2.5/text-to-video/pro', {})),
     false,
   )
+})
+
+test('mirelo sfx 2.0 adapter keeps Fal fields and drops leftover host keys', () => {
+  const adapter = new MireloSfx20ProviderPayloadAdapter()
+  const text = adapter.adapt(
+    context('mirelo-sfx-2-0', 'mirelo-ai/sfx2.0/text-to-audio', {
+      prompt: '  rain  ',
+      negative_prompt: ' music ',
+      duration: 10,
+      num_samples: 1,
+      seed: 7,
+      upload_audio_format: 'mp3',
+      upload_audio_bitrate_kbps: 128,
+      videoAssetId: 'video',
+      videoDurationSeconds: 8,
+      mode: 'text-to-audio',
+      sync_mode: true,
+    }),
+  )
+  assert.equal(text.payload.prompt, 'rain')
+  assert.equal(text.payload.negative_prompt, 'music')
+  assert.equal(text.payload.upload_audio_format, 'mp3')
+  assert.equal(text.payload.upload_audio_bitrate_kbps, 128)
+  assert.equal(text.payload.videoAssetId, undefined)
+  assert.equal(text.payload.mode, undefined)
+  assert.equal(text.payload.sync_mode, undefined)
+  const video = adapter.adapt(
+    context('mirelo-sfx-2-0', 'mirelo-ai/sfx2.0/video-to-audio', {
+      video_url: 'https://cdn.example/clip.mp4',
+      prompt: 'sirens',
+      duration: 8,
+      num_samples: 2,
+      preserve_speech: true,
+      return_speech: false,
+      upload_audio_format: 'wav',
+      upload_audio_bitrate_kbps: 128,
+    }),
+  )
+  assert.equal(video.payload.video_url, 'https://cdn.example/clip.mp4')
+  assert.equal(video.payload.text_prompt, 'sirens')
+  assert.equal(video.payload.prompt, undefined)
+  assert.equal(video.payload.preserve_speech, true)
+  assert.equal(video.payload.return_speech, false)
+  assert.equal(video.payload.upload_audio_bitrate_kbps, undefined)
+  const mixed = adapter.adapt(
+    context('mirelo-sfx-2-0', 'mirelo-ai/sfx2.0/video-to-video', {
+      video_url: 'https://cdn.example/clip.mp4',
+      duration: 8,
+    }),
+  )
+  assert.equal(mixed.payload.video_url, 'https://cdn.example/clip.mp4')
+  assert.equal(mixed.payload.preserve_speech, true)
+  assert.equal(mixed.payload.upload_audio_format, undefined)
+  const defaults = adapter.adapt(context('mirelo-sfx-2-0', 'mirelo-ai/sfx2.0/text-to-audio', { prompt: 'rain' }))
+  assert.equal(defaults.payload.duration, 30)
+  assert.equal(defaults.payload.num_samples, 2)
+  assert.equal(defaults.payload.upload_audio_format, 'wav')
+  const videoDefaults = adapter.adapt(
+    context('mirelo-sfx-2-0', 'mirelo-ai/sfx2.0/video-to-audio', {
+      video_url: 'https://cdn.example/clip.mp4',
+    }),
+  )
+  assert.equal(videoDefaults.payload.duration, 10)
+  assert.equal(videoDefaults.payload.num_samples, 2)
+  assert.equal(videoDefaults.payload.preserve_speech, true)
+  assert.equal(videoDefaults.payload.return_speech, false)
+  assert.equal(videoDefaults.payload.upload_audio_format, 'wav')
+  const clamped = adapter.adapt(
+    context('mirelo-sfx-2-0', 'mirelo-ai/sfx2.0/text-to-audio', {
+      prompt: 'rain',
+      duration: 9999,
+      num_samples: 99,
+    }),
+  )
+  assert.equal(clamped.payload.duration, 600)
+  assert.equal(clamped.payload.num_samples, 4)
+  assert.equal(adapter.canHandle(context('ltx-2-5-audio-to-video', 'lightricks/ltx-2.5/audio-to-video/pro', {})), false)
 })
 
 test('flux 3.1 video adapter keeps reference urls and a start image', () => {
