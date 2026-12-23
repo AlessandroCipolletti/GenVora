@@ -135,6 +135,33 @@ function mockFixture(modelId: string, requestId: string): FalWebhookPayload {
       },
     }
   }
+  if (modelId.includes('birefnet/v2/video')) {
+    return {
+      request_id: requestId,
+      gateway_request_id: requestId,
+      status: 'OK',
+      payload: {
+        video: {
+          url: `https://genvora.test/mock/${requestId}.mp4`,
+          content_type: 'video/mp4',
+          file_name: 'mock-generated.mp4',
+        },
+      },
+    }
+  }
+  if (modelId.includes('birefnet/v2')) {
+    return {
+      request_id: requestId,
+      gateway_request_id: requestId,
+      status: 'OK',
+      payload: {
+        image: {
+          url: `https://genvora.test/mock/${requestId}.png`,
+          content_type: 'image/png',
+        },
+      },
+    }
+  }
   if (modelId.includes('sfx2.0/video-to-video')) {
     return {
       request_id: requestId,

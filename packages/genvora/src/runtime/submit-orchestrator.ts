@@ -11,6 +11,16 @@ import {
   mireloSfx20DurationBounds,
 } from '../registry/features/mirelo-sfx-2-0-fal-limits.js'
 import { mireloSfx20Mode } from '../registry/features/mirelo-sfx-2-0.js'
+import {
+  BIREFNET_V2_DYNAMIC_MODEL,
+  BIREFNET_V2_DYNAMIC_SIDE_MAX,
+  BIREFNET_V2_DYNAMIC_SIDE_MIN,
+} from '../registry/features/birefnet-v2-fal-limits.js'
+import {
+  BIREFNET_V2_SOURCE_IMAGE_HEIGHT_KEY,
+  BIREFNET_V2_SOURCE_IMAGE_WIDTH_KEY,
+  birefnetV2Mode,
+} from '../registry/features/birefnet-v2.js'
 import { resolveFeatureInputRestrictions } from '../registry/resolveInputRestrictions.js'
 import type { GenerationFeatureConfig, ImageInputRestrictions } from '../registry/types.js'
 import type { BillingPort, MediaPort, SubmissionContext, SubmissionContextPort, SubmissionError } from '../server/ports.js'
@@ -218,6 +228,22 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     }
   }
 
+  if (feature.featureId === 'birefnet-v2') {
+    try {
+      const probed = await birefnetV2Probe(input.media, subjectId, submissionInput)
+      if (probed.issue) {
+        return fail(input, context, INPUT_INVALID, probed.issue)
+      }
+      if (probed.next) {
+        submissionInput = probed.next
+        await input.submissions.replaceInput(subjectId, submissionInput)
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
+      return fail(input, context, 'ENRICH_FAILED', message)
+    }
+  }
+
   if (feature.featureId === 'ideogram-4-6') {
     try {
       const probed = await ideogram46Probe(input.media, subjectId, submissionInput)
@@ -242,7 +268,8 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     feature.featureId === 'translate-audio' ||
     feature.featureId === 'pixverse-vibemv' ||
     feature.featureId === 'ltx-2-5-audio-to-video' ||
-    feature.featureId === 'mirelo-sfx-2-0'
+    feature.featureId === 'mirelo-sfx-2-0' ||
+    feature.featureId === 'birefnet-v2'
   ) {
     const checked = feature.generationInputSchema.safeParse(submissionInput)
     const duration = submissionInput.audioDurationSeconds
@@ -251,7 +278,7 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
       !checked.success ||
       ((feature.featureId === 'pixverse-vibemv' || feature.featureId === 'ltx-2-5-audio-to-video') &&
         typeof duration !== 'number') ||
-      (feature.featureId === 'mirelo-sfx-2-0' &&
+      ((feature.featureId === 'mirelo-sfx-2-0' || feature.featureId === 'birefnet-v2') &&
         typeof submissionInput.videoAssetId === 'string' &&
         typeof videoDuration !== 'number')
     ) {
@@ -371,6 +398,14 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
       typeof adapted.payload.video_url !== 'string'
     ) {
       return fail(input, context, 'SUBMIT_FAILED', 'Mirelo SFX 2.0 video URL is missing', refundOnFailure)
+    }
+    if (feature.featureId === 'birefnet-v2') {
+      if (stringField(submissionInput.imageAssetId) && typeof adapted.payload.image_url !== 'string') {
+        return fail(input, context, 'SUBMIT_FAILED', 'BiRefNet v2 image URL is missing', refundOnFailure)
+      }
+      if (stringField(submissionInput.videoAssetId) && typeof adapted.payload.video_url !== 'string') {
+        return fail(input, context, 'SUBMIT_FAILED', 'BiRefNet v2 video URL is missing', refundOnFailure)
+      }
     }
     if (
       feature.featureId === 'nano-banana-2-1' &&
@@ -813,6 +848,56 @@ function integerField(value: unknown): number | undefined {
   if (!/^-?\d+$/.test(trimmed)) return undefined
   const parsed = Number(trimmed)
   return Number.isSafeInteger(parsed) ? parsed : undefined
+}
+
+async function birefnetV2Probe(
+  media: MediaPort,
+  subjectId: string,
+  input: Record<string, unknown>,
+): Promise<{ issue?: string; next?: Record<string, unknown> }> {
+  const mode = birefnetV2Mode(input)
+  if (mode === 'video') {
+    const videoAssetId = stringField(input.videoAssetId)
+    if (!videoAssetId) return {}
+    const probe = await media.probe({ subjectId, mediaId: videoAssetId })
+    const duration = probe.durationSeconds
+    const width = finitePositive(probe.width)
+    const height = finitePositive(probe.height)
+    if (input.model === BIREFNET_V2_DYNAMIC_MODEL) {
+      for (const side of [width, height]) {
+        if (side != null && (side < BIREFNET_V2_DYNAMIC_SIDE_MIN || side > BIREFNET_V2_DYNAMIC_SIDE_MAX)) {
+          return { issue: 'BiRefNet v2 Dynamic input sides must be 256 to 2304' }
+        }
+      }
+    }
+    const next = {
+      ...input,
+      ...(typeof duration === 'number' && Number.isFinite(duration) && duration > 0
+        ? { videoDurationSeconds: duration }
+        : {}),
+      ...(width != null ? { [BIREFNET_V2_SOURCE_IMAGE_WIDTH_KEY]: width } : {}),
+      ...(height != null ? { [BIREFNET_V2_SOURCE_IMAGE_HEIGHT_KEY]: height } : {}),
+    }
+    return next === input ? {} : { next }
+  }
+  const imageAssetId = stringField(input.imageAssetId)
+  if (!imageAssetId) return {}
+  const probe = await media.probe({ subjectId, mediaId: imageAssetId })
+  const width = finitePositive(probe.width)
+  const height = finitePositive(probe.height)
+  const next = {
+    ...input,
+    ...(width != null ? { [BIREFNET_V2_SOURCE_IMAGE_WIDTH_KEY]: width } : {}),
+    ...(height != null ? { [BIREFNET_V2_SOURCE_IMAGE_HEIGHT_KEY]: height } : {}),
+  }
+  if (input.model === BIREFNET_V2_DYNAMIC_MODEL) {
+    for (const side of [width, height]) {
+      if (side != null && (side < BIREFNET_V2_DYNAMIC_SIDE_MIN || side > BIREFNET_V2_DYNAMIC_SIDE_MAX)) {
+        return { issue: 'BiRefNet v2 Dynamic input sides must be 256 to 2304' }
+      }
+    }
+  }
+  return width != null || height != null ? { next } : {}
 }
 
 async function ideogram46Probe(

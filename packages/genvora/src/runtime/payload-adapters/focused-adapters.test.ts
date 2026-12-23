@@ -26,6 +26,7 @@ import { PixverseV7ProviderPayloadAdapter } from './pixverse-v7.adapter.js'
 import { PixverseVibeMvProviderPayloadAdapter } from './pixverse-vibemv.adapter.js'
 import { Ltx25AudioToVideoProviderPayloadAdapter } from './ltx-2-5-audio-to-video.adapter.js'
 import { MireloSfx20ProviderPayloadAdapter } from './mirelo-sfx-2-0.adapter.js'
+import { BirefnetV2ProviderPayloadAdapter } from './birefnet-v2.adapter.js'
 import { HappyWanPrimeProviderPayloadAdapter } from './happy-wan-prime.adapter.js'
 import { HappyWanProviderPayloadAdapter } from './happy-wan.adapter.js'
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
@@ -520,6 +521,68 @@ test('mirelo sfx 2.0 adapter keeps Fal fields and drops leftover host keys', () 
   assert.equal(clamped.payload.duration, 600)
   assert.equal(clamped.payload.num_samples, 4)
   assert.equal(adapter.canHandle(context('ltx-2-5-audio-to-video', 'lightricks/ltx-2.5/audio-to-video/pro', {})), false)
+})
+
+test('birefnet v2 adapter keeps Fal fields and drops leftover host keys', () => {
+  const adapter = new BirefnetV2ProviderPayloadAdapter()
+  const image = adapter.adapt(
+    context('birefnet-v2', 'fal-ai/birefnet/v2', {
+      image_url: 'https://cdn.example/cutout.png',
+      imageAssetId: 'image',
+      operatingResolution: '2048x2048',
+      outputFormat: 'webp',
+      maskOnly: true,
+      sync_mode: true,
+      sourceImageWidth: 1024,
+    }),
+  )
+  assert.equal(image.payload.image_url, 'https://cdn.example/cutout.png')
+  assert.equal(image.payload.model, 'General Use (Light)')
+  assert.equal(image.payload.operating_resolution, '1024x1024')
+  assert.equal(image.payload.output_format, 'png')
+  assert.equal(image.payload.mask_only, false)
+  assert.equal(image.payload.refine_foreground, true)
+  assert.equal(image.payload.imageAssetId, undefined)
+  assert.equal(image.payload.sync_mode, undefined)
+  assert.equal(image.payload.sourceImageWidth, undefined)
+  const defaults = adapter.adapt(
+    context('birefnet-v2', 'fal-ai/birefnet/v2', {
+      image_url: 'https://cdn.example/cutout.png',
+      model: 'Matting',
+      operating_resolution: '2048x2048',
+      output_format: 'webp',
+      mask_only: true,
+      output_mask: true,
+    }),
+  )
+  assert.equal(defaults.payload.model, 'Matting')
+  assert.equal(defaults.payload.operating_resolution, '2048x2048')
+  assert.equal(defaults.payload.output_format, 'webp')
+  assert.equal(defaults.payload.mask_only, true)
+  assert.equal(defaults.payload.refine_foreground, false)
+  assert.equal(defaults.payload.output_mask, true)
+  const video = adapter.adapt(
+    context('birefnet-v2', 'fal-ai/birefnet/v2/video', {
+      video_url: 'https://cdn.example/clip.mp4',
+      videoAssetId: 'video',
+      videoDurationSeconds: 8,
+    }),
+  )
+  assert.equal(video.payload.video_url, 'https://cdn.example/clip.mp4')
+  assert.equal(video.payload.video_output_type, 'X264 (.mp4)')
+  assert.equal(video.payload.video_quality, 'high')
+  assert.equal(video.payload.video_write_mode, 'balanced')
+  assert.equal(video.payload.image_url, undefined)
+  assert.equal(video.payload.mask_only, undefined)
+  assert.equal(video.payload.videoDurationSeconds, undefined)
+  const clamped = adapter.adapt(
+    context('birefnet-v2', 'fal-ai/birefnet/v2', {
+      image_url: 'https://cdn.example/cutout.png',
+      operating_resolution: '2304x2304',
+    }),
+  )
+  assert.equal(clamped.payload.operating_resolution, '1024x1024')
+  assert.equal(adapter.canHandle(context('mirelo-sfx-2-0', 'mirelo-ai/sfx2.0/text-to-audio', {})), false)
 })
 
 test('flux 3.1 video adapter keeps reference urls and a start image', () => {

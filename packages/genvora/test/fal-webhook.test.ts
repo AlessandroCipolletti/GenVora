@@ -309,6 +309,54 @@ test('health returns ok and no secrets', async () => {
   }
 })
 
+test('singular video payload stores the returned file', async () => {
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ ports })
+  subject(ports, 'subject-biref-video')
+  try {
+    await genvora.migrate()
+    const response = await postFal(genvora, 'subject-biref-video', {
+      request_id: 'req-biref-video',
+      status: 'OK',
+      payload: {
+        video: { url: 'https://cdn.example/cutout.mp4', content_type: 'video/mp4' },
+        mask_video: null,
+      },
+    })
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { ok: true })
+    assert.equal(ports.ingest.outputs.length, 1)
+    assert.equal(ports.ingest.outputs[0]?.url, 'https://cdn.example/cutout.mp4')
+    assert.equal(ports.submissions.subjects.get('subject-biref-video')?.status, 'succeeded')
+  } finally {
+    await genvora.close()
+  }
+})
+
+test('singular image payload stores the returned file', async () => {
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ ports })
+  subject(ports, 'subject-biref-image')
+  try {
+    await genvora.migrate()
+    const response = await postFal(genvora, 'subject-biref-image', {
+      request_id: 'req-biref-image',
+      status: 'OK',
+      payload: {
+        image: { url: 'https://cdn.example/cutout.png', content_type: 'image/png' },
+        mask_image: null,
+      },
+    })
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { ok: true })
+    assert.equal(ports.ingest.outputs.length, 1)
+    assert.equal(ports.ingest.outputs[0]?.url, 'https://cdn.example/cutout.png')
+    assert.equal(ports.submissions.subjects.get('subject-biref-image')?.status, 'succeeded')
+  } finally {
+    await genvora.close()
+  }
+})
+
 test('video array payload stores the first returned file', async () => {
   const ports = createMemoryPorts()
   const genvora = createTestGenVora({ ports })

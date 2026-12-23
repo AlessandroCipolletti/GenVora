@@ -1656,3 +1656,153 @@ test('mirelo sfx 2.0 mock submit routes text and video endpoints', async () => {
     db.cleanup()
   }
 })
+
+test('birefnet v2 mock submit routes image and video endpoints', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  ports.submissions.subjects.set('subject-biref-image', {
+    featureId: 'birefnet-v2',
+    status: 'pending',
+    input: { imageAssetId: IMAGE_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-biref-video', {
+    featureId: 'birefnet-v2',
+    status: 'pending',
+    input: { videoAssetId: VIDEO_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-biref-dynamic-small', {
+    featureId: 'birefnet-v2',
+    status: 'pending',
+    input: { imageAssetId: IMAGE_ID, model: 'General Use (Dynamic)' },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-biref-unknown-video', {
+    featureId: 'birefnet-v2',
+    status: 'pending',
+    input: { videoAssetId: VIDEO_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-biref-missing-image', {
+    featureId: 'birefnet-v2',
+    status: 'pending',
+    input: { imageAssetId: IMAGE_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-biref-missing-video', {
+    featureId: 'birefnet-v2',
+    status: 'pending',
+    input: { videoAssetId: VIDEO_ID, videoDurationSeconds: 8 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-biref-dynamic-small-video', {
+    featureId: 'birefnet-v2',
+    status: 'pending',
+    input: { videoAssetId: VIDEO_ID, model: 'General Use (Dynamic)' },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-biref-invalid', {
+    featureId: 'birefnet-v2',
+    status: 'pending',
+    input: { imageAssetId: IMAGE_ID, operatingResolution: '2304x2304' },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  try {
+    await genvora.migrate()
+    const image = await genvora.submissions.process('subject-biref-image')
+    assert.equal(image.outcome, 'accepted')
+    const imageSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(imageSubmit?.modelId, 'fal-ai/birefnet/v2')
+    assert.equal(
+      imageSubmit?.payload.image_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-biref-image')}/${IMAGE_ID}?purpose=fal`,
+    )
+    assert.equal(imageSubmit?.payload.model, 'General Use (Light)')
+    assert.equal(imageSubmit?.payload.operating_resolution, '1024x1024')
+    assert.equal(imageSubmit?.payload.output_format, 'png')
+    assert.equal(imageSubmit?.payload.imageAssetId, undefined)
+    assert.equal(imageSubmit?.payload.sync_mode, undefined)
+    assert.equal(imageSubmit?.payload.operatingResolution, undefined)
+    assert.equal(imageSubmit?.payload.mode, undefined)
+    assert.equal(imageSubmit?.fixture.payload?.image?.url.startsWith('https://genvora.test/mock/'), true)
+    assert.equal(ports.billing.debits[0]?.credits, 1)
+
+    ports.media.probe = () => ({ durationSeconds: 8 })
+    const video = await genvora.submissions.process('subject-biref-video')
+    assert.equal(video.outcome, 'accepted')
+    const videoSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(videoSubmit?.modelId, 'fal-ai/birefnet/v2/video')
+    assert.equal(
+      videoSubmit?.payload.video_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-biref-video')}/${VIDEO_ID}?purpose=fal`,
+    )
+    assert.equal(videoSubmit?.payload.video_output_type, 'X264 (.mp4)')
+    assert.equal(videoSubmit?.payload.videoDurationSeconds, undefined)
+    assert.equal(videoSubmit?.payload.videoAssetId, undefined)
+    assert.equal(videoSubmit?.payload.mask_only, undefined)
+    const fixtureVideo = videoSubmit?.fixture.payload?.video
+    assert.equal(Array.isArray(fixtureVideo), false)
+    assert.equal(
+      fixtureVideo && !Array.isArray(fixtureVideo) ? fixtureVideo.url.startsWith('https://genvora.test/mock/') : false,
+      true,
+    )
+    assert.equal(ports.billing.debits[1]?.credits, 8)
+
+    ports.media.probe = () => ({ width: 128, height: 128 })
+    const small = await genvora.submissions.process('subject-biref-dynamic-small')
+    assert.equal(small.outcome, 'failed')
+    if (small.outcome !== 'failed') return
+    assert.equal(small.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 2)
+
+    ports.media.probe = () => ({})
+    const unknownVideo = await genvora.submissions.process('subject-biref-unknown-video')
+    assert.equal(unknownVideo.outcome, 'failed')
+    if (unknownVideo.outcome !== 'failed') return
+    assert.equal(unknownVideo.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 2)
+
+    const invalid = await genvora.submissions.process('subject-biref-invalid')
+    assert.equal(invalid.outcome, 'failed')
+    if (invalid.outcome !== 'failed') return
+    assert.equal(invalid.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 2)
+
+    ports.media.probe = () => ({ durationSeconds: 8, width: 128, height: 128 })
+    const smallVideo = await genvora.submissions.process('subject-biref-dynamic-small-video')
+    assert.equal(smallVideo.outcome, 'failed')
+    if (smallVideo.outcome !== 'failed') return
+    assert.equal(smallVideo.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 2)
+
+    ports.media.probe = () => ({})
+    const resolveUrl = ports.media.resolveUrl.bind(ports.media)
+    ports.media.resolveUrl = (args) => (args.mediaId === IMAGE_ID ? '' : resolveUrl(args))
+    const missing = await genvora.submissions.process('subject-biref-missing-image')
+    assert.equal(missing.outcome, 'failed')
+    if (missing.outcome !== 'failed') return
+    assert.equal(missing.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 1)
+
+    ports.media.probe = () => ({ durationSeconds: 8 })
+    ports.media.resolveUrl = (args) => (args.mediaId === VIDEO_ID ? '' : resolveUrl(args))
+    const missingVideo = await genvora.submissions.process('subject-biref-missing-video')
+    assert.equal(missingVideo.outcome, 'failed')
+    if (missingVideo.outcome !== 'failed') return
+    assert.equal(missingVideo.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 2)
+  } finally {
+    await genvora.close()
+    db.cleanup()
+  }
+})
