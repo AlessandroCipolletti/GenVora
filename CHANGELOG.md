@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Nano Banana 2.1 is a Fal image feature. Text-to-image uses `google/nano-banana-2.1`. Edit uses `google/nano-banana-2.1/edit` when the request has reference images, a video, a PDF, or a YouTube URL with a video id. Prompt length is 3 to 50,000 characters. Output is 1K, 2K, or 4K. Credits follow Fal token rates, add estimated prompt tokens above the short-prompt baseline, and scale with the image count. A known video or PDF over 15 MB is refused before debit. Webhook ingest stores the first returned image.
 - PixVerse VibeMV is a Fal audio-to-video feature. A 10-second to 6-minute track can take an optional character image, Custom style image, lyrics, and lip sync. Credits follow the 720p or 1080p per-second rate after rounding audio up to a whole second. Submit probes the audio length and refuses a missing or out-of-range duration before debit.
 - FLUX 3 Max is a Fal video feature. Text, a start frame with an optional end frame, and up to 10 keyframes select different endpoints. Duration is 5 to 20 seconds. Credits follow the shared per-second rate. Seed is an optional safe integer. Mock Fal returns a video fixture for `to-video` endpoints.
 - Seedance 2.6 is a Fal video feature. Text, start-frame, and reference inputs select different endpoints. Credits follow Fal's token rates, including reference-video seconds.

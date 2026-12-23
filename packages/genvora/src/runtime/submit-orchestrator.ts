@@ -1,5 +1,6 @@
 import type { GenVoraJob } from '../queue/jobs.js'
 import { GENVORA_JOB } from '../queue/jobs.js'
+import { NANO_BANANA_21_CONTEXT_MAX_FILE_BYTES } from '../registry/features/nano-banana-2-1-fal-limits.js'
 import { resolveFeatureInputRestrictions } from '../registry/resolveInputRestrictions.js'
 import type { GenerationFeatureConfig, ImageInputRestrictions } from '../registry/types.js'
 import type { BillingPort, MediaPort, SubmissionContext, SubmissionContextPort, SubmissionError } from '../server/ports.js'
@@ -136,6 +137,18 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     }
   }
 
+  if (feature.featureId === 'nano-banana-2-1') {
+    try {
+      const oversized = await nanoBanana21ContextTooLarge(input.media, subjectId, submissionInput)
+      if (oversized) {
+        return fail(input, context, INPUT_INVALID, oversized)
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
+      return fail(input, context, 'ENRICH_FAILED', message)
+    }
+  }
+
   if (feature.featureId === 'translate-audio' || feature.featureId === 'pixverse-vibemv') {
     const checked = feature.generationInputSchema.safeParse(submissionInput)
     const duration = submissionInput.audioDurationSeconds
@@ -241,6 +254,13 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     const adapted = adaptProviderPayload(feature, modelId, submissionInput, falPayload)
     if (feature.featureId === 'pixverse-vibemv' && typeof adapted.payload.audio_url !== 'string') {
       return fail(input, context, 'SUBMIT_FAILED', 'PixVerse VibeMV audio URL is missing', refundOnFailure)
+    }
+    if (
+      feature.featureId === 'nano-banana-2-1' &&
+      modelId.endsWith('/edit') &&
+      !hasNanoBanana21EditContext(adapted.payload)
+    ) {
+      return fail(input, context, 'SUBMIT_FAILED', 'Nano Banana 2.1 edit context URL is missing', refundOnFailure)
     }
     const webhookUrl = falWebhookUrl({
       baseUrl: input.webhookBaseUrl,
@@ -366,6 +386,19 @@ async function resolveFalMedia(args: {
     const videoUrl = await urlFor(videoAssetId)
     payload = omit(payload, ['videoAssetId'])
     payload.video_url = videoUrl
+  }
+
+  const youtubeUrl = stringField(payload.youtubeUrl)
+  if (youtubeUrl) {
+    payload = omit(payload, ['youtubeUrl'])
+    if (!stringField(payload.video_url)) payload.video_url = youtubeUrl
+  }
+
+  const pdfAssetId = stringField(payload.pdfAssetId)
+  if (pdfAssetId) {
+    const pdfUrl = await urlFor(pdfAssetId)
+    payload = omit(payload, ['pdfAssetId'])
+    payload.pdf_url = pdfUrl
   }
 
   const rawImageAssetId = stringField(payload.imageAssetId)
@@ -523,4 +556,31 @@ function omit(record: Record<string, unknown>, keys: readonly string[]): Record<
   const next = { ...record }
   for (const key of keys) delete next[key]
   return next
+}
+
+function hasNanoBanana21EditContext(payload: Record<string, unknown>): boolean {
+  const images = Array.isArray(payload.image_urls)
+    ? payload.image_urls.filter((url) => typeof url === 'string' && url.length > 0)
+    : []
+  return images.length > 0 || Boolean(stringField(payload.video_url)) || Boolean(stringField(payload.pdf_url))
+}
+
+async function nanoBanana21ContextTooLarge(
+  media: MediaPort,
+  subjectId: string,
+  input: Record<string, unknown>,
+): Promise<string | undefined> {
+  const checks: Array<{ mediaId: string | undefined; label: string }> = [
+    { mediaId: stringField(input.videoAssetId), label: 'Video' },
+    { mediaId: stringField(input.pdfAssetId), label: 'PDF' },
+  ]
+  for (const check of checks) {
+    if (!check.mediaId) continue
+    const probe = await media.probe({ subjectId, mediaId: check.mediaId })
+    const size = probe.fileSizeBytes
+    if (typeof size === 'number' && Number.isFinite(size) && size > NANO_BANANA_21_CONTEXT_MAX_FILE_BYTES) {
+      return `${check.label} context is larger than 15 MB`
+    }
+  }
+  return undefined
 }

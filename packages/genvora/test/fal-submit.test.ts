@@ -17,6 +17,7 @@ const VIDEO_ID = '11111111-1111-4111-8111-111111111111'
 const VOICE_ID = '22222222-2222-4222-8222-222222222222'
 const IMAGE_ID = '33333333-3333-4333-8333-333333333333'
 const AUDIO_ID = '44444444-4444-4444-8444-444444444444'
+const PDF_ID = '55555555-5555-4555-8555-555555555555'
 
 function databaseFile(): { url: string; file: string; cleanup: () => void } {
   const dir = mkdtempSync(path.join(tmpdir(), 'genvora-fal-'))
@@ -635,6 +636,121 @@ test('pixverse vibemv mock submit resolves audio and image urls', async () => {
     if (unknown.outcome !== 'failed') return
     assert.equal(unknown.code, 'INPUT_INVALID')
     assert.equal(ports.billing.debits.length, 2)
+  } finally {
+    await genvora.close()
+    db.cleanup()
+  }
+})
+
+test('nano banana 2.1 mock submit resolves edit context and rejects an oversized pdf', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  ports.submissions.subjects.set('subject-nb21-text', {
+    featureId: 'nano-banana-2-1',
+    status: 'pending',
+    input: { prompt: PROMPT },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-nb21-edit', {
+    featureId: 'nano-banana-2-1',
+    status: 'pending',
+    input: {
+      prompt: PROMPT,
+      referenceImageAssetIds: [IMAGE_ID],
+      videoAssetId: VIDEO_ID,
+      pdfAssetId: PDF_ID,
+    },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-nb21-youtube', {
+    featureId: 'nano-banana-2-1',
+    status: 'pending',
+    input: { prompt: PROMPT, youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9wgGcQ' },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-nb21-pdf', {
+    featureId: 'nano-banana-2-1',
+    status: 'pending',
+    input: { prompt: PROMPT, pdfAssetId: PDF_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-nb21-pdf-large', {
+    featureId: 'nano-banana-2-1',
+    status: 'pending',
+    input: { prompt: PROMPT, pdfAssetId: PDF_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-nb21-video-large', {
+    featureId: 'nano-banana-2-1',
+    status: 'pending',
+    input: { prompt: PROMPT, videoAssetId: VIDEO_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  try {
+    await genvora.migrate()
+    const text = await genvora.submissions.process('subject-nb21-text')
+    assert.equal(text.outcome, 'accepted')
+    const textSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(textSubmit?.modelId, 'google/nano-banana-2.1')
+    assert.equal(textSubmit?.payload.resolution, '1K')
+    assert.equal(textSubmit?.payload.aspect_ratio, 'auto')
+    assert.equal(textSubmit?.payload.image_urls, undefined)
+    const fixtureImage = textSubmit?.fixture.payload?.images
+    assert.equal(Array.isArray(fixtureImage), true)
+
+    const edit = await genvora.submissions.process('subject-nb21-edit')
+    assert.equal(edit.outcome, 'accepted')
+    const editSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(editSubmit?.modelId, 'google/nano-banana-2.1/edit')
+    assert.deepEqual(editSubmit?.payload.image_urls, [
+      `https://genvora.test/media/${encodeURIComponent('subject-nb21-edit')}/${IMAGE_ID}?purpose=fal`,
+    ])
+    assert.equal(
+      editSubmit?.payload.video_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-nb21-edit')}/${VIDEO_ID}?purpose=fal`,
+    )
+    assert.equal(
+      editSubmit?.payload.pdf_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-nb21-edit')}/${PDF_ID}?purpose=fal`,
+    )
+    assert.equal(editSubmit?.payload.referenceImageAssetIds, undefined)
+    assert.equal(editSubmit?.payload.videoAssetId, undefined)
+    assert.equal(editSubmit?.payload.pdfAssetId, undefined)
+
+    const youtube = await genvora.submissions.process('subject-nb21-youtube')
+    assert.equal(youtube.outcome, 'accepted')
+    assert.equal(genvora.fal.lastMockSubmission()?.modelId, 'google/nano-banana-2.1/edit')
+    assert.equal(
+      genvora.fal.lastMockSubmission()?.payload.video_url,
+      'https://www.youtube.com/watch?v=dQw4w9wgGcQ',
+    )
+
+    const pdf = await genvora.submissions.process('subject-nb21-pdf')
+    assert.equal(pdf.outcome, 'accepted')
+    assert.equal(genvora.fal.lastMockSubmission()?.modelId, 'google/nano-banana-2.1/edit')
+    assert.equal(
+      genvora.fal.lastMockSubmission()?.payload.pdf_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-nb21-pdf')}/${PDF_ID}?purpose=fal`,
+    )
+    assert.equal(genvora.fal.lastMockSubmission()?.payload.image_urls, undefined)
+
+    ports.media.probe = () => ({ fileSizeBytes: 15 * 1024 * 1024 + 1 })
+    const largePdf = await genvora.submissions.process('subject-nb21-pdf-large')
+    assert.equal(largePdf.outcome, 'failed')
+    if (largePdf.outcome !== 'failed') return
+    assert.equal(largePdf.code, 'INPUT_INVALID')
+    const largeVideo = await genvora.submissions.process('subject-nb21-video-large')
+    assert.equal(largeVideo.outcome, 'failed')
+    if (largeVideo.outcome !== 'failed') return
+    assert.equal(largeVideo.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 4)
   } finally {
     await genvora.close()
     db.cleanup()

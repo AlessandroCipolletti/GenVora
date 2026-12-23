@@ -25,6 +25,7 @@ import { HappyWanProviderPayloadAdapter } from './happy-wan.adapter.js'
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
 import { KlingO3VideoEditProviderPayloadAdapter } from './kling-o3-video-edit.adapter.js'
 import { MuseImage2ProviderPayloadAdapter } from './muse-image-2.adapter.js'
+import { NanoBanana21ProviderPayloadAdapter } from './nano-banana-2-1.adapter.js'
 import { RecastProviderPayloadAdapter } from './recast.adapter.js'
 import { PassthroughProviderPayloadAdapter } from './passthrough.adapter.js'
 import { QwenImage2ProviderPayloadAdapter } from './qwen-image-2.adapter.js'
@@ -657,6 +658,39 @@ test('seedream 5 pro adapter writes a clamped image size', () => {
   assert.equal(size.width, size.height)
   assert.ok(size.width > 0)
   assert.equal(adapter.canHandle(context('other', 'fal-ai/other', {})), false)
+})
+
+test('nano banana 2.1 adapter keeps edit context urls and drops host ids', () => {
+  const adapter = new NanoBanana21ProviderPayloadAdapter()
+  const text = adapter.adapt(
+    context('nano-banana-2-1', 'google/nano-banana-2.1', {
+      prompt: 'A lab',
+      image_urls: ['https://cdn.example/one.png'],
+      referenceImageAssetIds: ['asset'],
+    }),
+  )
+  assert.equal(text.payload.image_urls, undefined)
+  assert.equal(text.payload.referenceImageAssetIds, undefined)
+  assert.equal(text.meta?.mode, 'text-to-image')
+
+  const edit = adapter.adapt(
+    context('nano-banana-2-1', 'google/nano-banana-2.1/edit', {
+      prompt: 'Edit',
+      image_urls: ['https://cdn.example/one.png'],
+      video_url: 'https://cdn.example/clip.mp4',
+      pdf_url: 'https://cdn.example/doc.pdf',
+      videoAssetId: 'video',
+      pdfAssetId: 'pdf',
+      youtubeUrl: 'https://youtu.be/dQw4w9wgGcQ',
+    }),
+  )
+  assert.deepEqual(edit.payload.image_urls, ['https://cdn.example/one.png'])
+  assert.equal(edit.payload.video_url, 'https://cdn.example/clip.mp4')
+  assert.equal(edit.payload.pdf_url, 'https://cdn.example/doc.pdf')
+  assert.equal(edit.payload.videoAssetId, undefined)
+  assert.equal(edit.payload.pdfAssetId, undefined)
+  assert.equal(edit.payload.youtubeUrl, undefined)
+  assert.equal(adapter.canHandle(context('nano-banana-3', 'google/nano-banana-3', {})), false)
 })
 
 test('sora 2 adapter maps the first reference url to image_url', () => {

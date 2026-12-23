@@ -23,6 +23,7 @@ import { KlingO3VideoEditProviderPayloadAdapter } from './kling-o3-video-edit.ad
 import { MinimaxH3MaxProviderPayloadAdapter } from './minimax-h3-max.adapter.js'
 import { RecastProviderPayloadAdapter } from './recast.adapter.js'
 import { MuseImage2ProviderPayloadAdapter } from './muse-image-2.adapter.js'
+import { NanoBanana21ProviderPayloadAdapter } from './nano-banana-2-1.adapter.js'
 import { MuseVideo2ProviderPayloadAdapter } from './muse-video-2.adapter.js'
 import { MuseVideo2ExtendProviderPayloadAdapter } from './muse-video-2-extend.adapter.js'
 import { PassthroughProviderPayloadAdapter } from './passthrough.adapter.js'
@@ -68,6 +69,7 @@ const adapters: readonly ProviderPayloadAdapter[] = [
   new Seedance25ProviderPayloadAdapter(),
   new Seedance26ProviderPayloadAdapter(),
   new MuseImage2ProviderPayloadAdapter(),
+  new NanoBanana21ProviderPayloadAdapter(),
   new MuseVideo2ProviderPayloadAdapter(),
   new MuseVideo2ExtendProviderPayloadAdapter(),
   new HappyHorseProviderPayloadAdapter(),
