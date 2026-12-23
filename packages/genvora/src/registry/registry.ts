@@ -14,6 +14,7 @@ import { MINIMAX_H3_IMAGE_FEATURE } from './features/minimax-h3-image.js'
 import { KLING_IMAGE_O3_FEATURE } from './features/kling-image-o3.js'
 import { RECRAFT_V41_PRO_FEATURE } from './features/recraft-v41-pro.js'
 import { FLUX_2_PRO_FEATURE } from './features/flux-2-pro.js'
+import { FLUX_SCHNELL_FEATURE } from './features/flux-schnell.js'
 import { IDEOGRAM_V3_FEATURE } from './features/ideogram-v3.js'
 import { QWEN_IMAGE_2_FEATURE } from './features/qwen-image-2.js'
 import { VEO_3_1_FEATURE } from './features/veo-3-1.js'
@@ -129,6 +130,7 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'kling-image-o3': KLING_IMAGE_O3_FEATURE as unknown as GenerationFeatureConfig,
   'recraft-v41-pro': RECRAFT_V41_PRO_FEATURE as unknown as GenerationFeatureConfig,
   'flux-2-pro': FLUX_2_PRO_FEATURE as unknown as GenerationFeatureConfig,
+  'flux-schnell': FLUX_SCHNELL_FEATURE as unknown as GenerationFeatureConfig,
   'ideogram-v3': IDEOGRAM_V3_FEATURE as unknown as GenerationFeatureConfig,
   'qwen-image-2': QWEN_IMAGE_2_FEATURE as unknown as GenerationFeatureConfig,
   'veo-3-1': VEO_3_1_FEATURE as unknown as GenerationFeatureConfig,

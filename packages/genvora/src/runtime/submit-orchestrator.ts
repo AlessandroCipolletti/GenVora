@@ -262,6 +262,9 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     ) {
       return fail(input, context, 'SUBMIT_FAILED', 'Nano Banana 2.1 edit context URL is missing', refundOnFailure)
     }
+    if (feature.featureId === 'flux-schnell' && modelId.endsWith('/redux') && typeof adapted.payload.image_url !== 'string') {
+      return fail(input, context, 'SUBMIT_FAILED', 'FLUX.1 schnell Redux image URL is missing', refundOnFailure)
+    }
     const webhookUrl = falWebhookUrl({
       baseUrl: input.webhookBaseUrl,
       subjectId,

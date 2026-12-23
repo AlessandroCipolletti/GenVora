@@ -7,7 +7,7 @@ Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed
 - registry-move: 100
 - registry-stay: 13
 - registry-move-later: 0
-- registry-native: 17
+- registry-native: 18
 
 ## How a feature is classified
 
@@ -78,6 +78,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `flux-3-max` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/flux-3-max.ts` | `packages/genvora/src/registry/features/flux-3-max.test.ts` | Authored in GenVora. Text, start-and-end frame, and up to 10 keyframes. Duration 5 to 20 seconds. Quotes the shared per-second rate. |
 | `flux-3-1-image` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/flux-3-1-image.ts` | `packages/genvora/src/registry/features/flux-3-1-image.test.ts` | Authored in GenVora. Quality and fast text-to-image and edit, with layout boxes and up to 10 references. |
 | `nano-banana-2-1` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/nano-banana-2-1.ts` | `packages/genvora/src/registry/features/nano-banana-2-1.test.ts` | Authored in GenVora. Fal text-to-image and edit (`google/nano-banana-2.1`, `google/nano-banana-2.1/edit`). Edit takes up to 14 images, plus a video or PDF of at most 15 MB. |
+| `flux-schnell` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/flux-schnell.ts` | `packages/genvora/src/registry/features/flux-schnell.test.ts` | Authored in GenVora. Fal text-to-image and Redux (`fal-ai/flux/schnell`, `fal-ai/flux/schnell/redux`). Aliases `fal-ai/flux-1/schnell` and `fal-ai/flux-1/schnell/redux` share those schemas. |
 | `muse-image-2` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/muse-image-2.ts` | `packages/genvora/src/registry/features/muse-image-2.test.ts` | Authored in GenVora. Generate or edit with up to 10 reference images and exact output sizes. Each generated image is $0.01. |
 | `recast-pro` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/recast-pro.ts` | `packages/genvora/src/registry/features/recast.test.ts` | Authored in GenVora. Replaces one or two people from up to 10 photos. Source video is 5 to 45 seconds. |
 | `h3-max-recast` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/h3-max-recast.ts` | `packages/genvora/src/registry/features/recast.test.ts` | Authored in GenVora. Replaces people from up to 4 photos. Bills output seconds plus input-video tokens. |

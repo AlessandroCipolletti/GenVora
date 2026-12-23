@@ -756,3 +756,76 @@ test('nano banana 2.1 mock submit resolves edit context and rejects an oversized
     db.cleanup()
   }
 })
+
+test('flux schnell mock submit resolves redux image urls', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  ports.submissions.subjects.set('subject-schnell-text', {
+    featureId: 'flux-schnell',
+    status: 'pending',
+    input: { prompt: PROMPT, imageSizePreset: 'square_hd' },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-schnell-redux', {
+    featureId: 'flux-schnell',
+    status: 'pending',
+    input: { imageAssetId: IMAGE_ID, prompt: PROMPT },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-schnell-missing-url', {
+    featureId: 'flux-schnell',
+    status: 'pending',
+    input: { imageAssetId: IMAGE_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-schnell-invalid', {
+    featureId: 'flux-schnell',
+    status: 'pending',
+    input: { prompt: PROMPT, numInferenceSteps: 13 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  try {
+    await genvora.migrate()
+    const text = await genvora.submissions.process('subject-schnell-text')
+    assert.equal(text.outcome, 'accepted')
+    const textSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(textSubmit?.modelId, 'fal-ai/flux/schnell')
+    assert.equal(textSubmit?.payload.image_size, 'square_hd')
+    assert.equal(textSubmit?.payload.guidance_scale, 3.5)
+    assert.equal(textSubmit?.payload.image_url, undefined)
+    assert.equal(Array.isArray(textSubmit?.fixture.payload?.images), true)
+
+    const redux = await genvora.submissions.process('subject-schnell-redux')
+    assert.equal(redux.outcome, 'accepted')
+    const reduxSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(reduxSubmit?.modelId, 'fal-ai/flux/schnell/redux')
+    assert.equal(
+      reduxSubmit?.payload.image_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-schnell-redux')}/${IMAGE_ID}?purpose=fal`,
+    )
+    assert.equal(reduxSubmit?.payload.imageAssetId, undefined)
+    assert.equal(reduxSubmit?.payload.prompt, undefined)
+    assert.equal(reduxSubmit?.payload.guidance_scale, undefined)
+
+    ports.media.resolveUrl = () => ''
+    const missing = await genvora.submissions.process('subject-schnell-missing-url')
+    assert.equal(missing.outcome, 'failed')
+    if (missing.outcome !== 'failed') return
+    assert.equal(missing.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 1)
+
+    const invalid = await genvora.submissions.process('subject-schnell-invalid')
+    assert.equal(invalid.outcome, 'failed')
+    if (invalid.outcome !== 'failed') return
+    assert.equal(invalid.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 3)
+  } finally {
+    await genvora.close()
+    db.cleanup()
+  }
+})

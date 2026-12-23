@@ -5,6 +5,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import type { GenerationFeatureConfig } from '../../registry/types.js'
 import { Flux2ProProviderPayloadAdapter } from './flux-2-pro.adapter.js'
+import { FluxSchnellProviderPayloadAdapter } from './flux-schnell.adapter.js'
 import { Flux31VideoProviderPayloadAdapter } from './flux-3-1-video.adapter.js'
 import { Flux3MaxProviderPayloadAdapter } from './flux-3-max.adapter.js'
 import { Flux31ImageProviderPayloadAdapter } from './flux-3-1-image.adapter.js'
@@ -691,6 +692,42 @@ test('nano banana 2.1 adapter keeps edit context urls and drops host ids', () =>
   assert.equal(edit.payload.pdfAssetId, undefined)
   assert.equal(edit.payload.youtubeUrl, undefined)
   assert.equal(adapter.canHandle(context('nano-banana-3', 'google/nano-banana-3', {})), false)
+})
+
+test('flux schnell adapter keeps redux image urls and drops host ids', () => {
+  const adapter = new FluxSchnellProviderPayloadAdapter()
+  const text = adapter.adapt(
+    context('flux-schnell', 'fal-ai/flux/schnell', {
+      prompt: 'A tiger',
+      guidance_scale: 3.5,
+      image_url: 'https://cdn.example/one.png',
+      imageAssetId: 'asset',
+      width: 1280,
+      height: 720,
+      imageSizePreset: 'square_hd',
+    }),
+  )
+  assert.equal(text.payload.prompt, 'A tiger')
+  assert.equal(text.payload.image_url, undefined)
+  assert.equal(text.payload.imageAssetId, undefined)
+  assert.equal(text.payload.width, undefined)
+  assert.equal(text.payload.height, undefined)
+  assert.equal(text.payload.imageSizePreset, undefined)
+  assert.equal(text.meta?.mode, 'text-to-image')
+
+  const redux = adapter.adapt(
+    context('flux-schnell', 'fal-ai/flux/schnell/redux', {
+      prompt: 'Ignore',
+      guidance_scale: 3.5,
+      image_url: 'https://cdn.example/one.png',
+      imageAssetId: 'asset',
+    }),
+  )
+  assert.equal(redux.payload.image_url, 'https://cdn.example/one.png')
+  assert.equal(redux.payload.prompt, undefined)
+  assert.equal(redux.payload.guidance_scale, undefined)
+  assert.equal(redux.payload.imageAssetId, undefined)
+  assert.equal(adapter.canHandle(context('flux-2-pro', 'fal-ai/flux-2-pro', {})), false)
 })
 
 test('sora 2 adapter maps the first reference url to image_url', () => {
