@@ -1,6 +1,6 @@
 {
   "package_name": "genvora",
-  "package_version": "1.0.0-rc.1",
+  "package_version": "1.0.0-rc.2",
   "integration_version": 1,
   "needs_account": false,
   "hosted_control_plane": "unsupported",

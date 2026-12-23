@@ -1,6 +1,6 @@
 {
   "name": "genvora",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "Headless TypeScript SDK for Fal.ai and ElevenLabs generation. Registry, webhooks, and logs. No GenVora account.",
   "type": "module",
   "license": "MIT",
