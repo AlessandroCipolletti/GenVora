@@ -309,6 +309,29 @@ test('health returns ok and no secrets', async () => {
   }
 })
 
+test('singular audio payload stores the returned file', async () => {
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ ports })
+  subject(ports, 'subject-music-audio')
+  try {
+    await genvora.migrate()
+    const response = await postFal(genvora, 'subject-music-audio', {
+      request_id: 'req-music-audio',
+      status: 'OK',
+      payload: {
+        audio: { url: 'https://cdn.example/song.mp3', content_type: 'audio/mpeg' },
+      },
+    })
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { ok: true })
+    assert.equal(ports.ingest.outputs.length, 1)
+    assert.equal(ports.ingest.outputs[0]?.url, 'https://cdn.example/song.mp3')
+    assert.equal(ports.submissions.subjects.get('subject-music-audio')?.status, 'succeeded')
+  } finally {
+    await genvora.close()
+  }
+})
+
 test('singular video payload stores the returned file', async () => {
   const ports = createMemoryPorts()
   const genvora = createTestGenVora({ ports })

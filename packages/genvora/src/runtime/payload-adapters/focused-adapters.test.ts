@@ -27,6 +27,7 @@ import { PixverseVibeMvProviderPayloadAdapter } from './pixverse-vibemv.adapter.
 import { Ltx25AudioToVideoProviderPayloadAdapter } from './ltx-2-5-audio-to-video.adapter.js'
 import { MireloSfx20ProviderPayloadAdapter } from './mirelo-sfx-2-0.adapter.js'
 import { BirefnetV2ProviderPayloadAdapter } from './birefnet-v2.adapter.js'
+import { ElevenLabsMusic25ProviderPayloadAdapter } from './elevenlabs-music-2-5.adapter.js'
 import { HappyWanPrimeProviderPayloadAdapter } from './happy-wan-prime.adapter.js'
 import { HappyWanProviderPayloadAdapter } from './happy-wan.adapter.js'
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
@@ -583,6 +584,80 @@ test('birefnet v2 adapter keeps Fal fields and drops leftover host keys', () => 
   )
   assert.equal(clamped.payload.operating_resolution, '1024x1024')
   assert.equal(adapter.canHandle(context('mirelo-sfx-2-0', 'mirelo-ai/sfx2.0/text-to-audio', {})), false)
+})
+
+test('elevenlabs music 2.5 adapter keeps Fal fields and drops leftover host keys', () => {
+  const adapter = new ElevenLabsMusic25ProviderPayloadAdapter()
+  const prompt = adapter.adapt(
+    context('elevenlabs-music-2-5', 'elevenlabs/music/v2.5', {
+      prompt: ' jungle ',
+      musicLengthMs: 30000,
+      forceInstrumental: true,
+      outputFormat: 'pcm_44100',
+      seed: 3,
+      enable_safety_checker: false,
+    }),
+  )
+  assert.equal(prompt.payload.prompt, 'jungle')
+  assert.equal(prompt.payload.output_format, 'mp3_48000_192')
+  assert.equal(prompt.payload.force_instrumental, false)
+  assert.equal(prompt.payload.music_length_ms, undefined)
+  assert.equal(prompt.payload.seed, undefined)
+  assert.equal(prompt.payload.enable_safety_checker, true)
+  assert.equal(prompt.payload.musicLengthMs, undefined)
+  const plan = adapter.adapt(
+    context('elevenlabs-music-2-5', 'elevenlabs/music/v2.5', {
+      composition_plan: {
+        chunks: [
+          {
+            text: '[Verse 1]\nline',
+            duration_ms: 15000,
+            positive_styles: ['synthwave'],
+            audio_reference: {
+              audio_url: 'https://cdn.example/ref.mp3',
+              audioAssetId: 'audio',
+              start_ms: 0,
+              end_ms: 15000,
+              strength: 'high',
+            },
+          },
+        ],
+      },
+      seed: 7,
+      compositionPlan: { chunks: [] },
+    }),
+  )
+  const chunks = (plan.payload.composition_plan as { chunks: Array<Record<string, unknown>> }).chunks
+  assert.equal(chunks[0]?.duration_ms, 15000)
+  assert.equal((chunks[0]?.audio_reference as { audio_url?: string }).audio_url, 'https://cdn.example/ref.mp3')
+  assert.equal((chunks[0]?.audio_reference as { audioAssetId?: string }).audioAssetId, undefined)
+  assert.equal(plan.payload.seed, 7)
+  assert.equal(plan.payload.force_instrumental, undefined)
+  assert.equal(plan.payload.compositionPlan, undefined)
+  const defaults = adapter.adapt(context('elevenlabs-music-2-5', 'elevenlabs/music/v2.5', { prompt: 'song' }))
+  assert.equal(defaults.payload.output_format, 'mp3_48000_192')
+  assert.equal(defaults.payload.force_instrumental, false)
+  const clamped = adapter.adapt(
+    context('elevenlabs-music-2-5', 'elevenlabs/music/v2.5', {
+      prompt: 'song',
+      music_length_ms: 1000,
+    }),
+  )
+  assert.equal(clamped.payload.music_length_ms, 3000)
+  const clampedPlan = adapter.adapt(
+    context('elevenlabs-music-2-5', 'elevenlabs/music/v2.5', {
+      composition_plan: {
+        chunks: [{ text: 'line', duration_ms: 1000, positive_styles: ['pop'] }],
+      },
+      seed: -4,
+    }),
+  )
+  assert.equal(
+    ((clampedPlan.payload.composition_plan as { chunks: Array<Record<string, unknown>> }).chunks[0]?.duration_ms),
+    3000,
+  )
+  assert.equal(clampedPlan.payload.seed, 0)
+  assert.equal(adapter.canHandle(context('birefnet-v2', 'fal-ai/birefnet/v2', {})), false)
 })
 
 test('flux 3.1 video adapter keeps reference urls and a start image', () => {

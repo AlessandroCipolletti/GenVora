@@ -21,6 +21,8 @@ import {
   BIREFNET_V2_SOURCE_IMAGE_WIDTH_KEY,
   birefnetV2Mode,
 } from '../registry/features/birefnet-v2.js'
+import { ELEVENLABS_MUSIC_25_AUDIO_WINDOW_MS_MAX } from '../registry/features/elevenlabs-music-2-5-fal-limits.js'
+import { elevenLabsMusic25AudioAssetIds } from '../registry/features/elevenlabs-music-2-5.js'
 import { resolveFeatureInputRestrictions } from '../registry/resolveInputRestrictions.js'
 import type { GenerationFeatureConfig, ImageInputRestrictions } from '../registry/types.js'
 import type { BillingPort, MediaPort, SubmissionContext, SubmissionContextPort, SubmissionError } from '../server/ports.js'
@@ -244,6 +246,18 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     }
   }
 
+  if (feature.featureId === 'elevenlabs-music-2-5') {
+    try {
+      const issue = await elevenLabsMusic25Probe(input.media, subjectId, submissionInput)
+      if (issue) {
+        return fail(input, context, INPUT_INVALID, issue)
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
+      return fail(input, context, 'ENRICH_FAILED', message)
+    }
+  }
+
   if (feature.featureId === 'ideogram-4-6') {
     try {
       const probed = await ideogram46Probe(input.media, subjectId, submissionInput)
@@ -405,6 +419,12 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
       }
       if (stringField(submissionInput.videoAssetId) && typeof adapted.payload.video_url !== 'string') {
         return fail(input, context, 'SUBMIT_FAILED', 'BiRefNet v2 video URL is missing', refundOnFailure)
+      }
+    }
+    if (feature.featureId === 'elevenlabs-music-2-5') {
+      const expected = elevenLabsMusic25AudioAssetIds(submissionInput).length
+      if (expected > 0 && elevenLabsMusic25ResolvedAudioUrlCount(adapted.payload.composition_plan) !== expected) {
+        return fail(input, context, 'SUBMIT_FAILED', 'ElevenLabs Music 2.5 audio reference URL is missing', refundOnFailure)
       }
     }
     if (
@@ -642,6 +662,8 @@ async function resolveFalMedia(args: {
     payload.audio_url = audioUrl
   }
 
+  payload = await resolveCompositionPlanAudio(payload, urlFor)
+
   const referenceImageAssetIds: string[] = []
   for (const id of stringList(payload.referenceImageAssetIds)) {
     referenceImageAssetIds.push(await convertImage(id, restrictions.referenceImages))
@@ -848,6 +870,80 @@ function integerField(value: unknown): number | undefined {
   if (!/^-?\d+$/.test(trimmed)) return undefined
   const parsed = Number(trimmed)
   return Number.isSafeInteger(parsed) ? parsed : undefined
+}
+
+async function resolveCompositionPlanAudio(
+  payload: Record<string, unknown>,
+  urlFor: (mediaId: string) => string | Promise<string>,
+): Promise<Record<string, unknown>> {
+  const plan = payload.composition_plan
+  if (!plan || typeof plan !== 'object') return payload
+  const chunks = (plan as { chunks?: unknown }).chunks
+  if (!Array.isArray(chunks)) return payload
+  const nextChunks = []
+  for (const chunk of chunks) {
+    if (!chunk || typeof chunk !== 'object') {
+      nextChunks.push(chunk)
+      continue
+    }
+    const record = { ...(chunk as Record<string, unknown>) }
+    const reference = record.audio_reference
+    if (reference && typeof reference === 'object') {
+      const ref = { ...(reference as Record<string, unknown>) }
+      const assetId = stringField(ref.audioAssetId)
+      if (assetId) {
+        ref.audio_url = await Promise.resolve(urlFor(assetId))
+        delete ref.audioAssetId
+      }
+      record.audio_reference = ref
+    }
+    nextChunks.push(record)
+  }
+  return { ...payload, composition_plan: { ...(plan as Record<string, unknown>), chunks: nextChunks } }
+}
+
+function elevenLabsMusic25ResolvedAudioUrlCount(plan: unknown): number {
+  if (!plan || typeof plan !== 'object') return 0
+  const chunks = (plan as { chunks?: unknown }).chunks
+  if (!Array.isArray(chunks)) return 0
+  let count = 0
+  for (const chunk of chunks) {
+    if (!chunk || typeof chunk !== 'object') continue
+    const reference = (chunk as { audio_reference?: unknown }).audio_reference
+    if (!reference || typeof reference !== 'object') continue
+    const url = (reference as { audio_url?: unknown }).audio_url
+    if (typeof url === 'string' && url.length > 0) count += 1
+  }
+  return count
+}
+
+async function elevenLabsMusic25Probe(
+  media: MediaPort,
+  subjectId: string,
+  input: Record<string, unknown>,
+): Promise<string | undefined> {
+  const plan = input.compositionPlan
+  if (!plan || typeof plan !== 'object') return undefined
+  const chunks = (plan as { chunks?: unknown }).chunks
+  if (!Array.isArray(chunks)) return undefined
+  for (const chunk of chunks) {
+    if (!chunk || typeof chunk !== 'object') continue
+    const reference = (chunk as { audioReference?: unknown }).audioReference
+    if (!reference || typeof reference !== 'object') continue
+    const assetId = stringField((reference as { audioAssetId?: unknown }).audioAssetId)
+    if (!assetId) continue
+    const probe = await media.probe({ subjectId, mediaId: assetId })
+    const duration = probe.durationSeconds
+    if (typeof duration !== 'number' || !Number.isFinite(duration) || duration <= 0) continue
+    const durationMs = duration * 1000
+    const startMs = integerField((reference as { startMs?: unknown }).startMs) ?? 0
+    const probedEnd = integerField((reference as { endMs?: unknown }).endMs)
+    const endMs = probedEnd ?? Math.min(startMs + ELEVENLABS_MUSIC_25_AUDIO_WINDOW_MS_MAX, durationMs)
+    if (startMs >= durationMs || endMs > durationMs) {
+      return 'ElevenLabs Music 2.5 audio reference window must lie inside the clip'
+    }
+  }
+  return undefined
 }
 
 async function birefnetV2Probe(

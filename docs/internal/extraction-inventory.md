@@ -7,7 +7,7 @@ Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed
 - registry-move: 100
 - registry-stay: 13
 - registry-move-later: 0
-- registry-native: 24
+- registry-native: 25
 
 ## How a feature is classified
 
@@ -72,6 +72,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `ltx-2-5-audio-to-video` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/ltx-2-5-audio-to-video.ts` | `packages/genvora/src/registry/features/ltx-2-5-audio-to-video.test.ts` | Authored in GenVora. Fal Pro and Fast audio-to-video (`lightricks/ltx-2.5/audio-to-video/pro`, `lightricks/ltx-2.5/audio-to-video/fast`). Audio is 2 to 20 seconds, and Pro stops at 10. |
 | `mirelo-sfx-2-0` | native | fal | audio | none | fal-fall-through | `packages/genvora/src/registry/features/mirelo-sfx-2-0.ts` | `packages/genvora/src/registry/features/mirelo-sfx-2-0.test.ts` | Authored in GenVora. Fal text-to-audio, video-to-audio, and video-to-video (`mirelo-ai/sfx2.0/text-to-audio`, `mirelo-ai/sfx2.0/video-to-audio`, `mirelo-ai/sfx2.0/video-to-video`). |
 | `birefnet-v2` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/birefnet-v2.ts` | `packages/genvora/src/registry/features/birefnet-v2.test.ts` | Authored in GenVora. Fal image and video background removal (`fal-ai/birefnet/v2`, `fal-ai/birefnet/v2/video`). |
+| `elevenlabs-music-2-5` | native | fal | audio | none | fal-fall-through | `packages/genvora/src/registry/features/elevenlabs-music-2-5.ts` | `packages/genvora/src/registry/features/elevenlabs-music-2-5.test.ts` | Authored in GenVora. Fal ElevenLabs Music v2.5 (`elevenlabs/music/v2.5`). Prompt or composition plan. Billed per output minute, rounded up. |
 | `happy-wan-prime` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan-prime.ts` | `packages/genvora/src/registry/features/happy-wan-prime.test.ts` | Authored in GenVora. Endpoints alibaba/happy-wan/prime/text-to-video, image-to-video, and reference-to-video. Quotes list price, not the temporary discount. |
 | `happy-wan-prime-extend` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan-prime-extend.ts` | `packages/genvora/src/registry/features/happy-wan-prime.test.ts` | Prime extend returns the new segment only and reaches 4K and 4K HDR. Source video is billed with the output. |
 | `happy-wan-prime-edit` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan-prime-edit.ts` | `packages/genvora/src/registry/features/happy-wan-prime.test.ts` | Prime edit follows the source length. Source and extra reference video are billed with the output. |

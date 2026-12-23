@@ -1588,7 +1588,10 @@ test('mirelo sfx 2.0 mock submit routes text and video endpoints', async () => {
     assert.equal(textSubmit?.payload.mode, undefined)
     const fixtureAudio = textSubmit?.fixture.payload?.audio
     assert.equal(Array.isArray(fixtureAudio), true)
-    assert.equal(fixtureAudio?.[0]?.url.startsWith('https://genvora.test/mock/'), true)
+    assert.equal(
+      Array.isArray(fixtureAudio) ? fixtureAudio[0]?.url.startsWith('https://genvora.test/mock/') : false,
+      true,
+    )
     assert.equal(ports.billing.debits[0]?.credits, 30)
 
     ports.media.probe = () => ({ durationSeconds: 8 })
@@ -1801,6 +1804,141 @@ test('birefnet v2 mock submit routes image and video endpoints', async () => {
     if (missingVideo.outcome !== 'failed') return
     assert.equal(missingVideo.code, 'SUBMIT_FAILED')
     assert.equal(ports.billing.refunds.length, 2)
+  } finally {
+    await genvora.close()
+    db.cleanup()
+  }
+})
+
+test('elevenlabs music 2.5 mock submit routes prompt and composition plan', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  ports.submissions.subjects.set('subject-music-prompt', {
+    featureId: 'elevenlabs-music-2-5',
+    status: 'pending',
+    input: { prompt: 'Mysterious jungle soundtrack', musicLengthMs: 30000 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-music-plan', {
+    featureId: 'elevenlabs-music-2-5',
+    status: 'pending',
+    input: {
+      compositionPlan: {
+        chunks: [
+          {
+            text: '[Verse 1]\nNeon rain on empty streets',
+            durationMs: 15000,
+            positiveStyles: ['synthwave'],
+            audioReference: { audioAssetId: AUDIO_ID, startMs: 0, endMs: 15000, strength: 'high' },
+          },
+        ],
+      },
+      seed: 7,
+    },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-music-invalid', {
+    featureId: 'elevenlabs-music-2-5',
+    status: 'pending',
+    input: { prompt: 'song', musicLengthMs: 2999 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-music-window', {
+    featureId: 'elevenlabs-music-2-5',
+    status: 'pending',
+    input: {
+      compositionPlan: {
+        chunks: [
+          {
+            text: '[Verse 1]\nline',
+            durationMs: 15000,
+            positiveStyles: ['synthwave'],
+            audioReference: { audioAssetId: AUDIO_ID, startMs: 0, endMs: 15000 },
+          },
+        ],
+      },
+    },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-music-missing-audio', {
+    featureId: 'elevenlabs-music-2-5',
+    status: 'pending',
+    input: {
+      compositionPlan: {
+        chunks: [
+          {
+            text: '[Verse 1]\nline',
+            durationMs: 15000,
+            positiveStyles: ['synthwave'],
+            audioReference: { audioAssetId: AUDIO_ID, startMs: 0, endMs: 15000 },
+          },
+        ],
+      },
+    },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  try {
+    await genvora.migrate()
+    const prompt = await genvora.submissions.process('subject-music-prompt')
+    assert.equal(prompt.outcome, 'accepted')
+    const promptSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(promptSubmit?.modelId, 'elevenlabs/music/v2.5')
+    assert.equal(promptSubmit?.payload.prompt, 'Mysterious jungle soundtrack')
+    assert.equal(promptSubmit?.payload.music_length_ms, 30000)
+    assert.equal(promptSubmit?.payload.output_format, 'mp3_48000_192')
+    assert.equal(promptSubmit?.payload.enable_safety_checker, true)
+    assert.equal(promptSubmit?.payload.musicLengthMs, undefined)
+    const fixtureAudio = promptSubmit?.fixture.payload?.audio
+    assert.equal(Array.isArray(fixtureAudio), false)
+    assert.equal(
+      fixtureAudio && !Array.isArray(fixtureAudio) ? fixtureAudio.url.startsWith('https://genvora.test/mock/') : false,
+      true,
+    )
+    assert.equal(ports.billing.debits[0]?.credits, 60)
+
+    ports.media.probe = () => ({ durationSeconds: 20 })
+    const plan = await genvora.submissions.process('subject-music-plan')
+    assert.equal(plan.outcome, 'accepted')
+    const planSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(planSubmit?.modelId, 'elevenlabs/music/v2.5')
+    const chunks = (planSubmit?.payload.composition_plan as { chunks?: Array<Record<string, unknown>> } | undefined)
+      ?.chunks
+    assert.equal(
+      (chunks?.[0]?.audio_reference as { audio_url?: string } | undefined)?.audio_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-music-plan')}/${AUDIO_ID}?purpose=fal`,
+    )
+    assert.equal((chunks?.[0]?.audio_reference as { audioAssetId?: string } | undefined)?.audioAssetId, undefined)
+    assert.equal(planSubmit?.payload.seed, 7)
+    assert.equal(planSubmit?.payload.compositionPlan, undefined)
+    assert.equal(ports.billing.debits[1]?.credits, 60)
+
+    const invalid = await genvora.submissions.process('subject-music-invalid')
+    assert.equal(invalid.outcome, 'failed')
+    if (invalid.outcome !== 'failed') return
+    assert.equal(invalid.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 2)
+
+    ports.media.probe = () => ({ durationSeconds: 10 })
+    const window = await genvora.submissions.process('subject-music-window')
+    assert.equal(window.outcome, 'failed')
+    if (window.outcome !== 'failed') return
+    assert.equal(window.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 2)
+
+    ports.media.probe = () => ({ durationSeconds: 20 })
+    const resolveUrl = ports.media.resolveUrl.bind(ports.media)
+    ports.media.resolveUrl = (args) => (args.mediaId === AUDIO_ID ? '' : resolveUrl(args))
+    const missing = await genvora.submissions.process('subject-music-missing-audio')
+    assert.equal(missing.outcome, 'failed')
+    if (missing.outcome !== 'failed') return
+    assert.equal(missing.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 1)
   } finally {
     await genvora.close()
     db.cleanup()

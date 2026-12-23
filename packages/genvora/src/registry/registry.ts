@@ -38,6 +38,7 @@ import { PIXVERSE_VIBEMV_FEATURE } from './features/pixverse-vibemv.js'
 import { LTX_25_AUDIO_TO_VIDEO_FEATURE } from './features/ltx-2-5-audio-to-video.js'
 import { MIRELO_SFX_20_FEATURE } from './features/mirelo-sfx-2-0.js'
 import { BIREFNET_V2_FEATURE } from './features/birefnet-v2.js'
+import { ELEVENLABS_MUSIC_25_FEATURE } from './features/elevenlabs-music-2-5.js'
 import { HAPPY_WAN_PRIME_FEATURE } from './features/happy-wan-prime.js'
 import { HAPPY_WAN_PRIME_EXTEND_FEATURE } from './features/happy-wan-prime-extend.js'
 import { HAPPY_WAN_PRIME_EDIT_FEATURE } from './features/happy-wan-prime-edit.js'
@@ -161,6 +162,7 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'ltx-2-5-audio-to-video': LTX_25_AUDIO_TO_VIDEO_FEATURE as unknown as GenerationFeatureConfig,
   'mirelo-sfx-2-0': MIRELO_SFX_20_FEATURE as unknown as GenerationFeatureConfig,
   'birefnet-v2': BIREFNET_V2_FEATURE as unknown as GenerationFeatureConfig,
+  'elevenlabs-music-2-5': ELEVENLABS_MUSIC_25_FEATURE as unknown as GenerationFeatureConfig,
   'happy-wan-prime': HAPPY_WAN_PRIME_FEATURE as unknown as GenerationFeatureConfig,
   'happy-wan-prime-extend': HAPPY_WAN_PRIME_EXTEND_FEATURE as unknown as GenerationFeatureConfig,
   'happy-wan-prime-edit': HAPPY_WAN_PRIME_EDIT_FEATURE as unknown as GenerationFeatureConfig,
