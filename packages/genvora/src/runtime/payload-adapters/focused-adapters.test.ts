@@ -19,6 +19,7 @@ import { Kling3ProTurboProviderPayloadAdapter } from './kling-3-pro-turbo.adapte
 import { Kling40ProviderPayloadAdapter } from './kling-4-0.adapter.js'
 import { Kling45ProviderPayloadAdapter } from './kling-4-5.adapter.js'
 import { PixverseV7ProviderPayloadAdapter } from './pixverse-v7.adapter.js'
+import { PixverseVibeMvProviderPayloadAdapter } from './pixverse-vibemv.adapter.js'
 import { HappyWanPrimeProviderPayloadAdapter } from './happy-wan-prime.adapter.js'
 import { HappyWanProviderPayloadAdapter } from './happy-wan.adapter.js'
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
@@ -262,6 +263,37 @@ test('pixverse v7 adapter names references and keeps the start image', () => {
   assert.equal(image.payload.image_url, 'https://cdn.example/start.png')
   assert.equal(image.payload.aspect_ratio, undefined)
   assert.equal(image.payload.prompt, undefined)
+})
+
+test('pixverse vibemv adapter keeps audio and custom style urls', () => {
+  const adapter = new PixverseVibeMvProviderPayloadAdapter()
+  const custom = adapter.adapt(
+    context('pixverse-vibemv', 'pixverse/music-video/vibemv', {
+      audio_url: 'https://cdn.example/song.wav',
+      image_url: 'https://cdn.example/hero.png',
+      style_image_url: 'https://cdn.example/style.png',
+      style: 'Custom',
+      audioAssetId: 'audio',
+      styleImageAssetId: 'style',
+      audioDurationSeconds: 12,
+      lip_sync_switch: true,
+    }),
+  )
+  assert.equal(custom.payload.audio_url, 'https://cdn.example/song.wav')
+  assert.equal(custom.payload.image_url, 'https://cdn.example/hero.png')
+  assert.equal(custom.payload.style_image_url, 'https://cdn.example/style.png')
+  assert.equal(custom.payload.audioDurationSeconds, undefined)
+  assert.equal(custom.payload.audioAssetId, undefined)
+
+  const preset = adapter.adapt(
+    context('pixverse-vibemv', 'pixverse/music-video/vibemv', {
+      audio_url: 'https://cdn.example/song.wav',
+      style_image_url: 'https://cdn.example/style.png',
+      style: 'Cinematic',
+    }),
+  )
+  assert.equal(preset.payload.style_image_url, undefined)
+  assert.equal(adapter.canHandle(context('pixverse-v7', 'pixverse/v7/text-to-video', {})), false)
 })
 
 test('flux 3.1 video adapter keeps reference urls and a start image', () => {

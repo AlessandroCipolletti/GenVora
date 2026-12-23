@@ -7,7 +7,7 @@ Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed
 - registry-move: 100
 - registry-stay: 13
 - registry-move-later: 0
-- registry-native: 15
+- registry-native: 16
 
 ## How a feature is classified
 
@@ -68,6 +68,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `kling-4-5` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/kling-4-5.ts` | `packages/genvora/src/registry/features/kling-4-5.test.ts` | Authored in GenVora. Endpoints kling/v4.5-preview/text-to-video and image-to-video. 480p is draft mode. |
 | `kling-4-5-draft` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/kling-4-5-draft.ts` | `packages/genvora/src/registry/features/kling-4-5.test.ts` | Finishes a 480p draft at 1080p via kling/v4.5-preview/draft-to-video within 14 days. |
 | `pixverse-v7` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/pixverse-v7.ts` | `packages/genvora/src/registry/features/pixverse-v7.test.ts` | Authored in GenVora. Endpoints pixverse/v7/text-to-video, image-to-video, and reference-to-video. |
+| `pixverse-vibemv` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/pixverse-vibemv.ts` | `packages/genvora/src/registry/features/pixverse-vibemv.test.ts` | Authored in GenVora. Endpoint pixverse/music-video/vibemv. Audio is 10 seconds to 6 minutes and billed in whole seconds. |
 | `happy-wan-prime` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan-prime.ts` | `packages/genvora/src/registry/features/happy-wan-prime.test.ts` | Authored in GenVora. Endpoints alibaba/happy-wan/prime/text-to-video, image-to-video, and reference-to-video. Quotes list price, not the temporary discount. |
 | `happy-wan-prime-extend` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan-prime-extend.ts` | `packages/genvora/src/registry/features/happy-wan-prime.test.ts` | Prime extend returns the new segment only and reaches 4K and 4K HDR. Source video is billed with the output. |
 | `happy-wan-prime-edit` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan-prime-edit.ts` | `packages/genvora/src/registry/features/happy-wan-prime.test.ts` | Prime edit follows the source length. Source and extra reference video are billed with the output. |

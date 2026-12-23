@@ -16,6 +16,7 @@ import { Kling3ProTurboProviderPayloadAdapter } from './kling-3-pro-turbo.adapte
 import { Kling40ProviderPayloadAdapter } from './kling-4-0.adapter.js'
 import { Kling45ProviderPayloadAdapter } from './kling-4-5.adapter.js'
 import { PixverseV7ProviderPayloadAdapter } from './pixverse-v7.adapter.js'
+import { PixverseVibeMvProviderPayloadAdapter } from './pixverse-vibemv.adapter.js'
 import { HappyWanPrimeProviderPayloadAdapter } from './happy-wan-prime.adapter.js'
 import { Kling40VideoEditProviderPayloadAdapter } from './kling-4-0-video-edit.adapter.js'
 import { KlingO3VideoEditProviderPayloadAdapter } from './kling-o3-video-edit.adapter.js'
@@ -58,6 +59,7 @@ const adapters: readonly ProviderPayloadAdapter[] = [
   new Kling40ProviderPayloadAdapter(),
   new Kling45ProviderPayloadAdapter(),
   new PixverseV7ProviderPayloadAdapter(),
+  new PixverseVibeMvProviderPayloadAdapter(),
   new HappyWanPrimeProviderPayloadAdapter(),
   new HappyWanProviderPayloadAdapter(),
   new Sora2ProviderPayloadAdapter(),

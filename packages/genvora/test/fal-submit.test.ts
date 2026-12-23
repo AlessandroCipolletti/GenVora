@@ -547,3 +547,96 @@ test('flux 3 max mock submit resolves frame urls and records a video fixture', a
     db.cleanup()
   }
 })
+
+test('pixverse vibemv mock submit resolves audio and image urls', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  const styleId = '77777777-7777-4777-8777-777777777777'
+  ports.submissions.subjects.set('subject-vibemv', {
+    featureId: 'pixverse-vibemv',
+    status: 'pending',
+    input: {
+      audioAssetId: AUDIO_ID,
+      imageAssetId: IMAGE_ID,
+      styleImageAssetId: styleId,
+      audioDurationSeconds: 10,
+      style: 'Custom',
+      resolution: '720p',
+    },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-vibemv-short', {
+    featureId: 'pixverse-vibemv',
+    status: 'pending',
+    input: { audioAssetId: AUDIO_ID, audioDurationSeconds: 9 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-vibemv-probe', {
+    featureId: 'pixverse-vibemv',
+    status: 'pending',
+    input: { audioAssetId: AUDIO_ID, audioDurationSeconds: 10 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-vibemv-unknown', {
+    featureId: 'pixverse-vibemv',
+    status: 'pending',
+    input: { audioAssetId: AUDIO_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  try {
+    await genvora.migrate()
+    const accepted = await genvora.submissions.process('subject-vibemv')
+    assert.equal(accepted.outcome, 'accepted')
+    const submitted = genvora.fal.lastMockSubmission()
+    assert.equal(submitted?.modelId, 'pixverse/music-video/vibemv')
+    assert.equal(
+      submitted?.payload.audio_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-vibemv')}/${AUDIO_ID}?purpose=fal`,
+    )
+    assert.equal(
+      submitted?.payload.image_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-vibemv')}/${IMAGE_ID}?purpose=fal`,
+    )
+    assert.equal(
+      submitted?.payload.style_image_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-vibemv')}/${styleId}?purpose=fal`,
+    )
+    assert.equal(submitted?.payload.audioAssetId, undefined)
+    assert.equal(submitted?.payload.audioDurationSeconds, undefined)
+    assert.equal(submitted?.payload.enable_safety_checker, true)
+    const fixtureVideo = submitted?.fixture.payload?.video
+    assert.equal(Array.isArray(fixtureVideo), false)
+    assert.equal(
+      fixtureVideo && !Array.isArray(fixtureVideo) ? fixtureVideo.url.startsWith('https://genvora.test/mock/') : false,
+      true,
+    )
+    assert.equal(ports.billing.debits[0]?.credits, 60)
+
+    const short = await genvora.submissions.process('subject-vibemv-short')
+    assert.equal(short.outcome, 'failed')
+    if (short.outcome !== 'failed') return
+    assert.equal(short.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 1)
+
+    ports.media.probe = () => ({ durationSeconds: 12.2 })
+    const probed = await genvora.submissions.process('subject-vibemv-probe')
+    assert.equal(probed.outcome, 'accepted')
+    assert.equal(ports.billing.debits[1]?.credits, 78)
+    assert.equal(genvora.fal.lastMockSubmission()?.payload.audioDurationSeconds, undefined)
+
+    ports.media.probe = () => ({})
+    const unknown = await genvora.submissions.process('subject-vibemv-unknown')
+    assert.equal(unknown.outcome, 'failed')
+    if (unknown.outcome !== 'failed') return
+    assert.equal(unknown.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 2)
+  } finally {
+    await genvora.close()
+    db.cleanup()
+  }
+})

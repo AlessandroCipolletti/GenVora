@@ -119,8 +119,29 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     return fail(input, context, 'ENRICH_FAILED', message)
   }
 
-  if (feature.featureId === 'translate-audio' && !feature.generationInputSchema.safeParse(submissionInput).success) {
-    return fail(input, context, INPUT_INVALID, 'Stored generation input is invalid')
+  if (feature.featureId === 'pixverse-vibemv') {
+    const audioAssetId = stringField(submissionInput.audioAssetId)
+    if (audioAssetId) {
+      try {
+        const probe = await input.media.probe({ subjectId, mediaId: audioAssetId })
+        const duration = probe.durationSeconds
+        if (typeof duration === 'number' && Number.isFinite(duration) && duration > 0) {
+          submissionInput = { ...submissionInput, audioDurationSeconds: duration }
+          await input.submissions.replaceInput(subjectId, submissionInput)
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
+        return fail(input, context, 'ENRICH_FAILED', message)
+      }
+    }
+  }
+
+  if (feature.featureId === 'translate-audio' || feature.featureId === 'pixverse-vibemv') {
+    const checked = feature.generationInputSchema.safeParse(submissionInput)
+    const duration = submissionInput.audioDurationSeconds
+    if (!checked.success || (feature.featureId === 'pixverse-vibemv' && typeof duration !== 'number')) {
+      return fail(input, context, INPUT_INVALID, 'Stored generation input is invalid')
+    }
   }
 
   const charge = await chargeSubmission({
@@ -218,6 +239,9 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
       submissionInput,
     })
     const adapted = adaptProviderPayload(feature, modelId, submissionInput, falPayload)
+    if (feature.featureId === 'pixverse-vibemv' && typeof adapted.payload.audio_url !== 'string') {
+      return fail(input, context, 'SUBMIT_FAILED', 'PixVerse VibeMV audio URL is missing', refundOnFailure)
+    }
     const webhookUrl = falWebhookUrl({
       baseUrl: input.webhookBaseUrl,
       subjectId,
@@ -350,6 +374,16 @@ async function resolveFalMedia(args: {
     const imageUrl = await urlFor(imageAssetId)
     payload = omit(payload, ['imageAssetId'])
     payload.image_url = imageUrl
+  }
+
+  const rawStyleImageAssetId = stringField(payload.styleImageAssetId)
+  const styleImageAssetId = rawStyleImageAssetId
+    ? await convertImage(rawStyleImageAssetId, restrictions.image)
+    : undefined
+  if (styleImageAssetId) {
+    const styleImageUrl = await urlFor(styleImageAssetId)
+    payload = omit(payload, ['styleImageAssetId'])
+    payload.style_image_url = styleImageUrl
   }
 
   const providerAudio = stringField(payload.providerAudioStoragePath)
