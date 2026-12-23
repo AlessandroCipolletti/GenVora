@@ -6,6 +6,7 @@ import { NANO_BANANA_3_FEATURE } from './features/nano-banana-3.js'
 import { NANO_BANANA_21_FEATURE } from './features/nano-banana-2-1.js'
 import { GROK_IMAGINE_FEATURE } from './features/grok-imagine-image.js'
 import { GPT_IMAGE_2_FEATURE } from './features/gpt-image-2.js'
+import { GPT_IMAGE_25_FLARE_FEATURE } from './features/gpt-image-2-5-flare.js'
 import { SEEDREAM_4_5_FEATURE } from './features/seedream-4-5.js'
 import { SEEDREAM_5_LITE_FEATURE } from './features/seedream-5-lite.js'
 import { SEEDREAM_5_PRO_FEATURE } from './features/seedream-5-pro.js'
@@ -122,6 +123,7 @@ export const GENERATION_FEATURES: Record<string, GenerationFeatureConfig> = {
   'nano-banana-2-1': NANO_BANANA_21_FEATURE as unknown as GenerationFeatureConfig,
   'grok-imagine-image': GROK_IMAGINE_FEATURE as unknown as GenerationFeatureConfig,
   'gpt-image-2': GPT_IMAGE_2_FEATURE as unknown as GenerationFeatureConfig,
+  'gpt-image-2-5-flare': GPT_IMAGE_25_FLARE_FEATURE as unknown as GenerationFeatureConfig,
   'seedream-4-5': SEEDREAM_4_5_FEATURE as unknown as GenerationFeatureConfig,
   'seedream-5-lite': SEEDREAM_5_LITE_FEATURE as unknown as GenerationFeatureConfig,
   'seedream-5-pro': SEEDREAM_5_PRO_FEATURE as unknown as GenerationFeatureConfig,

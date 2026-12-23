@@ -6,6 +6,7 @@ export const IMAGE_TO_LIP_SYNC_CHUNK_PREPARED_KEY = 'imageToLipSyncChunkPrepared
 export const PROVIDER_FIT_APPLIED_KEY = 'providerFitApplied'
 export const SPLIT_CHUNK_MEDIA_IDS_KEY = 'splitChunkMediaIds'
 export const CHUNK_AUDIO_MEDIA_IDS_KEY = 'chunkAudioMediaIds'
+export const REFERENCE_IMAGE_SIZES_KEY = 'referenceImageSizes'
 
 const INTERNAL_INPUT_KEYS = [
   PROVIDER_VIDEO_STORAGE_PATH_KEY,
@@ -15,6 +16,7 @@ const INTERNAL_INPUT_KEYS = [
   PROVIDER_FIT_APPLIED_KEY,
   SPLIT_CHUNK_MEDIA_IDS_KEY,
   CHUNK_AUDIO_MEDIA_IDS_KEY,
+  REFERENCE_IMAGE_SIZES_KEY,
 ] as const
 
 export function asRecord(value: unknown): Record<string, unknown> {

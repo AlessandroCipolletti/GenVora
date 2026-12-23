@@ -18,6 +18,7 @@ const VOICE_ID = '22222222-2222-4222-8222-222222222222'
 const IMAGE_ID = '33333333-3333-4333-8333-333333333333'
 const AUDIO_ID = '44444444-4444-4444-8444-444444444444'
 const PDF_ID = '55555555-5555-4555-8555-555555555555'
+const MASK_ID = '66666666-6666-4666-8666-666666666666'
 
 function databaseFile(): { url: string; file: string; cleanup: () => void } {
   const dir = mkdtempSync(path.join(tmpdir(), 'genvora-fal-'))
@@ -824,6 +825,109 @@ test('flux schnell mock submit resolves redux image urls', async () => {
     if (invalid.outcome !== 'failed') return
     assert.equal(invalid.code, 'INPUT_INVALID')
     assert.equal(ports.billing.debits.length, 3)
+  } finally {
+    await genvora.close()
+    db.cleanup()
+  }
+})
+
+test('gpt image 2.5 flare mock submit resolves edit and mask urls', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  ports.submissions.subjects.set('subject-flare-text', {
+    featureId: 'gpt-image-2-5-flare',
+    status: 'pending',
+    input: { prompt: PROMPT },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-flare-edit', {
+    featureId: 'gpt-image-2-5-flare',
+    status: 'pending',
+    input: { prompt: PROMPT, referenceImageAssetIds: [IMAGE_ID], maskAssetId: MASK_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-flare-missing-url', {
+    featureId: 'gpt-image-2-5-flare',
+    status: 'pending',
+    input: { prompt: PROMPT, referenceImageAssetIds: [IMAGE_ID] },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-flare-missing-mask', {
+    featureId: 'gpt-image-2-5-flare',
+    status: 'pending',
+    input: { prompt: PROMPT, referenceImageAssetIds: [IMAGE_ID], maskAssetId: MASK_ID },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-flare-large-ref', {
+    featureId: 'gpt-image-2-5-flare',
+    status: 'pending',
+    input: { prompt: PROMPT, quality: 'low', referenceImageAssetIds: [IMAGE_ID] },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-flare-invalid', {
+    featureId: 'gpt-image-2-5-flare',
+    status: 'pending',
+    input: { prompt: PROMPT, numImages: 11 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  try {
+    await genvora.migrate()
+    const text = await genvora.submissions.process('subject-flare-text')
+    assert.equal(text.outcome, 'accepted')
+    const textSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(textSubmit?.modelId, 'openai/gpt-image-2.5/flare/text-to-image')
+    assert.equal(textSubmit?.payload.image_size, 'landscape_4_3')
+    assert.equal(textSubmit?.payload.quality, 'high')
+    assert.equal(textSubmit?.payload.image_urls, undefined)
+    assert.equal(Array.isArray(textSubmit?.fixture.payload?.images), true)
+
+    const edit = await genvora.submissions.process('subject-flare-edit')
+    assert.equal(edit.outcome, 'accepted')
+    const editSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(editSubmit?.modelId, 'openai/gpt-image-2.5/flare/edit')
+    assert.deepEqual(editSubmit?.payload.image_urls, [
+      `https://genvora.test/media/${encodeURIComponent('subject-flare-edit')}/${IMAGE_ID}?purpose=fal`,
+    ])
+    assert.equal(
+      editSubmit?.payload.mask_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-flare-edit')}/${MASK_ID}?purpose=fal`,
+    )
+    assert.equal(editSubmit?.payload.referenceImageAssetIds, undefined)
+    assert.equal(editSubmit?.payload.maskAssetId, undefined)
+    assert.equal(editSubmit?.payload.image_size, 'auto')
+
+    ports.media.probe = () => ({ width: 3840, height: 2160 })
+    const largeRef = await genvora.submissions.process('subject-flare-large-ref')
+    assert.equal(largeRef.outcome, 'accepted')
+    assert.equal(ports.billing.debits[2]?.credits, 2)
+
+    const resolveUrl = ports.media.resolveUrl.bind(ports.media)
+    ports.media.resolveUrl = (args) => (args.mediaId === MASK_ID ? '' : resolveUrl(args))
+    const missingMask = await genvora.submissions.process('subject-flare-missing-mask')
+    assert.equal(missingMask.outcome, 'failed')
+    if (missingMask.outcome !== 'failed') return
+    assert.equal(missingMask.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 1)
+
+    ports.media.resolveUrl = () => ''
+    const missing = await genvora.submissions.process('subject-flare-missing-url')
+    assert.equal(missing.outcome, 'failed')
+    if (missing.outcome !== 'failed') return
+    assert.equal(missing.code, 'SUBMIT_FAILED')
+    assert.equal(ports.billing.refunds.length, 2)
+
+    const invalid = await genvora.submissions.process('subject-flare-invalid')
+    assert.equal(invalid.outcome, 'failed')
+    if (invalid.outcome !== 'failed') return
+    assert.equal(invalid.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 5)
   } finally {
     await genvora.close()
     db.cleanup()

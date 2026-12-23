@@ -9,7 +9,7 @@ import { chargeSubmission, refundRecordedDebit, type DebitLookup } from './billi
 import { adaptProviderPayload } from './payload-adapters/registry.js'
 import { decidePrep, type PrepKind } from './prep/decide.js'
 import { PREP_FAILED, isPrepFailed } from './prep/fail.js'
-import { mergeStoredInput, stringField, stringList } from './prep/input.js'
+import { mergeStoredInput, REFERENCE_IMAGE_SIZES_KEY, stringField, stringList } from './prep/input.js'
 import { resolveProviderImageId } from './reference-images/local-reference-image.js'
 import { falWebhookUrl, redactSecrets, WebhookUrlMissingError } from './webhooks.js'
 import { enrichElevenLabsBillingInput } from './jobs/enrich-input.js'
@@ -134,6 +134,19 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
         const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
         return fail(input, context, 'ENRICH_FAILED', message)
       }
+    }
+  }
+
+  if (feature.featureId === 'gpt-image-2-5-flare') {
+    try {
+      const sizes = await gptImage25FlareReferenceSizes(input.media, subjectId, submissionInput)
+      if (sizes) {
+        submissionInput = { ...submissionInput, [REFERENCE_IMAGE_SIZES_KEY]: sizes }
+        await input.submissions.replaceInput(subjectId, submissionInput)
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'ENRICH_FAILED'
+      return fail(input, context, 'ENRICH_FAILED', message)
     }
   }
 
@@ -264,6 +277,17 @@ export async function processSubmission(input: ProcessSubmissionInput): Promise<
     }
     if (feature.featureId === 'flux-schnell' && modelId.endsWith('/redux') && typeof adapted.payload.image_url !== 'string') {
       return fail(input, context, 'SUBMIT_FAILED', 'FLUX.1 schnell Redux image URL is missing', refundOnFailure)
+    }
+    if (feature.featureId === 'gpt-image-2-5-flare' && modelId.endsWith('/edit')) {
+      const images = Array.isArray(adapted.payload.image_urls)
+        ? adapted.payload.image_urls.filter((url) => typeof url === 'string' && url.length > 0)
+        : []
+      if (images.length === 0) {
+        return fail(input, context, 'SUBMIT_FAILED', 'GPT Image 2.5 Flare edit image URL is missing', refundOnFailure)
+      }
+      if (stringField(submissionInput.maskAssetId) && typeof adapted.payload.mask_url !== 'string') {
+        return fail(input, context, 'SUBMIT_FAILED', 'GPT Image 2.5 Flare mask URL is missing', refundOnFailure)
+      }
     }
     const webhookUrl = falWebhookUrl({
       baseUrl: input.webhookBaseUrl,
@@ -422,6 +446,14 @@ async function resolveFalMedia(args: {
     payload.style_image_url = styleImageUrl
   }
 
+  const rawMaskAssetId = stringField(payload.maskAssetId)
+  const maskAssetId = rawMaskAssetId ? await convertImage(rawMaskAssetId, restrictions.image) : undefined
+  if (maskAssetId) {
+    const maskUrl = await urlFor(maskAssetId)
+    payload = omit(payload, ['maskAssetId'])
+    payload.mask_url = maskUrl
+  }
+
   const providerAudio = stringField(payload.providerAudioStoragePath)
   const audioAssetId = stringField(payload.audioAssetId)
   if (providerAudio) {
@@ -559,6 +591,28 @@ function omit(record: Record<string, unknown>, keys: readonly string[]): Record<
   const next = { ...record }
   for (const key of keys) delete next[key]
   return next
+}
+
+async function gptImage25FlareReferenceSizes(
+  media: MediaPort,
+  subjectId: string,
+  input: Record<string, unknown>,
+): Promise<Array<{ width?: number; height?: number }> | undefined> {
+  const ids = stringList(input.referenceImageAssetIds)
+  if (ids.length === 0) return undefined
+  const sizes: Array<{ width?: number; height?: number }> = []
+  let known = false
+  for (const mediaId of ids) {
+    const probe = await media.probe({ subjectId, mediaId })
+    const width = typeof probe.width === 'number' && Number.isFinite(probe.width) ? probe.width : undefined
+    const height = typeof probe.height === 'number' && Number.isFinite(probe.height) ? probe.height : undefined
+    if (width != null && height != null) known = true
+    sizes.push({
+      ...(width != null ? { width } : {}),
+      ...(height != null ? { height } : {}),
+    })
+  }
+  return known ? sizes : undefined
 }
 
 function hasNanoBanana21EditContext(payload: Record<string, unknown>): boolean {

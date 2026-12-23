@@ -171,6 +171,7 @@ for (const featureId of seen.keys()) {
     featureId.startsWith('gpt-') &&
     ![
       'gpt-image-2',
+      'gpt-image-2-5-flare',
       'gpt-5-4-mini',
       'gpt-6-astra',
       'gpt-6-1-sol',
