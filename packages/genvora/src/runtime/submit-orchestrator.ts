@@ -386,6 +386,22 @@ async function resolveFalMedia(args: {
   }
   const firstFrameUrl = firstFrameAssetId ? await urlFor(firstFrameAssetId) : undefined
   const lastFrameUrl = lastFrameAssetId ? await urlFor(lastFrameAssetId) : undefined
+  const resolvedKeyframes: Array<{ image_url: string; frame_index: number }> = []
+  if (Array.isArray(payload.keyframes)) {
+    for (const item of payload.keyframes) {
+      if (!item || typeof item !== 'object') {
+        throw new Error('Keyframe is missing an image or frame index')
+      }
+      const record = item as Record<string, unknown>
+      const assetId = stringField(record.imageAssetId)
+      const frameIndex = record.frameIndex
+      if (!assetId || typeof frameIndex !== 'number' || !Number.isInteger(frameIndex) || frameIndex < 0) {
+        throw new Error('Keyframe is missing an image or frame index')
+      }
+      const converted = await convertImage(assetId, restrictions.firstFrame ?? restrictions.referenceImages)
+      resolvedKeyframes.push({ image_url: await urlFor(converted), frame_index: frameIndex })
+    }
+  }
   const hasReferenceMedia =
     referenceImageAssetIds.length > 0 || referenceVideoAssetIds.length > 0 || referenceAudioAssetIds.length > 0
   const isSeedance = args.feature.featureId === 'seedance-2-0' || args.feature.featureId === 'seedance-2-0-mini'
@@ -405,6 +421,7 @@ async function resolveFalMedia(args: {
     'referenceAudioAssetIds',
     'firstFrameAssetId',
     'lastFrameAssetId',
+    'keyframes',
     'tempFrameStoragePaths',
     'providerVideoStoragePath',
     'providerAudioStoragePath',
@@ -417,6 +434,7 @@ async function resolveFalMedia(args: {
     ...(audioUrls.length > 0 ? { audio_urls: audioUrls } : {}),
     ...(firstFrameUrl && useFrameUrls ? { image_url: firstFrameUrl, first_frame_url: firstFrameUrl } : {}),
     ...(lastFrameUrl && useFrameUrls ? { last_frame_url: lastFrameUrl } : {}),
+    ...(resolvedKeyframes.length > 0 ? { keyframes: resolvedKeyframes } : {}),
   }
 
   const infer = args.feature.inferAspectRatioFromFirstFrame

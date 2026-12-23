@@ -117,7 +117,8 @@ function mockFixture(modelId: string, requestId: string): FalWebhookPayload {
     modelId.includes('heygen') ||
     modelId.includes('bria') ||
     modelId.includes('veed') ||
-    modelId.includes('wan')
+    modelId.includes('wan') ||
+    modelId.includes('to-video')
   ) {
     const webm = modelId.includes('bria') || modelId.includes('veed')
     return {

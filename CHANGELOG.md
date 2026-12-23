@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- FLUX 3 Max is a Fal video feature. Text, a start frame with an optional end frame, and up to 10 keyframes select different endpoints. Duration is 5 to 20 seconds. Credits follow the shared per-second rate. Seed is an optional safe integer. Mock Fal returns a video fixture for `to-video` endpoints.
 - Seedance 2.6 is a Fal video feature. Text, start-frame, and reference inputs select different endpoints. Credits follow Fal's token rates, including reference-video seconds.
 - Fal and ElevenLabs keys are optional. OpenAI, Anthropic, and Gemini load as separate provider modules, including Live `translate-audio`.
 - Extraction inventory passes on a clean clone. The sibling source cross-check runs only when that checkout is present.

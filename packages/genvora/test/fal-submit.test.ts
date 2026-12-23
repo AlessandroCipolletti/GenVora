@@ -444,3 +444,106 @@ test('mock mode submits without a public URL and logs omit the Fal key', async (
     db.cleanup()
   }
 })
+
+test('flux 3 max mock submit resolves frame urls and records a video fixture', async () => {
+  const db = databaseFile()
+  const ports = createMemoryPorts()
+  const genvora = createTestGenVora({ fal: 'mock', storage: { databaseUrl: db.url }, ports })
+  const startId = IMAGE_ID
+  const endId = '55555555-5555-4555-8555-555555555555'
+  const keyId = '66666666-6666-4666-8666-666666666666'
+  ports.submissions.subjects.set('subject-flux-text', {
+    featureId: 'flux-3-max',
+    status: 'pending',
+    input: { prompt: PROMPT },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-flux-image', {
+    featureId: 'flux-3-max',
+    status: 'pending',
+    input: { prompt: PROMPT, firstFrameAssetId: startId, lastFrameAssetId: endId, duration: 8 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-flux-keys', {
+    featureId: 'flux-3-max',
+    status: 'pending',
+    input: {
+      prompt: PROMPT,
+      duration: '5',
+      keyframes: [
+        { imageAssetId: startId, frameIndex: '0' },
+        { imageAssetId: keyId, frameIndex: 120 },
+      ],
+    },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  ports.submissions.subjects.set('subject-flux-invalid', {
+    featureId: 'flux-3-max',
+    status: 'pending',
+    input: { prompt: PROMPT, duration: 4 },
+    accountId: 'acct-1',
+    userId: 'user-1',
+  })
+  try {
+    await genvora.migrate()
+
+    const text = await genvora.submissions.process('subject-flux-text')
+    assert.equal(text.outcome, 'accepted')
+    const textSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(textSubmit?.modelId, 'blackforestlabs/flux-3-max/text-to-video')
+    assert.equal(textSubmit?.payload.duration, 5)
+    assert.equal(textSubmit?.payload.resolution, '720p')
+    assert.equal(textSubmit?.payload.generate_audio, true)
+    assert.equal(textSubmit?.payload.image_url, undefined)
+    const fixtureVideo = textSubmit?.fixture.payload?.video
+    assert.equal(Array.isArray(fixtureVideo), false)
+    assert.equal(
+      fixtureVideo && !Array.isArray(fixtureVideo) ? fixtureVideo.url.startsWith('https://genvora.test/mock/') : false,
+      true,
+    )
+    assert.equal(ports.billing.debits[0]?.credits, 85)
+
+    const image = await genvora.submissions.process('subject-flux-image')
+    assert.equal(image.outcome, 'accepted')
+    const imageSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(imageSubmit?.modelId, 'blackforestlabs/flux-3-max/image-to-video')
+    assert.equal(
+      imageSubmit?.payload.image_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-flux-image')}/${startId}?purpose=fal`,
+    )
+    assert.equal(
+      imageSubmit?.payload.end_image_url,
+      `https://genvora.test/media/${encodeURIComponent('subject-flux-image')}/${endId}?purpose=fal`,
+    )
+    assert.equal(imageSubmit?.payload.firstFrameAssetId, undefined)
+    assert.equal(imageSubmit?.payload.last_frame_url, undefined)
+    assert.equal(imageSubmit?.payload.duration, 8)
+
+    const keyed = await genvora.submissions.process('subject-flux-keys')
+    assert.equal(keyed.outcome, 'accepted')
+    const keyedSubmit = genvora.fal.lastMockSubmission()
+    assert.equal(keyedSubmit?.modelId, 'blackforestlabs/flux-3-max/keyframes-to-video')
+    assert.deepEqual(keyedSubmit?.payload.keyframes, [
+      {
+        image_url: `https://genvora.test/media/${encodeURIComponent('subject-flux-keys')}/${startId}?purpose=fal`,
+        frame_index: 0,
+      },
+      {
+        image_url: `https://genvora.test/media/${encodeURIComponent('subject-flux-keys')}/${keyId}?purpose=fal`,
+        frame_index: 120,
+      },
+    ])
+
+    const invalid = await genvora.submissions.process('subject-flux-invalid')
+    assert.equal(invalid.outcome, 'failed')
+    if (invalid.outcome !== 'failed') return
+    assert.equal(invalid.code, 'INPUT_INVALID')
+    assert.equal(ports.billing.debits.length, 3)
+  } finally {
+    await genvora.close()
+    db.cleanup()
+  }
+})

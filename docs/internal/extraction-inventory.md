@@ -7,7 +7,7 @@ Counts below are registry keys in `GENERATION_FEATURES` only. Each key is listed
 - registry-move: 100
 - registry-stay: 13
 - registry-move-later: 0
-- registry-native: 14
+- registry-native: 15
 
 ## How a feature is classified
 
@@ -74,6 +74,7 @@ Split and image-to-lip-sync chunks keep one asset id. The Fal webhook stores eac
 | `happy-wan` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan.ts` | `packages/genvora/src/registry/features/happy-wan.test.ts` | Authored in GenVora. Endpoints alibaba/happy-wan/text-to-video, image-to-video, and reference-to-video. Up to 1080p. Reference video is billed at the output rate. |
 | `happy-wan-edit` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/happy-wan-edit.ts` | `packages/genvora/src/registry/features/happy-wan.test.ts` | Non-Prime edit follows the source length. Output, source, and extra reference video share one per-second rate. |
 | `flux-3-1-video` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/flux-3-1-video.ts` | `packages/genvora/src/registry/features/flux-3-1-video.test.ts` | Authored in GenVora. Quality and fast text, image, and reference-to-video. Quotes list price, not the temporary discount. |
+| `flux-3-max` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/flux-3-max.ts` | `packages/genvora/src/registry/features/flux-3-max.test.ts` | Authored in GenVora. Text, start-and-end frame, and up to 10 keyframes. Duration 5 to 20 seconds. Quotes the shared per-second rate. |
 | `flux-3-1-image` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/flux-3-1-image.ts` | `packages/genvora/src/registry/features/flux-3-1-image.test.ts` | Authored in GenVora. Quality and fast text-to-image and edit, with layout boxes and up to 10 references. |
 | `muse-image-2` | native | fal | image | none | fal-fall-through | `packages/genvora/src/registry/features/muse-image-2.ts` | `packages/genvora/src/registry/features/muse-image-2.test.ts` | Authored in GenVora. Generate or edit with up to 10 reference images and exact output sizes. Each generated image is $0.01. |
 | `recast-pro` | native | fal | video | none | fal-fall-through | `packages/genvora/src/registry/features/recast-pro.ts` | `packages/genvora/src/registry/features/recast.test.ts` | Authored in GenVora. Replaces one or two people from up to 10 photos. Source video is 5 to 45 seconds. |

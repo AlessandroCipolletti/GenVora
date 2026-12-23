@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import type { GenerationFeatureConfig } from '../../registry/types.js'
 import { Flux2ProProviderPayloadAdapter } from './flux-2-pro.adapter.js'
 import { Flux31VideoProviderPayloadAdapter } from './flux-3-1-video.adapter.js'
+import { Flux3MaxProviderPayloadAdapter } from './flux-3-max.adapter.js'
 import { Flux31ImageProviderPayloadAdapter } from './flux-3-1-image.adapter.js'
 import { GeminiOmniFlashProviderPayloadAdapter } from './gemini-omni-flash.adapter.js'
 import { GrokImagineVideo15ProviderPayloadAdapter } from './grok-imagine-video-1-5.adapter.js'
@@ -292,6 +293,55 @@ test('flux 3.1 video adapter keeps reference urls and a start image', () => {
   assert.equal(image.payload.first_frame_url, undefined)
   assert.equal(image.payload.duration, 5)
   assert.equal(adapter.canHandle(context('flux-2-pro', 'fal-ai/flux-2-pro', {})), false)
+})
+
+test('flux 3 max adapter maps frames, keyframes, and integer duration', () => {
+  const adapter = new Flux3MaxProviderPayloadAdapter()
+  const image = adapter.adapt(
+    context('flux-3-max', 'blackforestlabs/flux-3-max/image-to-video', {
+      prompt: 'Hold',
+      first_frame_url: 'https://cdn.example/start.png',
+      last_frame_url: 'https://cdn.example/end.png',
+      duration: '8',
+      firstFrameAssetId: 'start',
+      lastFrameAssetId: 'end',
+    }),
+  )
+  assert.equal(image.payload.image_url, 'https://cdn.example/start.png')
+  assert.equal(image.payload.end_image_url, 'https://cdn.example/end.png')
+  assert.equal(image.payload.first_frame_url, undefined)
+  assert.equal(image.payload.last_frame_url, undefined)
+  assert.equal(image.payload.duration, 8)
+  assert.equal(image.payload.firstFrameAssetId, undefined)
+
+  const keyed = adapter.adapt(
+    context('flux-3-max', 'blackforestlabs/flux-3-max/keyframes-to-video', {
+      prompt: 'Between',
+      duration: 5,
+      keyframes: [
+        { image_url: 'https://cdn.example/a.png', frame_index: 0 },
+        { image_url: 'https://cdn.example/b.png', frame_index: 120 },
+      ],
+    }),
+  )
+  assert.deepEqual(keyed.payload.keyframes, [
+    { image_url: 'https://cdn.example/a.png', frame_index: 0 },
+    { image_url: 'https://cdn.example/b.png', frame_index: 120 },
+  ])
+  assert.equal(adapter.canHandle(context('flux-3-1-video', 'blackforestlabs/flux-3.1/text-to-video', {})), false)
+
+  const incomplete = [
+    { image_url: 'https://cdn.example/a.png', frame_index: 0 },
+    { imageAssetId: 'missing-url', frameIndex: 120 },
+  ]
+  const kept = adapter.adapt(
+    context('flux-3-max', 'blackforestlabs/flux-3-max/keyframes-to-video', {
+      prompt: 'Between',
+      duration: 5,
+      keyframes: incomplete,
+    }),
+  )
+  assert.deepEqual(kept.payload.keyframes, incomplete)
 })
 
 test('flux 3.1 image adapter keeps edit urls and drops them for text', () => {
